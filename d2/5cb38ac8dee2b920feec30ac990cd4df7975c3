@@ -1,0 +1,23 @@
+COMMANDS.md
+  s_a4066d71f584a5::t_c0b0815b8b0c6d 277,496,501
+  s_a4066d71f584a5::t_db3b5123d8f68a 274
+lib/commands/participant.js
+  s_a4066d71f584a5::t_35fb3c800c13bc 3,5,14,19,22,27,43,56-57
+  s_a4066d71f584a5::t_b4e90f8a10bcc8 58,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d25cb38ac8dee2b920feec30ac990cd4df7975c3",
+  "prompts": {},
+  "sessions": {
+    "s_a4066d71f584a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20931-091c-72e3-a378-56e730c09435",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
