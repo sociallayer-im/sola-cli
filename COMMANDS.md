@@ -271,10 +271,10 @@ sola event approve --id <tsid>
 
 ## participant
 
-Everything here requires auth (no anonymous participant read).
+The default attendee roster is public for visible events. Filtering by status requires organizer access. The other commands require authentication.
 
 ```bash
-sola participant list --event <tsid>
+sola participant list --event <tsid> [--status pending|waitlisted|declined|maybe]
 sola participant join --event <tsid> [--form-answers-json '[{"field_id":1,"value":"..."}]']
 sola participant update --event <tsid> --id <id> --status <status>              # self only
 sola participant cancel --event <tsid>                                          # self, auto-resolves your own record
@@ -493,12 +493,12 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 
 ### participant
 
-- `sola participant list` — List an event's active (non-cancelled) participants, each with a participant record id (needed by update/cancel/approve/reject)
+- `sola participant list` — List the public attendee roster. Organizers can use `--status waitlisted` to find waitlist records.
 - `sola participant join` — RSVP / join an event directly (no ticket)
 - `sola participant update` — Change your own participation status (e.g
 - `sola participant cancel` — Cancel your own RSVP — a convenience that looks up your own participant record and withdraws it (soft delete; also cancels unpaid orders)
 - `sola participant approve` — Approve a pending (approval-required) participant
-- `sola participant reject` — Decline a pending participant
+- `sola participant reject` — Decline a pending participant or remove a waitlist entry
 - `sola participant check-in` — Stamp an attendee as checked in at the door
 
 ### venue
