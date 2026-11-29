@@ -198,6 +198,18 @@ sola invite accept-with-code --group <tsid> --code <code>
 ```
 
 `send` matches receivers against existing users by phone (when the input reads as a +86 number), username, email, or wallet — matches are added directly (no invite record). Unmatched emails get an email invite; unmatched CN phone numbers become **whitelist invites**: no SMS is sent, they never expire, and the group membership lands automatically the moment that number signs in via SMS or is bound to an account. Re-importing a pending phone is idempotent.
+To send a pass invitation email, use email recipients and pass IDs from
+`sola ticket list-types --group mushenzhen`:
+
+```bash
+sola invite send --group 3mywjlvveoge2 --receivers guest@example.com \
+  --ticket-ids 3n37h5m2rhk6b,3n37h5m2vnh6b --message "See you at muShenzhen"
+```
+
+Each recipient receives one email listing their passes. Existing accounts
+receive the passes immediately. New users claim them automatically after
+verifying the invited email. Repeating the command resends the email while
+reusing existing pass grants.
 
 ---
 
