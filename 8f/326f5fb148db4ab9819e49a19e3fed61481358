@@ -1,0 +1,23 @@
+COMMANDS.md
+  s_ae1b3622fa26f6::t_de292fb2f95293 201-212
+lib/api.js
+  s_ae1b3622fa26f6::t_6a5b62f882bf64 480-485
+lib/commands/invite.js
+  s_ae1b3622fa26f6::t_815840c7a4f88a 4,36,41-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f326f5fb148db4ab9819e49a19e3fed61481358",
+  "prompts": {},
+  "sessions": {
+    "s_ae1b3622fa26f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1913c-2175-7e80-bd56-a7d97d829826",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
