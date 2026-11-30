@@ -555,6 +555,7 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola ticket refund` — Refund a paid card/WeChat order (organizer only; crypto orders are not refundable here)
 - `sola ticket set-payment-status` — Server-to-server confirm of a CRYPTO order, authenticated by the deployment's shared NEXT_TOKEN secret instead of a user token (card/WeChat orders are refused — they confirm via webhook)
 - `sola ticket add-group-item` — Grant a group ticket (and thus membership) to an email address
+- `sola ticket update-group-passes --group GROUP --user-id USER [--add-ticket-ids TICKET_IDS] [--revoke-ticket-item-ids ITEM_IDS] [--reason TEXT]` — Add or revoke passes for an existing member in one request. Requires group manager access. Use comma-separated IDs for multiple passes.
 - `sola ticket orders` — List an event's orders (ticket_items)
 - `sola ticket order-summary` — Revenue rollup for an event, per payment rail and currency (WeChat adds fee/withdrawable figures)
 - `sola ticket coupons` — List an event's (non-removed) coupons
