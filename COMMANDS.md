@@ -98,6 +98,7 @@ sola group create --name <slug> [group fields...]
 Requires auth + manager role.
 ```
 sola group update --id <tsid> [group fields...]
+sola group update --id <tsid> --community-projects-enabled --hackathon-enabled
 ```
 
 ### `group tags`
@@ -198,6 +199,7 @@ sola invite accept-with-code --group <tsid> --code <code>
 ```
 
 `send` matches receivers against existing users by phone (when the input reads as a +86 number), username, email, or wallet — matches are added directly (no invite record). Unmatched emails get an email invite; unmatched CN phone numbers become **whitelist invites**: no SMS is sent, they never expire, and the group membership lands automatically the moment that number signs in via SMS or is bound to an account. Re-importing a pending phone is idempotent.
+
 To send a pass invitation email, use email recipients and pass IDs from
 `sola ticket list-types --group mushenzhen`:
 
@@ -556,6 +558,9 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola ticket set-payment-status` — Server-to-server confirm of a CRYPTO order, authenticated by the deployment's shared NEXT_TOKEN secret instead of a user token (card/WeChat orders are refused — they confirm via webhook)
 - `sola ticket add-group-item` — Grant a group ticket (and thus membership) to an email address
 - `sola ticket update-group-passes --group GROUP --user-id USER [--add-ticket-ids TICKET_IDS] [--revoke-ticket-item-ids ITEM_IDS] [--reason TEXT]` — Add or revoke passes for an existing member in one request. Requires group manager access. Use comma-separated IDs for multiple passes.
+- `sola ticket lookup-pass-items --group GROUP --emails EMAILS` — Find active Group Pass TicketItem IDs for up to 100 comma-separated emails.
+- `sola ticket update-pass-tracks --group GROUP --track TRACK --operation grant|revoke --ticket-item-ids ITEMS` — Set private Track access for up to 100 comma-separated TicketItem IDs.
+- `sola ticket configure-pass-tracks --group GROUP --ticket TICKET --track-ids TRACKS` — Configure private Tracks for future issues of a dedicated Group Pass ticket type. Use comma-separated Track IDs, or `--track-ids ''` to clear the defaults. Add `--import-only` to disable public claims while retaining administrator grants.
 - `sola ticket orders` — List an event's orders (ticket_items)
 - `sola ticket order-summary` — Revenue rollup for an event, per payment rail and currency (WeChat adds fee/withdrawable figures)
 - `sola ticket coupons` — List an event's (non-removed) coupons
