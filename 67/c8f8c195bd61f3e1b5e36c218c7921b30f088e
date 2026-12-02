@@ -1,0 +1,48 @@
+COMMANDS.md
+  s_a4066d71f584a5::t_c45253cbfec8ee 563
+  s_fbcd485720aaa1::t_98386b7f13974a 101
+  s_a4066d71f584a5::t_05d1192ac8f401 561-562
+  s_a4066d71f584a5::t_d6c6d999854752 202
+lib/commands/ticket.js
+  s_a4066d71f584a5::t_05d1192ac8f401 5,307-337,340,345-346
+  s_a4066d71f584a5::t_4b9d6b4cafb212 252,254-264,266-283
+  s_a4066d71f584a5::t_c45253cbfec8ee 338-339,341-344
+lib/commands/track.js
+  s_a4066d71f584a5::t_be5ab49c439cba 5,40
+lib/commands/group.js
+  s_a4066d71f584a5::t_75c8790f17c3c9 24,63
+  s_a4066d71f584a5::t_f86bc4abf739d6 25,62
+  s_fbcd485720aaa1::t_1b8ac572c3df24 40-41,78-79
+  s_a4066d71f584a5::t_1cf13628f9e261 33
+lib/api.js
+  s_a4066d71f584a5::t_be5ab49c439cba 384,387,390
+  s_a4066d71f584a5::t_c45253cbfec8ee 502,504
+  s_a4066d71f584a5::t_4b9d6b4cafb212 474,476
+  s_a4066d71f584a5::t_05d1192ac8f401 492-501,503,505-506
+lib/commands/hackathon-project.js
+  s_fbcd485720aaa1::t_6cd0c6a7fd1a16 7,17-20,31-38,41-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67c8f8c195bd61f3e1b5e36c218c7921b30f088e",
+  "prompts": {},
+  "sessions": {
+    "s_a4066d71f584a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20931-091c-72e3-a378-56e730c09435",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    },
+    "s_fbcd485720aaa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a217a4-f1d9-72c0-9b39-e9bbfc466527",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jiangplus <jiang.plus.times@gmail.com>"
+    }
+  }
+}
