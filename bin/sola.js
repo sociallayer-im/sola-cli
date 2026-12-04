@@ -28,6 +28,7 @@ import * as poll             from '../lib/commands/poll.js'
 import * as hackathon        from '../lib/commands/hackathon.js'
 import * as hackathonProject from '../lib/commands/hackathon-project.js'
 import * as project          from '../lib/commands/project.js'
+import * as socialProfile    from '../lib/commands/social-profile.js'
 import * as badgeClass       from '../lib/commands/badge-class.js'
 import * as badge            from '../lib/commands/badge.js'
 import * as voucher          from '../lib/commands/voucher.js'
@@ -66,6 +67,7 @@ yargs(hideBin(process.argv))
   .command(hackathon)
   .command(hackathonProject)
   .command(project)
+  .command(socialProfile)
   .command(badgeClass)
   .command(badge)
   .command(voucher)

@@ -823,3 +823,23 @@ sola project hide --group mushenzhen --id PROJECT_ID
 ```
 
 Use `--icon-url` and `--cover-url` for existing images. Set the ordered gallery with `--gallery-json '[{"url":"https://example.com/preview.png","caption":"Preview"}]'` or by uploading files with `--product-image`. Gallery options replace the gallery on update. Pass `--gallery-json '[]'` to clear it. An invited participant signs in under their own account and finds their membership ID in `project get`.
+
+### Community profiles (social-profile)
+
+`social-profile` manages community profiles ("社区名片") in a group with the People tab enabled (`sola group update --id <group> --social-profile-enabled`, also needs `SOCIAL_PROFILE_ENABLED` server-side). Who may read is set by the group's `can_view_social_profile` (`member` by default). Writing your own card needs an active membership; tickets alone do not count. Cards start as drafts.
+
+```bash
+sola social-profile list --group mushenzhen --role-tag founder --field-tag ai --q robotics
+sola social-profile get --id PROFILE_ID
+sola social-profile mine --group mushenzhen
+sola social-profile save --group mushenzhen --headline "Robotics founder" --intro "..." \
+  --role-tags founder,engineer --field-tags robotics,ai \
+  --offering "Hardware advice" --seeking "A design co-founder" --want-to-meet "Industrial designers" \
+  --links-json '{"GitHub":"https://github.com/me"}' --publish
+sola social-profile save --group mushenzhen --no-publish     # back to draft
+sola social-profile delete --group mushenzhen
+sola social-profile hide --id PROFILE_ID                     # group managers
+sola social-profile unhide --id PROFILE_ID
+```
+
+Tags use a fixed vocabulary shared with Sola Agent; run `sola social-profile save --help` for the list. With an OAuth token (`social_profile:write`), a save is stored as a draft from `agent` and cannot publish; the member publishes on sola.day.
