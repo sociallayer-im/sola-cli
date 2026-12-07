@@ -457,7 +457,6 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola user get` — Fetch a user by TSID or username
 - `sola user update` — Update your own user record
 - `sola user groups` — List the groups a user belongs to
-- `sola user merge` — PLATFORM ADMIN ONLY, IRREVERSIBLE
 
 ### group
 
