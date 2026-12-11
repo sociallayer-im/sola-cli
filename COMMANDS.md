@@ -77,7 +77,7 @@ sola user groups --id <tsid-or-username> [--role owner,manager]
 A **Group is also a popup city** — one table, no separate popup-city entity. `name` is the unique slug (set once at create, immutable after); `nickname` is the display name; `start_date`/`end_date`/`location` double as popup-city fields.
 
 ### `group get`
-No auth required. Always returns full detail (parent/children, tracks, venues, memberships).
+No auth required (signed in, also returns your current_membership). Returns full detail (parent/children, tracks, venues, counts); the member list is `group members`.
 ```
 sola group get --id <tsid-or-slug>
 ```
@@ -229,15 +229,23 @@ sola event get --id <tsid>
 | Option | Description |
 |--------|--------------|
 | `--group` | Group TSID/slug to scope to. Omitted + signed in → your groups' events. Omitted + anonymous → all public events. |
-| `--collection` | `upcoming` \| `past` \| `ongoing` |
-| `--search-title` | Substring match on title |
+| `--collection` | `upcoming` \| `past` \| `ongoing` \| `pending` |
+| `--search-title` | Title search, matched and ranked like global search |
 | `--tags` | Comma-separated, matches ANY |
 | `--venue` / `--track` / `--kind` / `--category` | Filters |
 | `--pinned` | Homepage-pinned only |
 | `--skip-recurring` | Exclude recurring-series events |
 | `--owner` / `--attendee` / `--co-host` / `--starred` | User TSID/username — profile-tab filters |
-| `--start-date` / `--end-date` / `--timezone` | Date window (default UTC) |
+| `--role-name` | Events with a co-host/speaker/host/judge whose name contains this text: the role's display name, or the linked account's/group's nickname or handle. Case-insensitive; emails are not searched. Not narrowed to your own groups when signed in. |
+| `--role-type` | With `--role-name`: comma-separated roles (`group_host`, `custom_host`, `co_host`, `speaker`, `judge`) |
+| `--city` | City filter |
+| `--start-date` / `--end-date` / `--timezone` | Date window (timezone defaults to the group's, else UTC) |
+| `--overlap` | Window keeps events still running in it, not only ones starting in it |
 | `--limit` (default 20, cap 500) / `--page` | Pagination |
+
+```
+sola event list --role-name "Ada" --role-type co_host,speaker --collection upcoming
+```
 
 ### `event pending-approval`
 Requires auth. Your manager approval inbox.
@@ -270,7 +278,7 @@ sola event update --id <tsid> [fields...]
 Accepts the same field flags as `create` minus `--group`/`--roles-json`/`--tickets-json`/`--requirement-tags`/`--visibility`/`--external-url`/`--category`/`--kind`.
 
 ### `event cancel`
-Requires auth + ownership or manager role. Soft-cancel (status → cancelled, attendees emailed a calendar cancellation) — does not delete the record.
+Requires auth + ownership or manager role. Soft-cancel (status → cancelled, attendees emailed a calendar cancellation) — does not delete the record. While paid orders are being refunded it prints `{"status": "cancelling"}`. `event update` cannot set status cancelled.
 ```
 sola event cancel --id <tsid>
 ```
@@ -398,7 +406,7 @@ sola discover search --keyword <text> # events + groups + users + badge_classes,
 ## service
 
 ### `service upload-image`
-Requires auth. One storage backend (Cloudflare Images) — no `--provider` option anymore. Max 10MB; png/jpeg/gif/webp/svg.
+Requires auth. One storage backend (Cloudflare Images) — no `--provider` option anymore. Max 10MB; png/jpeg/gif/webp (SVG is refused server-side).
 ```
 sola service upload-image --file <path>
 ```
@@ -440,7 +448,7 @@ sola event create ... && echo "Success" || echo "Failed"
 
 ## Full command index (generated from `--help`)
 
-One line per subcommand; run `sola <command> <sub> --help` for options. Sections above predate the soon modules added after 2026-08 (forms, teams, discussion, polls, hackathons, badges, vouchers, OAuth, payments) — for those this index plus `--help` is authoritative.
+One line per subcommand; run `sola <command> <sub> --help` for options. Sections above predate the soon modules added after 2026-08 (forms, teams, discussion, polls, hackathons, badges, vouchers, OAuth, payments, follows, messages, campaigns) — for those this index plus `--help` is authoritative. Index synced with soon on 2026-12-11.
 
 
 ### auth
@@ -457,6 +465,12 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola user get` — Fetch a user by TSID or username
 - `sola user update` — Update your own user record
 - `sola user groups` — List the groups a user belongs to
+- `sola user by-email` — Find an active account by exact email address: a public profile, or null
+- `sola user suggestions` — People to follow: public profiles, newest first (paginated)
+- `sola user check-handle` — Is a handle (user/group `name`, one shared namespace) available?
+- `sola user admins` — Platform admin only: list platform admins (paginated)
+- `sola user admin-add` — Platform admin only: grant platform admin to a user
+- `sola user admin-remove` — Platform admin only: revoke a user's platform admin (not your own, not the last admin)
 
 ### group
 
@@ -467,9 +481,15 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola group create` — Create a new group
 - `sola group update` — Update fields on an existing group
 - `sola group tags` — Add/remove entries in group_tags without touching the rest
+- `sola group delete` — Permanently delete a group
+- `sola group deleted-events` — Events deleted from a group (event_id, title, deleted_at), 50 per page; pass the printed next_cursor as --before
+- `sola group popup-city-requests` — Platform admin only: groups whose pop-up city request is pending, oldest first (paginated)
+- `sola group popup-city-review` — Platform admin only: approve or reject a group's pop-up city request
 - `sola group freeze` — Deactivate a group without deleting it
 - `sola group send-email` — Broadcast an email to every active member
 - `sola group members` — List a group's memberships (paginated: { data, meta }), each with a membership id (needed by set-role/remove-membership) and role
+- `sola group lookup-emails` — Look up emails for members of a group by user ID or username
+- `sola group check-member` — Is this email or phone a member, and does an active group pass cover today (group timezone)?
 - `sola group add-member` — Directly add a user to the group with a given role, bypassing invites
 - `sola group set-role` — Change an existing member's role and/or their admin-mail preference
 - `sola group remove-membership` — Remove a member from the group by membership id
@@ -493,11 +513,16 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 
 - `sola event get` — Fetch a single event by TSID (or a legacy sails id, during the migration window)
 - `sola event list` — Browse/search events
-- `sola event pending-approval` — List events awaiting review across groups you manage (the manager's approval inbox)
+- `sola event pending-approval` — List events awaiting review across groups you manage (the manager's approval inbox; events that already ended are left out)
 - `sola event create` — Create a new event in a group
 - `sola event update` — Update fields on an existing event
 - `sola event cancel` — Cancel an event (flips status to cancelled and emails attendees a calendar cancellation)
 - `sola event approve` — Publish a pending event (one submitted where publishing requires approval)
+- `sola event reject` — Turn down a pending event: it is cancelled and the submitter is told, with --reason
+- `sola event days` — Dates (YYYY-MM-DD) on which matching events start, for a window of at most 62 days — the schedule's day strip
+- `sola event email-recipients` — How many registrants each send-email audience would reach: {attending, pending, waitlisted}
+- `sola event send-email` — Email an event's registrants
+- `sola event activities` — An event's change history (who changed what, incl
 - `sola event roles` — List an event's roles (co-hosts, speakers, judges, ...)
 - `sola event add-role` — Add a role to an event
 - `sola event update-role` — Update an event role
@@ -506,12 +531,14 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 
 ### participant
 
-- `sola participant list` — List the public attendee roster. Organizers can use `--status waitlisted` to find waitlist records.
-- `sola participant join` — RSVP / join an event directly (no ticket)
-- `sola participant update` — Change your own participation status (e.g
+- `sola participant list` — List the public attendee roster
+- `sola participant join` — RSVP directly (events with tickets register through `ticket rsvp`)
+- `sola participant update` — Change your own participation status (e.g. to "maybe" or "cancelled")
+- `sola participant mine` — Your own registrations (not cancelled), newest first: { data: [{participant, event}], meta }
+- `sola participant registration` — One of your registrations by participant id: {participant, event, pending_ticket_item_id}
 - `sola participant cancel` — Cancel your own RSVP — a convenience that looks up your own participant record and withdraws it (soft delete; also cancels unpaid orders)
 - `sola participant approve` — Approve a pending (approval-required) participant
-- `sola participant reject` — Decline a pending participant or remove a waitlist entry
+- `sola participant reject` — Decline a pending or waitlisted participant
 - `sola participant check-in` — Stamp an attendee as checked in at the door
 
 ### venue
@@ -553,7 +580,15 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola ticket coupon-price` — Preview the discounted price a coupon code would give for a payment method
 - `sola ticket checkout-session` — Get the Stripe-hosted checkout page for a pending card order (re-serves the same open session)
 - `sola ticket wechat-prepay` — Place the WeChat Pay JSAPI order for a pending WeChat order and print { pay_params } (meant for WeixinJSBridge inside WeChat — of limited use from a terminal)
-- `sola ticket refund` — Refund a paid card/WeChat order (organizer only; crypto orders are not refundable here)
+- `sola ticket refund` — Refund a paid card/WeChat order (event owner, group manager or co-host; crypto orders are not refundable here)
+- `sola ticket self-cancel` — Cancel your own order: a free ticket is cancelled; a paid one is refunded (minus any fee) when the group allows self-service refunds and the deadline has not passed
+- `sola ticket restricted-orders` — Your paid orders on private-track events you can no longer access, with their self-service cancellation terms
+- `sola ticket report-crypto-tx` — Report the transaction hash of a pending crypto (EVM) order so it stays open while the transaction is mined
+- `sola ticket wechat-cashier` — Hosted WeChat Pay cashier link for your pending WeChat order (open or render as a QR code in WeChat): {cashier_url, expires_in}
+- `sola ticket waitlist-join` — Join the waitlist of a sold-out paid ticket (or a full event)
+- `sola ticket waitlist-leave` — Leave a ticket waitlist
+- `sola ticket waitlist` — Organizer view of an event's active ticket waitlist entries, oldest first (paginated)
+- `sola ticket waitlist-remove` — Organizer: cancel a waitlist entry (the next person is promoted)
 - `sola ticket set-payment-status` — Server-to-server confirm of a CRYPTO order, authenticated by the deployment's shared NEXT_TOKEN secret instead of a user token (card/WeChat orders are refused — they confirm via webhook)
 - `sola ticket add-group-item` — Grant a group ticket (and thus membership) to an email address
 - `sola ticket update-group-passes --group GROUP --user-id USER [--add-ticket-ids TICKET_IDS] [--revoke-ticket-item-ids ITEM_IDS] [--reason TEXT]` — Add or revoke passes for an existing member in one request. Requires group manager access. Use comma-separated IDs for multiple passes.
@@ -571,20 +606,21 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 ### discover
 
 - `sola discover home` — Fetch the homepage payload: `groups` (featured), `communities` (pinned, max 40), `popup_cities` and `events` (next public)
-- `sola discover search` — Global keyword search across events, groups, users, and badge classes
+- `sola discover search` — Global keyword search, ranked by relevance
+- `sola discover suggest` — Typeahead: up to 5 events, groups and users matching the keyword
 
 ### service
 
-- `sola service upload-image` — Upload an image file (png/jpeg/gif/webp/svg, max 10MB) to Cloudflare Images
+- `sola service upload-image` — Upload an image file (png/jpeg/gif/webp, max 10MB; SVG is refused server-side) to Sola image storage
 
 ### form
 
 - `sola form event-get` — Get an event's registration form
-- `sola form event-save` — Create or replace an event's registration form (also turns on require-approval)
+- `sola form event-save` — Create or replace an event's registration form (it does not turn on require-approval; set that on the event if you want to review joins)
 - `sola form event-clear` — Detach the registration form from an event
 - `sola form event-submission` — Read one person's application answers
 - `sola form event-my-submission` — Read my own application answers for an event
-- `sola form event-update-submission` — Edit my pending application answers
+- `sola form event-update-submission` — Edit my application answers: while pending, or (on events without approval) while attending or waitlisted
 - `sola form event-submissions` — List all application submissions for an event
 - `sola form list` — List forms I created (including event registration forms)
 - `sola form my-submissions` — List the forms I have filled in, with my answers
@@ -617,7 +653,7 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 ### event-role
 
 - `sola event-role list` — List an event's roles
-- `sola event-role create` — Add a role to an event
+- `sola event-role create` — Add a role to an event (owner, group manager or host/co-host; not speakers)
 - `sola event-role update` — Update a role
 - `sola event-role remove` — Remove a role from an event
 
@@ -772,13 +808,22 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola oauth app-create` — Register an application
 - `sola oauth app-update` — Update one of your applications
 - `sola oauth app-delete` — Delete an application and end every session it holds
-- `sola oauth app-rotate-secret` — Issue a new client secret (shown once)
+- `sola oauth app-rotate-secret` — Issue a new client secret for a confidential client; the old one stops working
 - `sola oauth grants` — List the apps you have granted access to
 - `sola oauth grant-revoke` — Revoke a grant and the tokens it produced
 - `sola oauth admin-apps` — Platform admin only (users.admin): list every application, paginated
-- `sola oauth admin-app-get` — Platform admin only: fetch any application (admin view)
+- `sola oauth admin-app-get` — Platform admin only: fetch any application (admin view, incl
 - `sola oauth admin-app-review` — Platform admin only: mark an application as reviewed (informational, shown on the consent screen)
-- `sola oauth admin-app-disable` — Platform admin only: disable an application AND burn its live tokens
+- `sola oauth admin-app-disable` — Platform admin only: disable an application, burn its live tokens and drop its grants
+- `sola oauth admin-app-lift-block` — Platform admin only: lift an admin disable so the owner may reactivate the app
+- `sola oauth discovery` — OIDC discovery document (/.well-known/openid-configuration): issuer, endpoints, supported scopes
+- `sola oauth jwks` — The JSON Web Key Set that signs id_tokens (/.well-known/jwks.json)
+- `sola oauth pkce` — Generate a PKCE pair locally (no network): code_verifier (keep it for `oauth token`) and its S256 code_challenge
+- `sola oauth authorize-info` — Validate an authorization request and show what the consent screen would (app, owner, scopes, previously_granted, can_skip_consent)
+- `sola oauth authorize` — As the signed-in user, answer an authorization request
+- `sola oauth token` — Exchange an authorization code, or refresh a token, at the token endpoint
+- `sola oauth userinfo` — Call the OIDC UserInfo endpoint with an OAuth access token (not your sola session): --token-file, or SOLA_OAUTH_ACCESS_TOKEN
+- `sola oauth revoke` — RFC 7009 revoke, as the client that holds the token
 
 ### stripe
 
@@ -786,6 +831,7 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola stripe for-event` — The event OWNER's active Stripe settings (masked), for picking one on a ticket
 - `sola stripe create` — Add a Stripe key
 - `sola stripe update` — Rename a setting or rotate its key
+- `sola stripe retry-webhook` — Retry provisioning the Stripe webhook endpoint for a key that was saved without one
 - `sola stripe delete` — Delete a setting
 
 ### withdrawal
@@ -796,10 +842,58 @@ One line per subcommand; run `sola <command> <sub> --help` for options. Sections
 - `sola withdrawal create` — Request withdrawal of a group's ENTIRE available balance (no partial amounts) to a bank account
 - `sola withdrawal admin-list` — Platform admin only: every withdrawal, paginated
 - `sola withdrawal admin-update` — Platform admin only: settle or reject a PENDING withdrawal after paying it out by hand
+- `sola withdrawal admin-refund-fees` — Platform admin only: groups' WeChat refund-fee rule (wechat_refund_fee_mode/percent)
+- `sola withdrawal admin-set-refund-fee` — Platform admin only: who bears the platform fee on a group's future WeChat refunds (none = platform waives it)
 
 ### upload
 
 - `sola upload file` — Upload a document (pdf, txt, csv, zip, Office files, or png/jpg/gif/webp)
+
+### follow
+
+- `sola follow list` — List follows (paginated)
+- `sola follow feed` — Recommendations and attendance roll-ups from people you follow (who share activity), newest first
+- `sola follow add` — Follow a user or group
+- `sola follow remove` — Unfollow, by the follow row id (from `follow list`)
+
+### block
+
+- `sola block list` — List your blocks (paginated)
+- `sola block add` — Block a user
+- `sola block remove` — Unblock, by the block row id (from `block list`)
+
+### message
+
+- `sola message list` — Your conversations (20 per page) with the other user, last message and unread count
+- `sola message unread` — Unread counts: {inbox, requests}
+- `sola message can-message` — Whether you may message a user (their dm_policy, blocks): {can_send, reason, conversation_id}
+- `sola message send` — Send a message: --to starts (or continues) a conversation with a user; --id posts into an existing conversation
+- `sola message get` — One conversation, with can_send/reason
+- `sola message history` — Messages in a conversation, 30 per page, oldest first; page with --before/--after (a message id)
+- `sola message read` — Mark a conversation read
+- `sola message accept` — Accept a message request (moves it to your inbox)
+- `sola message mute` — Mute a conversation
+- `sola message unmute` — Unmute a conversation
+- `sola message delete` — Clear a conversation's history for you only
+- `sola message report` — Report a message to the platform admins
+- `sola message context` — Platform admin only, reported messages only: the message, up to 20 earlier ones, and the users involved
+
+### report
+
+- `sola report create` — File a report
+- `sola report list` — Platform admin only: reports, newest first (paginated)
+- `sola report resolve` — Platform admin only: close a report
+
+### campaign
+
+- `sola campaign list` — Published campaigns (paginated)
+- `sola campaign get` — One campaign (published, or yours)
+- `sola campaign create` — Create a draft campaign
+- `sola campaign update` — Edit your campaign
+- `sola campaign delete` — Delete your campaign
+- `sola campaign submit` — Submit a draft (or changes_requested) campaign for review
+- `sola campaign reviews` — Reviews of campaigns you own, newest first (paginated)
+- `sola campaign decide` — Decide a pending review of the campaign's current round
 
 ### Community projects
 
@@ -842,3 +936,37 @@ sola social-profile unhide --id PROFILE_ID
 ```
 
 Tags use a fixed vocabulary shared with Sola Agent; run `sola social-profile save --help` for the list. With an OAuth token (`social_profile:write`), a save is stored as a draft from `agent` and cannot publish; the member publishes on sola.day.
+
+### OAuth apps and the OAuth/OIDC flow (oauth)
+
+`oauth` covers the developer portal (register and manage your apps), the consents you have given (`grants`), platform-admin review (`admin-*`) and the protocol endpoints, so a client can be tested end to end from the terminal. Any signed-in user may register up to 10 apps and activate them without review. Names that read as first-party ("sola", "Social Layer", ...) are refused. Redirect URIs must be http or https with a host and no fragment, and they are matched exactly. PKCE (S256) is mandatory for every client.
+
+Secrets are never printed. A confidential client's `client_secret` exists in plaintext only in the create and rotate responses. `app-create` and `app-rotate-secret` write that response to a new owner-only file (`--credentials-out`) and print the rest. The protocol commands read client credentials from that file (or `--client-id` plus `SOLA_OAUTH_CLIENT_SECRET`) and never take a secret as a flag. `oauth token --out` saves the tokens the same way.
+
+```bash
+# Register (confidential) and activate
+sola oauth app-create --name "My Tool" --redirect-uris https://example.com/cb \
+  --allowed-scopes openid,profile,events:read --status active --credentials-out ./my-tool.json
+sola oauth discovery                       # issuer, endpoints, scopes_supported
+
+# Authorization code + PKCE, as yourself (signed in)
+sola oauth pkce                            # -> code_verifier, code_challenge
+sola oauth authorize-info --client-id CLIENT_ID --redirect-uri https://example.com/cb \
+  --scope openid,profile --code-challenge CHALLENGE        # what the consent screen shows
+sola oauth authorize --client-id CLIENT_ID --redirect-uri https://example.com/cb \
+  --scope openid,profile --code-challenge CHALLENGE --state xyz   # -> {code, redirect_uri, state}
+
+# Token endpoint (HTTP Basic for confidential clients, client_id only for public ones)
+sola oauth token --credentials-file ./my-tool.json --code CODE \
+  --redirect-uri https://example.com/cb --code-verifier VERIFIER --out ./tokens.json
+sola oauth userinfo --token-file ./tokens.json
+sola oauth token --credentials-file ./my-tool.json --grant-type refresh_token --token-file ./tokens.json --out ./tokens-2.json
+sola oauth revoke --credentials-file ./my-tool.json --token-file ./tokens-2.json   # ends the session chain
+
+# Housekeeping
+sola oauth app-rotate-secret --id APP_ID --credentials-out ./my-tool-rotated.json
+sola oauth grants && sola oauth grant-revoke --id GRANT_ID
+sola oauth admin-app-disable --id APP_ID && sola oauth admin-app-lift-block --id APP_ID   # platform admins
+```
+
+Scopes: `openid profile email phone wallet groups:read events:read badges:read tickets:read events:write social_profile:read social_profile:write`. An OAuth access token works on the few `/api/v1` actions that opt in to its scope: `events:read` covers event list, get and days, plus participants and event roles; `events:write` covers event create, update, cancel, approve and reject, plus participant and role writes; `social_profile:*` covers community profiles. Every other endpoint refuses it with 401. Changing an app's redirect URIs or scopes clears its `trusted` flag. A protocol error prints as `error: error_description`, for example `invalid_grant: Authorization code already used or expired`.

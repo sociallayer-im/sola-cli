@@ -98,16 +98,16 @@ node bin/sola.js event create \
 | Group | Covers |
 |---|---|
 | `auth` | signin, whoami |
-| `user` | get/me/update/groups — soon's `User` model (sails called this "profile") |
-| `group` | get/list/create/update/freeze/send-email/members/add-member/set-role/remove-membership/leave |
+| `user` | get/me/update/groups/by-email/suggestions/check-handle; platform admins (admins/admin-add/admin-remove) — soon's `User` model (sails called this "profile") |
+| `group` | get/list/directory/create/update/delete/freeze/send-email/deleted-events, members/add-member/set-role/remove-membership/leave/check-member, pop-up city review (admin) |
 | `invite` | send/list/pending/show/accept/cancel/revoke/request/accept-request/send-with-code/accept-with-code |
-| `event` | get/list/pending-approval/create/update/cancel/approve |
-| `participant` | list/join/update/cancel/approve/reject/check-in — event participation (was folded into `event` before) |
+| `event` | get/list/days/pending-approval/create/update/cancel/approve/reject, email-recipients/send-email, activities (history) |
+| `participant` | list/join/update/cancel/approve/reject/check-in, mine/registration — event participation (was folded into `event` before) |
 | `venue` | get/list/create/update/remove/conflict/set-availability |
 | `place` | get/search/create — venue/event locations resolve through a Place |
 | `track` | list/get/create/update/remove — event programs/series within a group |
-| `ticket` | list-types/list/create/update/remove/rsvp/verify-payment/cancel-unpaid/check-coupon/coupon-price |
-| `discover` | home/search — public homepage payload + global search |
+| `ticket` | ticket types, rsvp/payment, orders, refunds and self-cancel, waitlists, coupons, group passes |
+| `discover` | home/search/suggest — public homepage payload, ranked global search, typeahead |
 | `service` | upload-image |
 | `form` | event forms + standalone forms (define, submit, read answers) |
 | `team` | teams within a group (CRUD, members) |
@@ -117,9 +117,13 @@ node bin/sola.js event create \
 | `poll` | polls: CRUD, vote/retract/close, flag, CSV export (`POLL_ENABLED`) |
 | `hackathon` / `hackathon-project` | hackathons and projects (`HACKATHON_ENABLED`) |
 | `badge-class` / `badge` / `voucher` / `remember` | badges, vouchers, shared commemorative badges |
-| `oauth` | developer portal: apps, grants, admin review |
+| `oauth` | developer portal (apps, secrets), grants, admin review/disable/lift-block, and the OAuth/OIDC protocol (discovery, pkce, authorize, token, userinfo, revoke) |
 | `stripe` / `withdrawal` | payment settings (`STRIPE_ENABLED`) and CN withdrawals (`WECHAT_PAY_ENABLED`) |
 | `upload` | file (document rail; `service upload-image` is the image rail) |
+| `follow` / `block` | follows + following feed; blocked users |
+| `message` | direct messages (`MESSAGES_ENABLED`) |
+| `report` | report content; admin resolve |
+| `campaign` | curated event campaigns: drafts, review, publish |
 
 Every command supports `--help` for its full parameter list.
 

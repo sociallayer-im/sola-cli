@@ -42,15 +42,18 @@ sails" below if you're diffing against old behavior.
 ## Architecture
 
 ### Entry Point: `bin/sola.js`
-Imports all 33 command modules and registers them with yargs. Enables
+Imports all 40 command modules and registers them with yargs. Enables
 automatic `--help` support across all commands.
 
 ### Core Modules: `lib/`
 
 **`lib/api.js`** — Central HTTP transport + every endpoint function, grouped
 by domain with a comment block per section.
-- `request(method, path, { params, body, auth })`: the one transport. `path`
-  is relative to `/api/v1`.
+- `request(method, path, { params, body, auth, headers, root })`: the one
+  transport. `path` is relative to `/api/v1` (`root: true` addresses the
+  issuer origin instead, for the OIDC `/.well-known/*` documents). `headers`
+  carries non-session credentials (OAuth client Basic auth, an OAuth access
+  token) for the `oauth` protocol commands.
 - `auth` mirrors soon's own three-tier model — copy this pattern for any new
   endpoint rather than guessing:
   - `true` — required; `requireAuth()` throws locally with a friendly message
@@ -60,7 +63,10 @@ by domain with a comment block per section.
     `Api::BaseController#authenticate_optional!`'s own behavior server-side).
   - omitted — never sends a token.
 - Errors normalize to `SolaApiError` (message from `{error}`, `status` from
-  the HTTP status).
+  the HTTP status). RFC 6749 bodies print as `error: error_description`,
+  `insufficient_scope` adds the scope, and a machine-readable `code`
+  (`TICKET_WAITLIST_AVAILABLE`, `INSUFFICIENT_GROUP_BALANCE`, ...) is appended
+  as `[CODE]` and kept on `err.code`.
 
 **`lib/config.js`** — Token persistence & caching.
 - `~/.sola/config.json`, 60s in-memory cache.
@@ -87,16 +93,16 @@ One file per domain, each exporting a yargs command builder (`command`,
 | Module | Covers |
 |---|---|
 | `auth.js` | signin (interactive/send-only/with-code), whoami |
-| `user.js` | get/me/update/groups |
-| `group.js` | get/list/create/update/freeze/send-email, memberships (members/add-member/set-role/remove-membership/leave) |
+| `user.js` | get/me/update/groups/by-email/suggestions/check-handle; platform admins (admins/admin-add/admin-remove) |
+| `group.js` | get/list/directory/create/update/delete/freeze/send-email/deleted-events/tags/calendar, memberships (members/add-member/set-role/remove-membership/leave/check-member/lookup-emails), popup-city-requests/popup-city-review (admin) |
 | `invite.js` | send/list/pending/show/accept/cancel/revoke/request/accept-request/send-with-code/accept-with-code |
-| `event.js` | get/list/pending-approval/create/update/cancel/approve |
-| `participant.js` | list/join/update/cancel/approve/reject/check-in (was folded into `event.js` pre-rewrite) |
+| `event.js` | get/list/days/pending-approval/create/update/cancel/approve/reject, email-recipients/send-email, activities, roles, calendar-url |
+| `participant.js` | list/join/update/cancel/approve/reject/check-in, mine/registration (was folded into `event.js` pre-rewrite) |
 | `venue.js` | get/list/create/update/remove/conflict/set-availability |
 | `place.js` | get/search/create |
 | `track.js` | list/get/create/update/remove |
-| `ticket.js` | list-types/list/create/update/remove/rsvp/verify-payment/cancel-unpaid/check-coupon/coupon-price |
-| `discover.js` | home/search |
+| `ticket.js` | ticket types, rsvp/payments (verify-payment, checkout-session, wechat-prepay, wechat-cashier, report-crypto-tx), orders, refund/self-cancel/restricted-orders, waitlist (join/leave/roster/remove), coupons, group passes |
+| `discover.js` | home/search (`--type all|event|group|user`)/suggest |
 | `service.js` | upload-image |
 | `form` | event forms + standalone forms (define, submit, read answers) |
 | `team` | teams within a group (CRUD, members) |
@@ -106,9 +112,13 @@ One file per domain, each exporting a yargs command builder (`command`,
 | `poll` | polls: CRUD, vote/retract/close, flag, CSV export (`POLL_ENABLED`) |
 | `hackathon` / `hackathon-project` | hackathons and projects (`HACKATHON_ENABLED`) |
 | `badge-class` / `badge` / `voucher` / `remember` | badges, vouchers, shared commemorative badges |
-| `oauth` | developer portal: apps, grants, admin review |
-| `stripe` / `withdrawal` | payment settings (`STRIPE_ENABLED`) and CN withdrawals (`WECHAT_PAY_ENABLED`) |
+| `project` / `social-profile` | community projects; community profiles (`SOCIAL_PROFILE_ENABLED`) |
+| `oauth` | developer portal (apps, secrets saved to owner-only files), grants, admin review/disable/lift-block, and the OAuth/OIDC protocol: discovery/jwks/pkce/authorize-info/authorize/token/userinfo/revoke |
+| `stripe` / `withdrawal` | payment settings incl. retry-webhook (`STRIPE_ENABLED`); CN withdrawals (`WECHAT_PAY_ENABLED`) and admin refund-fee rules |
 | `upload` | file (document rail; `service upload-image` is the image rail) |
+| `follow` / `block` | follows + following feed; blocked users |
+| `message` | direct messages: conversations, requests, report (`MESSAGES_ENABLED`) |
+| `report` / `campaign` | content reports (admin resolve); curated event campaigns with owner review |
 
 ## Key Implementation Patterns
 
@@ -190,7 +200,14 @@ for when you need to go read the source in `../soon/app/controllers/api/v1/`.
 | `place` | `places_controller.rb` |
 | `track` | `tracks_controller.rb` |
 | `ticket` | `tickets_controller.rb` |
-| `discover` | `discover_controller.rb` |
+| `discover` | `discover_controller.rb`, `search_controller.rb` |
+| `user check-handle` | `handles_controller.rb` |
+| `user admins` | `platform_admins_controller.rb` |
+| `event activities`, `group deleted-events` | `event_activities_controller.rb` |
+| `oauth` | `oauth_applications_controller.rb`, `oauth_grants_controller.rb`, `oauth_admin_applications_controller.rb`, `oauth_controller.rb`, `../well_known_controller.rb` |
+| `follow` / `block` / `message` | `follows_controller.rb`, `blocks_controller.rb`, `conversations_controller.rb` |
+| `report` / `campaign` | `reports_controller.rb`, `campaigns_controller.rb`, `reviews_controller.rb` |
+| `withdrawal admin-*refund-fee*` | `admin_refund_fees_controller.rb` |
 | `service upload-image` | `uploads_controller.rb` |
 
 **Gotchas learned from the API:**
@@ -201,10 +218,17 @@ for when you need to go read the source in `../soon/app/controllers/api/v1/`.
 - `event update` cannot change `group_id` — moving an event between groups
   would escape the authorization already checked against its current group.
 - `venue update`/`track update` cannot change `group_id` either.
-- A group's `name` (slug) is set once at create and has no update path in this
-  CLI (the backend permits it, but changing a live URL slug is rarely what you
-  want from a script — add `--name` to `group update`'s field list if a real
-  need comes up).
+- A group's `name` (slug) is set once at create; the backend refuses any
+  change (`a group's handle cannot be changed`).
+- `event update` cannot set status `cancelled`/`cancelling` — use
+  `event cancel`, which answers 202 `{status: "cancelling"}` while refunds run.
+- Ticket/coupon/role management (`manage_tickets?`) excludes speakers; event
+  edits (`update?`) include them.
+- OAuth access tokens (from `oauth token`) are accepted only by actions that
+  declare `oauth_scope` (events, participants, event roles, social profiles);
+  everywhere else they 401 like a bad JWT. The OAuth protocol endpoints use
+  RFC 6749 errors and client credentials, never the saved session — except
+  `oauth authorize`, which acts as the signed-in user.
 - `Participant`/`Ticket`/`GroupInvite` IDs are all distinct id spaces from
   `User`/`Group` IDs — don't assume a "profile_id"-style param exists anymore;
   every write is scoped to the specific child record's own id.
@@ -271,4 +295,4 @@ create/update/delete commands against production data).
 
 ### Newer modules
 
-`lib/api-forms.js`, `lib/api-community.js` and `lib/api-assets.js` hold the endpoint functions for the modules added after the rewrite (forms/teams/markers/…; discussion/polls/hackathons; badges/OAuth/payments/uploads). `lib/api.js` re-exports them, so `import … from "../api.js"` still works. Updated against soon on 2026-10-07; see COMMANDS.md index.
+`lib/api-forms.js`, `lib/api-community.js`, `lib/api-assets.js`, `lib/api-projects.js`, `lib/api-social-profiles.js` and `lib/api-social.js` hold the endpoint functions for the modules added after the rewrite (forms/teams/markers/…; discussion/polls/hackathons; badges/OAuth/payments/uploads; community projects; community profiles; follows/blocks/messages/reports/campaigns). `lib/api.js` re-exports them, so `import … from "../api.js"` still works. Updated against soon (main, df9a21c) on 2026-12-11; see COMMANDS.md index.

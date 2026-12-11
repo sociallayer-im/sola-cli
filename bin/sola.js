@@ -37,6 +37,11 @@ import * as oauth            from '../lib/commands/oauth.js'
 import * as stripe           from '../lib/commands/stripe.js'
 import * as withdrawal       from '../lib/commands/withdrawal.js'
 import * as upload           from '../lib/commands/upload.js'
+import * as follow           from '../lib/commands/follow.js'
+import * as block            from '../lib/commands/block.js'
+import * as message          from '../lib/commands/message.js'
+import * as report           from '../lib/commands/report.js'
+import * as campaign         from '../lib/commands/campaign.js'
 
 yargs(hideBin(process.argv))
   .scriptName('sola')
@@ -76,6 +81,11 @@ yargs(hideBin(process.argv))
   .command(stripe)
   .command(withdrawal)
   .command(upload)
+  .command(follow)
+  .command(block)
+  .command(message)
+  .command(report)
+  .command(campaign)
   .demandCommand(1, 'Specify a command')
   .strict()
   .help()
