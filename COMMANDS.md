@@ -321,9 +321,10 @@ sola venue update --id <id> [venue fields...]
 sola venue remove --id <id>                                                     # archives, doesn't delete
 sola venue conflict --id <id> --start <iso> --end <iso> [--exclude-event <tsid>]
 sola venue set-availability --id <id> --availabilities-json '[...]'
+sola venue floor-plan --group <tsid-or-slug> [--file plan.json | --remove]      # get is public; set/remove: group managers
 ```
 
-**Venue fields:** `--name`, `--about`, `--website`, `--capacity`, `--require-approval`, `--featured-image-url`, `--start-date`, `--end-date`, `--place-id` (location — via `place create`, not free text), `--tags`, `--amenities`, `--image-urls`, `--track-ids`.
+**Venue fields:** `--name`, `--about`, `--website`, `--capacity`, `--require-approval`, `--bookable` (`--no-bookable`: on the floor plan and venue list but events cannot book it), `--floor-plan-zone` (zone id on the group floor plan; `""` clears), `--featured-image-url`, `--start-date`, `--end-date`, `--place-id` (location — via `place create`, not free text), `--tags`, `--amenities`, `--image-urls`, `--track-ids`.
 
 **Availability:** each entry is `{day_of_week, day, intervals: [["HH:MM","HH:MM"]], role_required}`. `day_of_week` = weekly slot (0=Sunday); `day` = date override and takes priority. Empty `intervals` = closed that slot. No availability rows at all = open 24/7.
 
@@ -331,6 +332,8 @@ sola venue set-availability --id <id> --availabilities-json '[...]'
 sola venue set-availability --id 7 --availabilities-json \
   '[{"day_of_week":1,"intervals":[["09:00","18:00"]]}]'
 ```
+
+**Floor plan:** a group's plan is data the web app draws as SVG — `{width, height, art (path data), texts, quads, circles, zones: [{id, name, points}]}`; soon drops unknown keys and refuses markup. A venue is tied to a zone by `--floor-plan-zone`. `floor-plan` without flags prints the plan plus the group's venues (with `bookable`/`floor_plan_zone`).
 
 `conflict` replaces the old `check-availability` — it returns the actual clashing event (or `null`), not a boolean.
 

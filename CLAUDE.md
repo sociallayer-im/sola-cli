@@ -98,7 +98,7 @@ One file per domain, each exporting a yargs command builder (`command`,
 | `invite.js` | send/list/pending/show/accept/cancel/revoke/request/accept-request/send-with-code/accept-with-code |
 | `event.js` | get/list/days/pending-approval/create/update/cancel/approve/reject, email-recipients/send-email, activities, roles, calendar-url |
 | `participant.js` | list/join/update/cancel/approve/reject/check-in, mine/registration (was folded into `event.js` pre-rewrite) |
-| `venue.js` | get/list/create/update/remove/conflict/set-availability |
+| `venue.js` | get/list/create/update/remove/conflict/set-availability, floor-plan (group floor plan get/set/remove; venues carry bookable + floor_plan_zone) |
 | `place.js` | get/search/create |
 | `track.js` | list/get/create/update/remove |
 | `ticket.js` | ticket types, rsvp/payments (verify-payment, checkout-session, wechat-prepay, wechat-cashier, report-crypto-tx), orders, refund/self-cancel/restricted-orders, waitlist (join/leave/roster/remove), coupons, group passes |

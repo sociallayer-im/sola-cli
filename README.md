@@ -103,7 +103,7 @@ node bin/sola.js event create \
 | `invite` | send/list/pending/show/accept/cancel/revoke/request/accept-request/send-with-code/accept-with-code |
 | `event` | get/list/days/pending-approval/create/update/cancel/approve/reject, email-recipients/send-email, activities (history) |
 | `participant` | list/join/update/cancel/approve/reject/check-in, mine/registration — event participation (was folded into `event` before) |
-| `venue` | get/list/create/update/remove/conflict/set-availability |
+| `venue` | get/list/create/update/remove/conflict/set-availability/floor-plan |
 | `place` | get/search/create — venue/event locations resolve through a Place |
 | `track` | list/get/create/update/remove — event programs/series within a group |
 | `ticket` | ticket types, rsvp/payment, orders, refunds and self-cancel, waitlists, coupons, group passes |
