@@ -1,0 +1,27 @@
+# Supply-chain policy copied from solax/assets/pnpm-workspace.yaml (sola-stack §2.5). Requires pnpm >= 12.21.
+# Do not weaken these values; exceptions are exact versions with a reason and a named approver.
+
+# Refuse versions younger than 3 days (transitive deps, pnpm dlx and the pinned pnpm itself).
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude: []
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeIgnoreMissingTime: false
+
+# Fail when a recent release has weaker publish evidence than an earlier one.
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 43200
+trustPolicyExclude: []
+trustPolicyExcludePrune: true
+
+# Transitive deps only from the registry.
+blockExoticSubdeps: true
+
+# Re-check every lockfile entry against the policies above on every install.
+trustLockfile: false
+
+# Dependency lifecycle scripts never run unless approved here by exact version.
+strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
+allowBuilds: {}
+
