@@ -34,7 +34,7 @@ Only the pilot flow exists on this branch; the remaining legacy commands return 
 **Times.** `--start`/`--end` accept an ISO time with an offset (`2026-12-20T10:00:00+08:00`, `...Z`), or a local
 time `YYYY-MM-DD HH:mm[:ss]` read in `--timezone` (or, without it, the group's timezone). Local times that a DST
 change skips are refused; ones it repeats resolve to the earlier instant. `--timezone` also sets the zone the event
-is shown in (default: the group's).
+is shown in (default: the group's). Fractions of a second are kept to the millisecond; finer digits are truncated.
 
 ## Changes from the legacy CLI (`main`)
 

@@ -2,6 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { main, formatApiError } from '../../src/cli.ts'
@@ -88,4 +90,42 @@ test('send maps error bodies, bare statuses and success', async () => {
 
   const ok = await send('http://x', Promise.resolve({ data: { id: '1' }, response: new Response(null, { status: 201 }) }))
   assert.deepEqual(ok, { data: { id: '1' }, status: 201 })
+})
+
+test('--json: local failures are structured JSON too', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+  const err: string[] = []
+  const code = await main(['auth', 'whoami', '--json'], {
+    out: () => {},
+    err: (t) => err.push(t),
+    interactive: false,
+    env: { SOLA_CONFIG: dir, SOLA_API: UNREACHABLE }, // a directory: reading it fails locally
+    prompt: () => Promise.reject(new Error('no prompt in tests')),
+  })
+  assert.equal(code, 1)
+  const body = JSON.parse(err.join('\n')) as { error: { code: string } }
+  assert.equal(body.error.code, 'local')
+})
+
+test('signin --send-only: the printed next step keeps the API and profile', async () => {
+  const server = createServer((_req, res) => res.writeHead(204).end())
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const api = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v2`
+  try {
+    const out: string[] = []
+    const SOLA_CONFIG = join(await mkdtemp(join(tmpdir(), 'sola-cli-test-')), 'config.json')
+    const argv = ['auth', 'signin', '--email', "o'neil@example.com", '--send-only', '--api', api, '--profile', 'work', '--json']
+    const code = await main(argv, {
+      out: (t) => out.push(t),
+      err: () => {},
+      interactive: false,
+      env: { SOLA_CONFIG },
+      prompt: () => Promise.reject(new Error('no prompt in tests')),
+    })
+    assert.equal(code, 0)
+    const { next } = JSON.parse(out.join('\n')) as { next: string }
+    assert.equal(next, `sola auth signin --email 'o'\\''neil@example.com' --code <code> --api ${api} --profile work`)
+  } finally {
+    server.close()
+  }
 })

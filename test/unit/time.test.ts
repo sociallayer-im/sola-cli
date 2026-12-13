@@ -9,7 +9,10 @@ test('ISO times with an offset are normalized to UTC', () => {
   assert.equal(toUtc('2026-12-20t10:00:00z', undefined, 'start'), '2026-12-20T10:00:00Z')
   assert.equal(toUtc('2026-12-20T01:00:00-05:30', undefined, 'start'), '2026-12-20T06:30:00Z')
   assert.equal(toUtc('2026-12-31T23:30:00-01:00', undefined, 'start'), '2027-01-01T00:30:00Z')
-  assert.equal(toUtc('2026-12-20T10:00:00.250Z', undefined, 'start'), '2026-12-20T10:00:00Z')
+  // fractions kept to the millisecond, so .125 and .950 stay distinct
+  assert.equal(toUtc('2026-12-20T10:00:00.125Z', undefined, 'start'), '2026-12-20T10:00:00.125Z')
+  assert.equal(toUtc('2026-12-20T10:00:00.950Z', undefined, 'start'), '2026-12-20T10:00:00.950Z')
+  assert.equal(toUtc('2026-12-20T10:00:00.1259Z', undefined, 'start'), '2026-12-20T10:00:00.125Z')
 })
 
 test('an explicit offset wins over --timezone', () => {

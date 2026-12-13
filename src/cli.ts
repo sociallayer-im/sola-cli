@@ -52,7 +52,9 @@ export async function main(argv: readonly string[], io: IO): Promise<number> {
       io.err(json ? JSON.stringify(err.body, null, 2) : formatApiError(err))
       return 1
     }
-    io.err(`error: ${(err as Error).message}`)
+    // Local failures (config file unreadable, network down, ...) are structured too under --json.
+    const message = (err as Error).message
+    io.err(json ? JSON.stringify({ error: { code: 'local', message } }, null, 2) : `error: ${message}`)
     return 1
   }
 }

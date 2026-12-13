@@ -44,6 +44,11 @@ export function normalizeApi(url: string): string {
     throw new UsageError(`Invalid API URL "${url}".`)
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new UsageError(`API URL must be http(s): "${url}".`)
+  // `https://host` and `https://host/api/v2` are the same API: one spelling, so a saved session matches either.
+  u.search = ''
+  u.hash = ''
+  const path = u.pathname.replace(/\/+$/, '')
+  u.pathname = path === '' ? '/api/v2' : path
   return u.toString().replace(/\/+$/, '')
 }
 

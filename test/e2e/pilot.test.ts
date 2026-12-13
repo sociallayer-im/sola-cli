@@ -1,12 +1,12 @@
 // End-to-end: the pilot flow through the real `sola` binary against a running solax (dev env, for the mailbox).
 //   SOLAX_API=http://localhost:4000/api/v2 pnpm test:e2e
 // Sign-in codes are read from the dev mailbox (SOLAX_MAILBOX, default <origin>/dev/mailbox/json).
-import { describe, it, before } from 'node:test'
+import { describe, it, before, after as afterAll } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const API = process.env.SOLAX_API
@@ -96,6 +96,10 @@ describe('sola pilot flow against solax', () => {
   before(async () => {
     assert.ok(API, 'set SOLAX_API to a running solax, e.g. http://localhost:4000/api/v2')
     config = join(await mkdtemp(join(tmpdir(), 'sola-cli-e2e-')), 'config.json')
+  })
+
+  afterAll(async () => {
+    await rm(dirname(config), { recursive: true, force: true })
   })
 
   it('signs two users in by emailed code, per profile', async () => {

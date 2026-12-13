@@ -3,6 +3,7 @@ import { UsageError } from '../args.ts'
 import { ApiError, makeClient } from '../api/client.ts'
 import type { Context } from '../context.ts'
 import { kv, userLabel } from '../format.ts'
+import { DEFAULT_API, DEFAULT_PROFILE } from '../config.ts'
 
 const signin: Command<Context> = {
   group: 'auth',
@@ -31,7 +32,14 @@ const signin: Command<Context> = {
     if (code === undefined) {
       await ctx.send(anon.POST('/api/v2/auth/email-codes', { body: { email } }))
       if (args.flag('send-only') || !ctx.io.interactive) {
-        const next = `sola auth signin --email ${email} --code <code>`
+        const next = [
+          'sola auth signin --email',
+          shellQuote(email),
+          '--code <code>',
+          // Step 2 must reach the same API and profile as step 1.
+          ...(ctx.session.api === DEFAULT_API ? [] : ['--api', shellQuote(ctx.session.api)]),
+          ...(ctx.session.profile === DEFAULT_PROFILE ? [] : ['--profile', shellQuote(ctx.session.profile)]),
+        ].join(' ')
         ctx.print({ sent: true, email, next }, () => `Code sent to ${email}. Finish with:\n  ${next}`)
         return
       }
@@ -93,3 +101,8 @@ const signout: Command<Context> = {
 }
 
 export const authCommands = [signin, whoami, signout]
+
+// POSIX single-quoting, only when needed (emails and URLs are usually safe as is).
+export function shellQuote(value: string): string {
+  return /^[A-Za-z0-9@%+=:,./_-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`
+}

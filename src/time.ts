@@ -37,7 +37,9 @@ export function toUtc(input: string, tz: string | undefined, flag: string): stri
     if (Math.abs(offsetMin) >= 24 * 60 || Number(zone.slice(4, 6) || 0) > 59) {
       throw new UsageError(`--${flag}: invalid offset in "${input}".`)
     }
-    return iso(utcOfWall(wall) - offsetMin * 60_000)
+    // Fractions of a second are kept to the millisecond (finer digits are truncated).
+    const millis = off[7] ? Math.floor(Number(off[7]) * 1000) : 0
+    return iso(utcOfWall(wall) - offsetMin * 60_000 + millis)
   }
   const local = LOCAL.exec(input)
   if (!local) {

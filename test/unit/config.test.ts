@@ -35,6 +35,14 @@ test('the token is only used against the API that issued it', async () => {
   assert.equal((await loadSession({ api: B }, { SOLA_CONFIG })).token, undefined)
 })
 
+test('a bare origin and origin/api/v2 are the same API; other ports and prefixes are not', async () => {
+  const SOLA_CONFIG = await tempConfig({ profiles: { default: { api: A, token: 'tok-a' } } })
+  assert.equal((await loadSession({ api: 'http://a.test' }, { SOLA_CONFIG })).token, 'tok-a')
+  assert.equal((await loadSession({ api: 'http://a.test/' }, { SOLA_CONFIG })).api, A)
+  assert.equal((await loadSession({ api: 'http://a.test:8080/api/v2' }, { SOLA_CONFIG })).token, undefined)
+  assert.equal((await loadSession({ api: 'http://a.test/other/api/v2' }, { SOLA_CONFIG })).token, undefined)
+})
+
 test('profiles via --profile or SOLA_PROFILE', async () => {
   const SOLA_CONFIG = await tempConfig({ profiles: { default: { api: A, token: 'x' }, bob: { api: A, token: 'y' } } })
   assert.equal((await loadSession({ profile: 'bob' }, { SOLA_CONFIG })).token, 'y')
