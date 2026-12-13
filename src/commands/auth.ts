@@ -3,7 +3,6 @@ import { UsageError } from '../args.ts'
 import { ApiError, makeClient } from '../api/client.ts'
 import type { Context } from '../context.ts'
 import { kv, userLabel } from '../format.ts'
-import { DEFAULT_API, DEFAULT_PROFILE } from '../config.ts'
 
 const signin: Command<Context> = {
   group: 'auth',
@@ -36,9 +35,11 @@ const signin: Command<Context> = {
           'sola auth signin --email',
           shellQuote(email),
           '--code <code>',
-          // Step 2 must reach the same API and profile as step 1.
-          ...(ctx.session.api === DEFAULT_API ? [] : ['--api', shellQuote(ctx.session.api)]),
-          ...(ctx.session.profile === DEFAULT_PROFILE ? [] : ['--profile', shellQuote(ctx.session.profile)]),
+          // Step 2 must reach the same API and profile as step 1, whatever SOLA_API/SOLA_PROFILE say then.
+          '--api',
+          shellQuote(ctx.session.api),
+          '--profile',
+          shellQuote(ctx.session.profile),
         ].join(' ')
         ctx.print({ sent: true, email, next }, () => `Code sent to ${email}. Finish with:\n  ${next}`)
         return

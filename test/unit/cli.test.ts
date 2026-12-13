@@ -125,6 +125,18 @@ test('signin --send-only: the printed next step keeps the API and profile', asyn
     assert.equal(code, 0)
     const { next } = JSON.parse(out.join('\n')) as { next: string }
     assert.equal(next, `sola auth signin --email 'o'\\''neil@example.com' --code <code> --api ${api} --profile work`)
+
+    // an explicit default profile survives SOLA_PROFILE in step 2
+    out.length = 0
+    const code2 = await main(['auth', 'signin', '--email', 'a@example.com', '--send-only', '--api', api, '--profile', 'default', '--json'], {
+      out: (t) => out.push(t),
+      err: () => {},
+      interactive: false,
+      env: { SOLA_CONFIG, SOLA_PROFILE: 'team' },
+      prompt: () => Promise.reject(new Error('no prompt in tests')),
+    })
+    assert.equal(code2, 0)
+    assert.equal((JSON.parse(out.join('\n')) as { next: string }).next, `sola auth signin --email a@example.com --code <code> --api ${api} --profile default`)
   } finally {
     server.close()
   }
