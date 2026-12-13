@@ -4,9 +4,9 @@
 import { describe, it, before, after as afterAll } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { makeTempDir, removeTempDir } from './tempdir.ts'
 import { fileURLToPath } from 'node:url'
 
 const API = process.env.SOLAX_API
@@ -20,6 +20,8 @@ interface Result {
 }
 
 let config = ''
+// Set only once mkdtemp succeeded; cleanup touches nothing else.
+let tempDir: string | undefined
 
 function sola(profile: string, ...args: string[]): Promise<Result> {
   return new Promise((resolve) => {
@@ -95,11 +97,12 @@ describe('sola pilot flow against solax', () => {
 
   before(async () => {
     assert.ok(API, 'set SOLAX_API to a running solax, e.g. http://localhost:4000/api/v2')
-    config = join(await mkdtemp(join(tmpdir(), 'sola-cli-e2e-')), 'config.json')
+    tempDir = await makeTempDir()
+    config = join(tempDir, 'config.json')
   })
 
   afterAll(async () => {
-    await rm(dirname(config), { recursive: true, force: true })
+    await removeTempDir(tempDir)
   })
 
   it('signs two users in by emailed code, per profile', async () => {
