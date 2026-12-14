@@ -3,7 +3,8 @@
 import { createInterface } from 'node:readline/promises'
 import { readFileSync, realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { commandHelp, parse, UsageError, type Command } from './args.ts'
+import { commandHelp, parse, UsageError, type Args, type Command } from './args.ts'
+import { readData } from './op.ts'
 import { ApiError } from './api/client.ts'
 import { loadSession } from './config.ts'
 import { makeContext, type Context, type IO } from './context.ts'
@@ -37,7 +38,34 @@ export function formatApiError(err: ApiError): string {
   return lines.join('\n')
 }
 
-export async function main(argv: readonly string[], io: IO): Promise<number> {
+export const REDACTED = '[redacted]'
+
+// Replace every credential in printed text: as is and JSON-escaped, so --json output stays valid JSON.
+export function redact(text: string, secrets: readonly string[]): string {
+  let out = text
+  for (const s of secrets) {
+    if (s.length < 4) continue
+    for (const form of new Set([s, JSON.stringify(s).slice(1, -1)])) out = out.replaceAll(form, REDACTED)
+  }
+  return out
+}
+
+// Credentials this invocation knows: tokens given as flags or in --data (the stored one is added once loaded).
+async function givenSecrets(args: Args): Promise<string[]> {
+  const found = [args.string('token'), args.string('access-token')].filter((v): v is string => v !== undefined)
+  try {
+    const data = await readData(args.string('data'))
+    for (const k of ['token', 'access_token']) if (typeof data[k] === 'string') found.push(data[k])
+  } catch {
+    // A bad --data is reported by the command itself.
+  }
+  return found
+}
+
+export async function main(argv: readonly string[], rawIO: IO): Promise<number> {
+  // Everything printed goes through `redact`: an API error may echo the bearer token or an access token.
+  const secrets: string[] = []
+  const io: IO = { ...rawIO, out: (t) => rawIO.out(redact(t, secrets)), err: (t) => rawIO.err(redact(t, secrets)) }
   let json = argv.includes('--json')
   try {
     const parsed = parse(argv, commands)
@@ -51,7 +79,9 @@ export async function main(argv: readonly string[], io: IO): Promise<number> {
       return 0
     }
     json = parsed.globals.json
+    secrets.push(...(await givenSecrets(parsed.args)))
     const session = await loadSession(parsed.globals, io.env)
+    if (session.token) secrets.push(session.token)
     try {
       await parsed.command.run(makeContext(io, json, session), parsed.args)
     } catch (err) {

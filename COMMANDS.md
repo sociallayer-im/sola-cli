@@ -13,7 +13,9 @@ command (a unit test checks this against `src/api/schema.d.ts`).
   so `update` changes just those fields.
 - Values: booleans are `true`/`false` (or `yes`/`no`), lists are comma-separated (`--tags a,b`), objects and arrays are
   JSON (`--social-links '{"github":"ada"}'`) or `@FILE` to read the JSON from a file.
-- `--data JSON|@FILE` on every command that sends a body: the request body as a JSON object; flags override its fields.
+- `--data JSON|@FILE` on every command that sends a JSON body: the request body as a JSON object; flags override its
+  fields (a unit test checks every JSON-body operation of the API document). The exception is `upload image|file`,
+  which sends the file as multipart form data (`--file PATH`).
   Use it for nested data and to clear a field (`--data '{"bio":null}'`). Required fields may come from either.
 - Output: readable text by default (tables for lists, `key: value` rows for objects); `--json` prints the API response
   as is (`null` for an empty answer). Paged lists end with the flag for the next page (`More: --cursor X`).
@@ -30,9 +32,9 @@ is shown in (default: the group's). Fractions of a second are kept to the millis
 | Command | API | Notes |
 |---|---|---|
 | `sola auth signin --email EMAIL [options]` | `POST /auth/email-codes`, `POST /auth/sessions` | Sign in with a one-time code sent by email; saves the session token to the config profile. |
-| `sola auth signin-google --token TOKEN` | `POST /auth/google-sessions` | Sign in with a Google OAuth access token; saves the session token to the config profile. |
+| `sola auth signin-google --token TOKEN [options]` | `POST /auth/google-sessions` | Sign in with a Google OAuth access token; saves the session token to the config profile. |
 | `sola auth nonce` | `GET /auth/siwe-nonce` | Mint a Sign-In with Ethereum nonce (put it in the EIP-4361 message you sign for `auth signin-wallet`). |
-| `sola auth signin-wallet --message TEXT --signature HEX` | `POST /auth/wallet-sessions` | Sign in with an Ethereum wallet (SIWE); saves the session token to the config profile. |
+| `sola auth signin-wallet --message TEXT --signature HEX [options]` | `POST /auth/wallet-sessions` | Sign in with an Ethereum wallet (SIWE); saves the session token to the config profile. |
 | `sola auth whoami` | `GET /me` | Show the signed-in user. |
 | `sola auth signout` | `DELETE /auth/session` | Revoke the session token on the server and forget it locally. |
 

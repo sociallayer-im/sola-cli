@@ -31,7 +31,7 @@ sola event checkin <event-id> --user <user-id>
 ```
 
 Every command takes `--json` (print the API response as JSON), `--api URL` and `--profile NAME`; commands that send a
-body also take `--data JSON|@FILE`. See [COMMANDS.md](COMMANDS.md) for the full list and conventions. Exit codes: `0` ok, `1` API error (printed as `code: message` plus field errors),
+JSON body also take `--data JSON|@FILE` (uploads are multipart). See [COMMANDS.md](COMMANDS.md) for the full list and conventions. Exit codes: `0` ok, `1` API error (printed as `code: message` plus field errors),
 `2` usage error.
 
 ## Configuration

@@ -3,7 +3,7 @@ import type { Command } from '../args.ts'
 import { UsageError } from '../args.ts'
 import type { Context } from '../context.ts'
 import { autoTable, kv, label, more } from '../format.ts'
-import { cursor, int, limit, oneOf, op, page, s } from '../op.ts'
+import { cursor, dataOption, int, limit, oneOf, op, page, s, withData } from '../op.ts'
 import { followList } from './me.ts'
 
 const follow: Command<Context> = {
@@ -13,14 +13,17 @@ const follow: Command<Context> = {
   options: {
     user: { type: 'string', describe: 'User id or handle', placeholder: 'USER' },
     group: { type: 'string', describe: 'Group handle or id', placeholder: 'HANDLE' },
+    ...dataOption,
   },
   examples: ['sola follow add --user ada', 'sola follow add --group my-meetup'],
   api: ['POST /api/v2/follows'],
   async run(ctx, args) {
     const user = args.string('user')
     const group = args.string('group')
-    if ((user === undefined) === (group === undefined)) throw new UsageError('Give exactly one of --user and --group.')
-    const body = user !== undefined ? { target_id: user, target_type: 'user' as const } : { target_id: group ?? '', target_type: 'group' as const }
+    if (user !== undefined && group !== undefined) throw new UsageError('Give exactly one of --user and --group.')
+    const target = user !== undefined ? { target_id: user, target_type: 'user' } : group !== undefined ? { target_id: group, target_type: 'group' } : {}
+    const body = await withData<{ target_id: string; target_type: 'user' | 'group' }>(args, target)
+    if (body.target_id === undefined) throw new UsageError('Give exactly one of --user and --group (or target_id and target_type in --data).')
     const { data, status } = await ctx.send(ctx.authed().POST('/api/v2/follows', { body }))
     ctx.print(data, () => `${status === 201 ? 'Following' : 'Already following'} ${label(data.target)} (follow ${data.id}).`)
   },

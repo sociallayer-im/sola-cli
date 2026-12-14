@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { Command } from '../args.ts'
 import { UsageError } from '../args.ts'
 import { ApiError, makeClient } from '../api/client.ts'
+import { dataOption, requireKeys, withData } from '../op.ts'
 import type { Context } from '../context.ts'
 import { kv, userLabel } from '../format.ts'
 
@@ -16,6 +17,7 @@ const signin: Command<Context> = {
     email: { type: 'string', required: true, describe: 'Email address to sign in with', placeholder: 'EMAIL' },
     'send-only': { type: 'boolean', describe: 'Send the code and exit (step 1 of a non-interactive sign-in)' },
     code: { type: 'string', describe: 'The emailed code (step 2: completes sign-in without sending a new one)', placeholder: 'CODE' },
+    ...dataOption,
   },
   examples: [
     'sola auth signin --email me@example.com',
@@ -31,7 +33,7 @@ const signin: Command<Context> = {
     const anon = makeClient(ctx.session.api, undefined)
 
     if (code === undefined) {
-      await ctx.send(anon.POST('/api/v2/auth/email-codes', { body: { email } }))
+      await ctx.send(anon.POST('/api/v2/auth/email-codes', { body: await withData<{ email: string }>(args, { email }) }))
       if (args.flag('send-only') || !ctx.io.interactive) {
         const next = [
           'sola auth signin --email',
@@ -49,14 +51,14 @@ const signin: Command<Context> = {
       ctx.io.err(`Code sent to ${email}.`)
       const entered = (await ctx.io.prompt('Enter the code: ')).trim()
       if (!entered) throw new UsageError('No code entered.')
-      return complete(ctx, anon, email, entered)
+      return complete(ctx, anon, await withData<{ email: string; code: string }>(args, { email, code: entered }))
     }
-    return complete(ctx, anon, email, code)
+    return complete(ctx, anon, await withData<{ email: string; code: string }>(args, { email, code }))
   },
 }
 
-async function complete(ctx: Context, anon: ReturnType<typeof makeClient>, email: string, code: string): Promise<void> {
-  const { data } = await ctx.send(anon.POST('/api/v2/auth/sessions', { body: { email, code } }))
+async function complete(ctx: Context, anon: ReturnType<typeof makeClient>, body: { email: string; code: string }): Promise<void> {
+  const { data } = await ctx.send(anon.POST('/api/v2/auth/sessions', { body }))
   await saved(ctx, data)
 }
 
@@ -106,12 +108,15 @@ const signinGoogle: Command<Context> = {
   name: 'signin-google',
   describe: 'Sign in with a Google OAuth access token; saves the session token to the config profile.',
   options: {
-    token: { type: 'string', required: true, describe: 'Google access token (from an OAuth flow you ran)', placeholder: 'TOKEN' },
+    token: { type: 'string', required: true, orData: true, describe: 'Google access token (from an OAuth flow you ran)', placeholder: 'TOKEN' },
+    ...dataOption,
   },
   api: ['POST /api/v2/auth/google-sessions'],
   async run(ctx, args) {
     const anon = makeClient(ctx.session.api, undefined)
-    const { data } = await ctx.send(anon.POST('/api/v2/auth/google-sessions', { body: { access_token: args.need('token') } }))
+    const body = await withData<{ access_token: string }>(args, { access_token: args.string('token') })
+    requireKeys(body, { access_token: 'token' })
+    const { data } = await ctx.send(anon.POST('/api/v2/auth/google-sessions', { body }))
     await saved(ctx, data)
   },
 }
@@ -134,15 +139,18 @@ const signinWallet: Command<Context> = {
     'Sign in with an Ethereum wallet (SIWE); saves the session token to the config profile.\n' +
     'The message must be an EIP-4361 message for an allowed host, with a nonce from `sola auth nonce`.',
   options: {
-    message: { type: 'string', required: true, describe: 'The EIP-4361 message as signed (or @FILE)', placeholder: 'TEXT' },
-    signature: { type: 'string', required: true, describe: 'personal_sign signature, 0x-prefixed hex', placeholder: 'HEX' },
+    message: { type: 'string', required: true, orData: true, describe: 'The EIP-4361 message as signed (or @FILE)', placeholder: 'TEXT' },
+    signature: { type: 'string', required: true, orData: true, describe: 'personal_sign signature, 0x-prefixed hex', placeholder: 'HEX' },
+    ...dataOption,
   },
   api: ['POST /api/v2/auth/wallet-sessions'],
   async run(ctx, args) {
-    const raw = args.need('message')
-    const message = raw.startsWith('@') ? await readFile(raw.slice(1), 'utf8') : raw
+    const raw = args.string('message')
+    const message = raw?.startsWith('@') ? await readFile(raw.slice(1), 'utf8') : raw
+    const body = await withData<{ message: string; signature: string }>(args, { message, signature: args.string('signature') })
+    requireKeys(body, { message: 'message', signature: 'signature' })
     const anon = makeClient(ctx.session.api, undefined)
-    const { data } = await ctx.send(anon.POST('/api/v2/auth/wallet-sessions', { body: { message, signature: args.need('signature') } }))
+    const { data } = await ctx.send(anon.POST('/api/v2/auth/wallet-sessions', { body }))
     await saved(ctx, data)
   },
 }

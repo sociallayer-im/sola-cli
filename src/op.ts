@@ -300,3 +300,17 @@ async function formWithFile(path: string): Promise<FormData> {
   form.append('file', new Blob([new Uint8Array(bytes)]), path.split(/[\\/]/).at(-1) ?? 'file')
   return form
 }
+
+// A hand-written command's JSON body: --data first, then the values from flags (undefined ones are left out).
+export async function withData<T extends Record<string, unknown>>(args: Args, values: Record<string, unknown>): Promise<T> {
+  const body = await readData(args.string('data'))
+  for (const [k, v] of Object.entries(values)) if (v !== undefined) body[k] = v
+  return body as T
+}
+
+// Required fields that may come from a flag or from --data: `fields` maps the body key to its flag.
+export function requireKeys(body: Record<string, unknown>, fields: Record<string, string>): void {
+  for (const [key, flag] of Object.entries(fields)) {
+    if (body[key] === undefined) throw new UsageError(`Missing required flag --${flag} (or "${key}" in --data).`)
+  }
+}

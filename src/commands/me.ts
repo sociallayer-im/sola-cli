@@ -3,7 +3,7 @@ import type { Command } from '../args.ts'
 import { UsageError } from '../args.ts'
 import type { Context } from '../context.ts'
 import { autoTable, kv, more, userLabel } from '../format.ts'
-import { bool, cursor, int, json, limit, list, oneOf, op, page, s } from '../op.ts'
+import { bool, cursor, dataOption, int, json, limit, list, oneOf, op, page, s, withData } from '../op.ts'
 
 const get = op({
   group: 'me',
@@ -56,6 +56,7 @@ const addEmail: Command<Context> = {
     email: { type: 'string', required: true, describe: 'Email address to add', placeholder: 'EMAIL' },
     'send-only': { type: 'boolean', describe: 'Send the code and exit (step 1)' },
     code: { type: 'string', describe: 'The emailed code (step 2)', placeholder: 'CODE' },
+    ...dataOption,
   },
   api: ['POST /api/v2/me/email-codes', 'POST /api/v2/me/email'],
   async run(ctx, args) {
@@ -64,7 +65,7 @@ const addEmail: Command<Context> = {
     if (code !== undefined && args.flag('send-only')) throw new UsageError('--send-only and --code cannot be combined.')
     const client = ctx.authed()
     if (code === undefined) {
-      await ctx.send(client.POST('/api/v2/me/email-codes', { body: { email } }))
+      await ctx.send(client.POST('/api/v2/me/email-codes', { body: await withData<{ email: string }>(args, { email }) }))
       if (args.flag('send-only') || !ctx.io.interactive) {
         const next = `sola me add-email --email ${email} --code <code>`
         ctx.print({ sent: true, email, next }, () => `Code sent to ${email}. Finish with:\n  ${next}`)
@@ -74,9 +75,10 @@ const addEmail: Command<Context> = {
       code = (await ctx.io.prompt('Enter the code: ')).trim()
       if (!code) throw new UsageError('No code entered.')
     }
-    const { data } = await ctx.send(client.POST('/api/v2/me/email', { body: { email, code } }))
+    const { data } = await ctx.send(client.POST('/api/v2/me/email', { body: await withData<{ email: string; code: string }>(args, { email, code }) }))
     if (data.merged && data.token) await ctx.session.save(data.token)
-    ctx.print(data, () =>
+    // The new session token is saved, never printed.
+    ctx.print({ merged: data.merged, user: data.user, session_saved: Boolean(data.merged && data.token) }, () =>
       data.merged
         ? `Added ${email}: your account was merged into ${userLabel(data.user)}; the new session is saved (profile "${ctx.session.profile}").`
         : `Added ${email} to ${userLabel(data.user)}.`,

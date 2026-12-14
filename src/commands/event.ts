@@ -1,6 +1,7 @@
 import type { Command } from '../args.ts'
 import { UsageError, positiveInt } from '../args.ts'
 import type { Context } from '../context.ts'
+import { dataOption, readData, withData } from '../op.ts'
 import { eventView, participantsTable, userLabel } from '../format.ts'
 import { assertTimeZone, formatInZone, isLocalTime, toUtc } from '../time.ts'
 
@@ -22,6 +23,7 @@ const create: Command<Context> = {
     timezone: { type: 'string', describe: "IANA zone the event is shown in (default: the group's)", placeholder: 'TZ' },
     content: { type: 'string', describe: 'Description', placeholder: 'TEXT' },
     max: { type: 'string', describe: 'Maximum participants (positive integer; default unlimited)', placeholder: 'N' },
+    ...dataOption,
   },
   examples: [
     'sola event create --group my-meetup --title "Coffee" --start 2026-12-20T10:00:00+08:00 --end 2026-12-20T12:00:00+08:00',
@@ -32,6 +34,7 @@ const create: Command<Context> = {
     const start = args.need('start')
     const end = args.need('end')
     const max = positiveInt(args.string('max'), 'max')
+    await readData(args.string('data')) // a bad --data is a usage error before any request
     const tzFlag = args.string('timezone')
     const timezone = tzFlag === undefined ? undefined : assertTimeZone(tzFlag)
     // Reject malformed times before any request; local times may still need the group's zone below.
@@ -46,15 +49,14 @@ const create: Command<Context> = {
       if (!group.timezone) throw new UsageError(`Group ${handle} has no timezone; pass --timezone or use times with an offset.`)
       readIn = group.timezone
     }
-    const body: { title: string; start_time: string; end_time: string; timezone?: string; content?: string; max_participant?: number } = {
+    const body = await withData<{ title: string; start_time: string; end_time: string }>(args, {
       title: args.need('title'),
       start_time: toUtc(start, readIn, 'start'),
       end_time: toUtc(end, readIn, 'end'),
-    }
-    if (timezone !== undefined) body.timezone = timezone
-    const content = args.string('content')
-    if (content !== undefined) body.content = content
-    if (max !== undefined) body.max_participant = max
+      timezone,
+      content: args.string('content'),
+      max_participant: max,
+    })
 
     const { data } = await ctx.send(client.POST('/api/v2/groups/{handle}/events', { params: { path: { handle } }, body }))
     ctx.print(data, () => `Created event ${data.id}.\n\n${eventView(data)}`)

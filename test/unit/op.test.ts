@@ -70,18 +70,47 @@ test('--data is the base body; flags override it; required fields may come from 
   assert.deepEqual(await buildBody(fields, args(['group', 'email', 'g', '--data', `@${file}`])), { subject: 'S', content: 'C' })
 })
 
-test('every operation in the API document is reachable from a command', async () => {
+// Operations of the generated schema: "METHOD /api/v2/path" -> does it take a JSON request body?
+async function apiOperations(): Promise<Map<string, boolean>> {
   const schema = await readFile(new URL('../../src/api/schema.d.ts', import.meta.url), 'utf8')
-  const ops = new Set<string>()
-  const body = schema.slice(schema.indexOf('export interface paths'), schema.indexOf('export type webhooks'))
-  for (const block of body.split(/\n {4}"(?=\/api\/)/).slice(1)) {
-    const path = block.slice(0, block.indexOf('"'))
-    for (const m of block.matchAll(/\n {8}(get|put|post|delete|patch): operations\[/g)) ops.add(`${(m[1] ?? '').toUpperCase()} ${path}`)
+  const pathsPart = schema.slice(schema.indexOf('export interface paths'), schema.indexOf('export type webhooks'))
+  const opsPart = schema.slice(schema.indexOf('export interface operations'))
+  const jsonBody = new Map<string, boolean>()
+  for (const block of opsPart.split(/\n {4}"/).slice(1)) {
+    const id = block.slice(0, block.indexOf('"'))
+    const req = block.indexOf('requestBody')
+    const body = req < 0 ? '' : block.slice(req, block.indexOf('responses:', req))
+    jsonBody.set(id, body.includes('"application/json"'))
   }
+  const ops = new Map<string, boolean>()
+  for (const block of pathsPart.split(/\n {4}"(?=\/api\/)/).slice(1)) {
+    const path = block.slice(0, block.indexOf('"'))
+    for (const m of block.matchAll(/\n {8}(get|put|post|delete|patch): operations\["([^"]+)"\]/g)) {
+      const id = m[2] ?? ''
+      assert.ok(jsonBody.has(id), `operation ${id} not found`)
+      ops.set(`${(m[1] ?? '').toUpperCase()} ${path}`, jsonBody.get(id) === true)
+    }
+  }
+  return ops
+}
+
+test('every operation in the API document is reachable from a command', async () => {
+  const ops = await apiOperations()
   assert.ok(ops.size > 50, `parsed ${ops.size} operations`)
   const covered = new Set(commands.flatMap((c) => c.api ?? []))
-  assert.deepEqual([...ops].filter((o) => !covered.has(o)), [], 'operations without a command')
+  assert.deepEqual([...ops.keys()].filter((o) => !covered.has(o)), [], 'operations without a command')
   assert.deepEqual([...covered].filter((o) => !ops.has(o)), [], 'commands naming operations the API does not have')
+})
+
+test('every command calling an operation with a JSON request body takes --data', async () => {
+  const ops = await apiOperations()
+  const withBody = [...ops].filter(([, hasJson]) => hasJson).map(([o]) => o)
+  assert.ok(withBody.length > 20, `parsed ${withBody.length} JSON-body operations`)
+  assert.ok(ops.get('POST /api/v2/uploads/images') === false, 'uploads are multipart, not JSON')
+  const missing = commands
+    .filter((c) => (c.api ?? []).some((o) => withBody.includes(o)) && !c.options?.data)
+    .map((c) => `${c.group} ${c.name}`)
+  assert.deepEqual(missing, [], 'JSON-body commands without --data')
 })
 
 test('command names are unique within each group, aliases included', () => {

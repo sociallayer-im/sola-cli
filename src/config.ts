@@ -84,6 +84,10 @@ export async function loadSession(opts: { api?: string | undefined; profile?: st
     api,
     token,
     async save(newToken) {
+      // A token with control characters cannot go in a header and would only ever fail (quoting itself in the error).
+      if (newToken !== undefined && hasControlChars(newToken)) {
+        throw new Error('The API returned a session token with control characters; it was not saved.')
+      }
       const fresh = await readConfig(path)
       const profiles = { ...fresh.profiles }
       const entry: Profile = { api }
@@ -94,4 +98,12 @@ export async function loadSession(opts: { api?: string | undefined; profile?: st
       await chmod(path, 0o600)
     },
   }
+}
+
+export function hasControlChars(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    if (c < 32 || c === 127) return true
+  }
+  return false
 }
