@@ -34,6 +34,8 @@ export interface Field {
   values?: readonly string[]
   // time: a local time without --timezone is sent without offset (the API reads it in the event's zone).
   serverLocal?: boolean
+  // The value `none` sends null (clears the field).
+  noneIsNull?: boolean
 }
 
 export function flagName(f: Field): string {
@@ -78,6 +80,7 @@ export const dataOption: Record<string, OptionSpec> = {
 // Convert one flag value (already known to be present and non-empty).
 export function convert(f: Field, raw: string, tz: string | undefined): unknown {
   const flag = flagName(f)
+  if (f.noneIsNull && raw === 'none') return null
   if (f.values && !f.values.includes(raw)) throw new UsageError(`--${flag} must be one of ${f.values.join(', ')}; got "${raw}".`)
   switch (f.kind) {
     case 'string':

@@ -67,8 +67,8 @@ export function eventsTable(events: EventSummary[]): string {
 export function participantsTable(ps: Participant[]): string {
   if (ps.length === 0) return 'No participants.'
   return table(
-    ['USER ID', 'NAME', 'STATUS', 'CHECKED IN'],
-    ps.map((p) => [p.user.id, userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']),
+    ['ID', 'USER ID', 'NAME', 'STATUS', 'CHECKED IN'],
+    ps.map((p) => [p.id, p.user.id, userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']),
   )
 }
 

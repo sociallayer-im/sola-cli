@@ -369,3 +369,44 @@ test('JSON-body hand-written commands take --data; flags override it', async () 
     },
   )
 })
+
+test('event update: local times without --timezone go to the API without offset (read in the event zone)', async () => {
+  const event = { id: 'e1', title: 'T', group: { handle: 'g' }, start_time: '2026-12-20T02:30:00Z', end_time: '2026-12-20T04:00:00Z', timezone: 'Asia/Shanghai', status: 'published', visibility: 'normal', max_participant: null, require_approval: false, owner: { id: 'u1', handle: 'ada', display_name: 'Ada' }, content: null, viewer: { registration_open: true, registration_status: null, can_edit: true, can_check_in: true } }
+  await withServer(
+    () => ({ status: 200, body: event }),
+    async (api, seen) => {
+      const r = await signedIn(api, ['event', 'update', 'e1', '--start', '2026-12-20 10:30', '--status', 'draft', '--tags', 'a,b'])
+      assert.equal(r.code, 0, r.err)
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), { start_time: '2026-12-20T10:30', status: 'draft', tags: ['a', 'b'] })
+      const tz = await signedIn(api, ['event', 'update', 'e1', '--start', '2026-12-20 10:30', '--timezone', 'Asia/Shanghai'])
+      assert.equal(tz.code, 0, tz.err)
+      assert.deepEqual(JSON.parse(seen[1]?.body ?? ''), { start_time: '2026-12-20T02:30:00Z', timezone: 'Asia/Shanghai' })
+      const out = await signedIn(api, ['event', 'track', 'e1', '--track', 'none'])
+      assert.equal(out.code, 0, out.err)
+      assert.deepEqual(JSON.parse(seen[2]?.body ?? ''), { track_id: null })
+    },
+  )
+})
+
+test('event create sends the extra fields with the converted times', async () => {
+  const event = { id: 'e1', title: 'T', group: { handle: 'g' }, start_time: '2026-12-20T02:00:00Z', end_time: '2026-12-20T04:00:00Z', timezone: 'UTC', status: 'draft', visibility: 'normal', max_participant: 5, require_approval: true, owner: { id: 'u1', handle: null, display_name: 'Ada' }, content: null, viewer: { registration_open: false, registration_status: null, can_edit: true, can_check_in: true } }
+  await withServer(
+    () => ({ status: 201, body: event }),
+    async (api, seen) => {
+      const r = await signedIn(api, ['event', 'create', '--group', 'g', '--title', 'T', '--start', '2026-12-20T02:00:00Z', '--end', '2026-12-20T04:00:00Z', '--max', '5', '--status', 'draft', '--require-approval', 'true', '--venue', 'v1', '--roles', '[{"role":"speaker","email":"a@example.com"}]'])
+      assert.equal(r.code, 0, r.err)
+      assert.match(r.out, /^Created event e1\./)
+      assert.equal(seen[0]?.url, '/api/v2/groups/g/events')
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), {
+        status: 'draft',
+        require_approval: true,
+        venue_id: 'v1',
+        roles: [{ role: 'speaker', email: 'a@example.com' }],
+        title: 'T',
+        start_time: '2026-12-20T02:00:00Z',
+        end_time: '2026-12-20T04:00:00Z',
+        max_participant: 5,
+      })
+    },
+  )
+})
