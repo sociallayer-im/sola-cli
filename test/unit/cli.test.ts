@@ -1,7 +1,7 @@
 // main() with a fake terminal: exit codes and error output, no server needed.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -140,4 +140,111 @@ test('signin --send-only: the printed next step keeps the API and profile', asyn
   } finally {
     server.close()
   }
+})
+
+// A local stand-in for solax that records requests and answers from a script.
+async function withServer(
+  answer: (req: { method: string; url: string; body: string; headers: Record<string, string | string[] | undefined> }) => { status: number; body?: unknown; type?: string },
+  fn: (api: string, seen: { method: string; url: string; body: string; headers: Record<string, string | string[] | undefined> }[]) => Promise<void>,
+) {
+  const seen: { method: string; url: string; body: string; headers: Record<string, string | string[] | undefined> }[] = []
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = []
+    req.on('data', (c: Buffer) => chunks.push(c))
+    req.on('end', () => {
+      const r = { method: req.method ?? '', url: req.url ?? '', body: Buffer.concat(chunks).toString('utf8'), headers: req.headers }
+      seen.push(r)
+      const a = answer(r)
+      if (a.body === undefined) res.writeHead(a.status).end()
+      else if (typeof a.body === 'string') res.writeHead(a.status, { 'Content-Type': a.type ?? 'text/plain' }).end(a.body)
+      else res.writeHead(a.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(a.body))
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    await fn(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v2`, seen)
+  } finally {
+    server.close()
+  }
+}
+
+async function signedIn(api: string, argv: string[]) {
+  const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+  const SOLA_CONFIG = join(dir, 'config.json')
+  await writeFile(SOLA_CONFIG, JSON.stringify({ profiles: { default: { api, token: 'tok' } } }))
+  const out: string[] = []
+  const err: string[] = []
+  const code = await main(argv, {
+    out: (t) => out.push(t),
+    err: (t) => err.push(t),
+    interactive: false,
+    env: { SOLA_CONFIG },
+    prompt: () => Promise.reject(new Error('no prompt in tests')),
+  })
+  return { code, out: out.join('\n'), err: err.join('\n'), dir }
+}
+
+test('generic commands: path, query and body come from positionals and flags; the token is sent', async () => {
+  const group = { id: 'g1', handle: 'my-group', nickname: 'New', timezone: 'Asia/Shanghai', role: 'owner' }
+  await withServer(
+    () => ({ status: 200, body: group }),
+    async (api, seen) => {
+      const r = await signedIn(api, ['group', 'update', 'my-group', '--name', 'New', '--map-enabled', 'no', '--event-tags', 'talk,meetup'])
+      assert.equal(r.code, 0, r.err)
+      assert.match(r.out, /^Updated group my-group\./)
+      assert.equal(seen[0]?.method, 'PATCH')
+      assert.equal(seen[0]?.url, '/api/v2/groups/my-group')
+      assert.equal(seen[0]?.headers.authorization, 'Bearer tok')
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), { nickname: 'New', map_enabled: false, event_tags: ['talk', 'meetup'] })
+
+      const list = await signedIn(api, ['member', 'list', 'my-group', '--role', 'management', '--limit', '5', '--json'])
+      assert.equal(list.code, 0, list.err)
+      assert.equal(seen[1]?.url, '/api/v2/groups/my-group/members?role=management&limit=5')
+      assert.deepEqual(JSON.parse(list.out), group)
+
+      const search = await signedIn(api, ['search', 'all', 'coffee shop', '--type', 'event'])
+      assert.equal(search.code, 0, search.err)
+      assert.equal(seen[2]?.url, '/api/v2/search?type=event&keyword=coffee%20shop')
+    },
+  )
+})
+
+test('generic commands: an empty answer prints the done message (null under --json); text answers print as is', async () => {
+  await withServer(
+    (req) => (req.url.endsWith('.ics') ? { status: 200, body: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR', type: 'text/calendar' } : { status: 204 }),
+    async (api) => {
+      const del = await signedIn(api, ['team', 'remove-member', 't1', 'u1'])
+      assert.equal(del.code, 0, del.err)
+      assert.equal(del.out, 'Removed u1 from team t1.')
+      assert.equal((await signedIn(api, ['follow', 'remove', 'f1', '--json'])).out, 'null')
+      const ics = await signedIn(api, ['group', 'calendar', 'my-group'])
+      assert.equal(ics.out, 'BEGIN:VCALENDAR\r\nEND:VCALENDAR')
+      assert.equal(JSON.parse((await signedIn(api, ['group', 'calendar', 'my-group', '--json'])).out), 'BEGIN:VCALENDAR\r\nEND:VCALENDAR')
+    },
+  )
+})
+
+test('upload sends the file as multipart form data', async () => {
+  await withServer(
+    () => ({ status: 200, body: { url: 'https://cdn.example/x.png' } }),
+    async (api, seen) => {
+      const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+      const file = join(dir, 'pic.png')
+      await writeFile(file, 'PNGDATA')
+      const r = await signedIn(api, ['upload', 'image', '--file', file])
+      assert.equal(r.code, 0, r.err)
+      assert.equal(r.out, 'https://cdn.example/x.png')
+      assert.match(String(seen[0]?.headers['content-type']), /^multipart\/form-data; boundary=/)
+      assert.match(seen[0]?.body ?? '', /name="file"; filename="pic.png"[\s\S]*PNGDATA/)
+      const missing = await signedIn(api, ['upload', 'file', '--file', join(dir, 'nope.pdf')])
+      assert.equal(missing.code, 2)
+      assert.match(missing.err, /--file: cannot read/)
+    },
+  )
+})
+
+test('follow add needs exactly one of --user and --group', async () => {
+  const r = await cli(['follow', 'add'])
+  assert.equal(r.code, 2)
+  assert.match(r.err, /Give exactly one of --user and --group/)
 })

@@ -9,6 +9,7 @@ const idArg = [{ name: 'id', describe: 'Event id' }]
 const create: Command<Context> = {
   group: 'event',
   name: 'create',
+  api: ['POST /api/v2/groups/{handle}/events'],
   describe:
     'Create an event in a group you manage.\n' +
     '--start/--end take an ISO time with offset (2026-12-20T19:00:00+08:00, ...Z) or a local time "YYYY-MM-DD HH:mm"\n' +
@@ -63,6 +64,7 @@ const create: Command<Context> = {
 const get: Command<Context> = {
   group: 'event',
   name: 'get',
+  api: ['GET /api/v2/events/{id}'],
   describe: 'Show an event and what you may do with it.',
   positionals: idArg,
   async run(ctx, args) {
@@ -75,6 +77,7 @@ const get: Command<Context> = {
 const join: Command<Context> = {
   group: 'event',
   name: 'join',
+  api: ['POST /api/v2/events/{id}/registration'],
   aliases: ['register'],
   describe: 'Register yourself for an event (idempotent: joining again shows the existing registration).',
   positionals: idArg,
@@ -90,6 +93,7 @@ const join: Command<Context> = {
 const participants: Command<Context> = {
   group: 'event',
   name: 'participants',
+  api: ['GET /api/v2/events/{id}/participants'],
   describe: "List an event's participants (everyone for those who run it, otherwise those attending).",
   positionals: idArg,
   async run(ctx, args) {
@@ -102,6 +106,7 @@ const participants: Command<Context> = {
 const checkin: Command<Context> = {
   group: 'event',
   name: 'checkin',
+  api: ['POST /api/v2/events/{id}/participants/{user_id}/check-in'],
   aliases: ['check-in'],
   describe: 'Check a registered participant in (event organizers; idempotent).',
   positionals: idArg,

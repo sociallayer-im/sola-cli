@@ -9,7 +9,8 @@ export type Group = Schemas['Group']
 export type Event = Schemas['Event']
 export type EventSummary = Schemas['EventSummary']
 export type Participant = Schemas['Participant']
-export type ErrorBody = Schemas['Error']['error']
+// `code` is widened: the CLI adds its own (`network_error`, `http_<status>`, `unauthorized`).
+export type ErrorBody = Omit<Schemas['Error']['error'], 'code'> & { code: string }
 
 export type Client = ReturnType<typeof createClient<paths>>
 

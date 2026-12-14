@@ -75,3 +75,30 @@ test('positiveInt', () => {
     assert.throws(() => positiveInt(bad, 'max'), /--max must be a positive integer/, bad)
   }
 })
+
+test('generic commands: positionals, value flags and required-or---data flags', () => {
+  const p = run(['member', 'update', 'my-group', 'm1', '--role', 'manager'])
+  assert.deepEqual(p.args.positional, { handle: 'my-group', id: 'm1' })
+  assert.equal(p.args.string('role'), 'manager')
+  usage(['member', 'update', 'my-group'], /takes HANDLE ID, got 1/)
+  usage(['handle', 'check'], /takes NAME, got 0/)
+  // required body flags may come from --data instead, so the parser lets them through
+  assert.equal(run(['team', 'create', 'my-group', '--data', '{"name":"Crew"}']).args.string('name'), undefined)
+  // required query flags are enforced by the parser
+  usage(['user', 'by-email'], /Missing required flag --email/)
+  usage(['group', 'update', 'g', '--map-enabled'], /argument missing/)
+})
+
+test('aliases of generic commands', () => {
+  assert.equal(run(['member', 'leave', 'g', 'm1']).command.name, 'remove')
+  assert.equal(run(['follow', 'unfollow', 'f1']).command.name, 'remove')
+  assert.equal(run(['invite', 'revoke', 'i1']).command.name, 'cancel')
+})
+
+test('help shows value placeholders and the --data option', () => {
+  const p = parse(['team', 'create', '--help'], commands)
+  assert.ok(p.kind === 'help')
+  assert.ok(p.kind === 'help' && p.text.startsWith('Usage: sola team create HANDLE --name TEXT [--description TEXT]'), p.kind === 'help' ? p.text : '')
+  assert.match(p.text, /--is-public true\|false/)
+  assert.match(p.text, /--data JSON\|@FILE\s+Request body as a JSON object/)
+})

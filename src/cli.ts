@@ -10,8 +10,26 @@ import { makeContext, type Context, type IO } from './context.ts'
 import { authCommands } from './commands/auth.ts'
 import { groupCommands } from './commands/group.ts'
 import { eventCommands } from './commands/event.ts'
+import { handleCommands, meCommands, userCommands } from './commands/me.ts'
+import { cardCommands, inviteCommands, memberCommands, teamCommands } from './commands/member.ts'
+import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
 
-export const commands: Command<Context>[] = [...authCommands, ...groupCommands, ...eventCommands]
+export const commands: Command<Context>[] = [
+  ...authCommands,
+  ...meCommands,
+  ...userCommands,
+  ...handleCommands,
+  ...groupCommands,
+  ...memberCommands,
+  ...inviteCommands,
+  ...teamCommands,
+  ...cardCommands,
+  ...eventCommands,
+  ...followCommands,
+  ...blockCommands,
+  ...searchCommands,
+  ...uploadCommands,
+]
 
 export function formatApiError(err: ApiError): string {
   const lines = [`${err.code}: ${err.message}`]
