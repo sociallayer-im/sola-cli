@@ -778,3 +778,95 @@ test('ticket wechat-cashier prints the link, and fails clearly when the order ge
     },
   )
 })
+
+test('discussion: boards, topics, replies, comments, stars and the event discussion map flags and --data', async () => {
+  await runCases([
+    [['board', 'list', 'g', '--include-archived', 'true'], 'GET', '/api/v2/groups/g/boards?include_archived=true', null],
+    [['board', 'create', 'g', '--name', 'News', '--visibility', 'team', '--teams', 't1,t2', '--sort', '3'], 'POST', '/api/v2/groups/g/boards', { name: 'News', visibility: 'team', team_ids: ['t1', 't2'], sort: 3 }],
+    [['board', 'create', 'g', '--data', '{"name":"N"}'], 'POST', '/api/v2/groups/g/boards', { name: 'N' }],
+    [['board', 'create', 'g', '--slug', 'x'], /Missing required flag --name/],
+    [['board', 'update', 'b1', '--archived', 'yes'], 'PATCH', '/api/v2/boards/b1', { archived: true }],
+    [['board', 'delete', 'b1'], 'DELETE', '/api/v2/boards/b1', null],
+    [['topic', 'list', 'g', '--board-slug', 'news', '--collection', 'unanswered', '--page', '2'], 'GET', '/api/v2/groups/g/topics?board_slug=news&collection=unanswered&page=2', null],
+    [['topic', 'create', 'b1', '--title', 'Hi', '--tags', 'a,b', '--key', 'retry-key-0001'], 'POST', '/api/v2/boards/b1/topics', { title: 'Hi', tags: ['a', 'b'], idempotency_key: 'retry-key-0001' }],
+    [['topic', 'update', 't1', '--board', 'b2'], 'PATCH', '/api/v2/topics/t1', { board_id: 'b2' }],
+    [['topic', 'flag', 't1', '--reason', 'spam'], 'POST', '/api/v2/topics/t1/flag', { reason: 'spam' }],
+    [['topic', 'unflag', 't1'], 'DELETE', '/api/v2/topics/t1/flag', null],
+    [['topic', 'pin', 't1'], 'POST', '/api/v2/topics/t1/pin', null],
+    [['topic', 'unlock', 't1'], 'DELETE', '/api/v2/topics/t1/lock', null],
+    [['topic', 'restore', 't1'], 'POST', '/api/v2/topics/t1/restore', null],
+    [['topic', 'star', 't1'], 'PUT', '/api/v2/topics/t1/star', null],
+    [['reply', 'list', 't1', '--sort', 'newest'], 'GET', '/api/v2/topics/t1/replies?sort=newest', null],
+    [['reply', 'create', 't1', '--content', 'yes', '--reply-to', 'r0'], 'POST', '/api/v2/topics/t1/replies', { content: 'yes', reply_to_id: 'r0' }],
+    [['reply', 'create', 't1'], /Missing required flag --content/],
+    [['reply', 'unstar', 'r1'], 'DELETE', '/api/v2/replies/r1/star', null],
+    [['comment', 'list', '--kind', 'feedback', '--item-type', 'Event', '--item', 'e1'], 'GET', '/api/v2/comments?kind=feedback&item_type=Event&item_id=e1', null],
+    [['comment', 'create', '--kind', 'comment', '--item-type', 'Topic', '--item', 't1', '--content', 'ok'], 'POST', '/api/v2/comments', { kind: 'comment', item_type: 'Topic', item_id: 't1', content: 'ok' }],
+    [['comment', 'create', '--kind', 'like', '--item-type', 'Topic', '--item', 't1'], /--kind must be one of/],
+    [['event', 'star', 'e1'], 'PUT', '/api/v2/events/e1/star', null],
+    [['event', 'discussion', 'e1', '--sort', 'newest'], 'GET', '/api/v2/events/e1/discussion?sort=newest', null],
+    [['event', 'discuss', 'e1', '--content', 'hello', '--sync-to-community', 'true'], 'POST', '/api/v2/events/e1/discussion', { content: 'hello', sync_to_community: true }],
+    [['user', 'topics', 'u1', '--limit', '5'], 'GET', '/api/v2/users/u1/topics?limit=5', null],
+  ])
+})
+
+test('polls: options and eligibility shorthands, close time, votes, export', async () => {
+  await runCases([
+    [['poll', 'list', 'g', '--status', 'open'], 'GET', '/api/v2/groups/g/polls?status=open', null],
+    [['poll', 'create', 'g', '--title', 'Where', '--options', 'Cafe,Park', '--groups', 'g2', '--close-at', '2026-12-31 18:00', '--timezone', 'Asia/Shanghai'], 'POST', '/api/v2/groups/g/polls', { title: 'Where', options: [{ title: 'Cafe' }, { title: 'Park' }], eligible_group_ids: ['g2'], close_at: '2026-12-31T10:00:00Z' }],
+    [['poll', 'create', 'g', '--title', 'Rate', '--type', 'number', '--min', '1', '--max', '5'], 'POST', '/api/v2/groups/g/polls', { title: 'Rate', poll_type: 'number', min_value: 1, max_value: 5 }],
+    [['poll', 'create', 'g', '--title', 'T', '--close-at', '2026-12-31 18:00'], /--close-at "2026-12-31 18:00" has no offset; pass --timezone/],
+    [['poll', 'update', 'p1', '--options', '[{"id":"o1","title":"Cafe"},"Beach"]', '--teams', 'none', '--close-at', 'none'], 'PATCH', '/api/v2/polls/p1', { options: [{ id: 'o1', title: 'Cafe' }, { title: 'Beach' }], eligible_team_ids: [], close_at: null }],
+    [['poll', 'vote', 'p1', '--option', 'o1'], 'PUT', '/api/v2/polls/p1/vote', { option_id: 'o1' }],
+    [['poll', 'vote', 'p1', '--options', 'o1,o2'], 'PUT', '/api/v2/polls/p1/vote', { option_ids: ['o1', 'o2'] }],
+    [['poll', 'vote', 'p1', '--value', '4'], 'PUT', '/api/v2/polls/p1/vote', { value: 4 }],
+    [['poll', 'vote', 'p1', '--data', '{"value":2}'], 'PUT', '/api/v2/polls/p1/vote', { value: 2 }],
+    [['poll', 'vote', 'p1', '--option', 'o1', '--value', '4'], /exactly one of --option/],
+    [['poll', 'vote', 'p1'], /exactly one of --option/],
+    [['poll', 'unvote', 'p1'], 'DELETE', '/api/v2/polls/p1/vote', null],
+    [['poll', 'close', 'p1'], 'POST', '/api/v2/polls/p1/close', null],
+    [['poll', 'flag', 'p1', '--reason', 'off-topic'], 'POST', '/api/v2/polls/p1/flag', { reason: 'off-topic' }],
+    [['poll', 'restore', 'p1'], 'POST', '/api/v2/polls/p1/restore', null],
+    [['poll', 'delete', 'p1'], 'DELETE', '/api/v2/polls/p1', null],
+  ])
+})
+
+test('forms: event forms, standalone forms and answers; registration and orders take --answers', async () => {
+  await runCases([
+    [['event-form', 'save', 'e1', '--fields', '["Name"]', '--title', 'Apply'], 'PUT', '/api/v2/events/e1/form', { fields: [{ label: 'Name' }], title: 'Apply' }],
+    [['event-form', 'save', 'e1', '--data', '{"fields":[]}'], 'PUT', '/api/v2/events/e1/form', { fields: [] }],
+    [['event-form', 'save', 'e1'], /Missing required flag --fields/],
+    [['event-form', 'detach', 'e1'], 'DELETE', '/api/v2/events/e1/form', null],
+    [['event-form', 'submissions', 'e1'], 'GET', '/api/v2/events/e1/form/submissions', null],
+    [['event-form', 'answer', 'e1', '--answers', '{"f1":"x"}'], 'PATCH', '/api/v2/events/e1/form/submissions/mine', { answers: [{ field_id: 'f1', value: 'x' }] }],
+    [['event-form', 'fill', 'e1', 'u1', '--answers', '[{"field_id":"f9","value":"ok"}]'], 'PATCH', '/api/v2/events/e1/form/submissions/u1', { answers: [{ field_id: 'f9', value: 'ok' }] }],
+    [['event-form', 'submission', 'e1', 'u1'], 'GET', '/api/v2/events/e1/form/submissions/u1', null],
+    [['form', 'create', '--title', 'Survey', '--published', 'true'], 'POST', '/api/v2/forms', { title: 'Survey', published: true }],
+    [['form', 'update', 'f1', '--fields', '[{"id":"q1","label":"Name"},"Email"]'], 'PATCH', '/api/v2/forms/f1', { fields: [{ id: 'q1', label: 'Name' }, { label: 'Email' }] }],
+    [['form', 'submit', 'f1', '--answers', '{"q1":"Ada","q2":["a","b"]}'], 'POST', '/api/v2/forms/f1/submissions', { answers: [{ field_id: 'q1', value: 'Ada' }, { field_id: 'q2', value: 'a|b' }] }],
+    [['form', 'submit', 'f1'], /Missing required flag --answers/],
+    [['form', 'submissions', 'f1', '--limit', '10'], 'GET', '/api/v2/forms/f1/submissions?limit=10', null],
+    [['form', 'delete', 'f1'], 'DELETE', '/api/v2/forms/f1', null],
+    [['me', 'form-submissions'], 'GET', '/api/v2/me/form-submissions', null],
+    [['event', 'join', 'e1', '--answers', '{"q1":"Ada"}'], 'POST', '/api/v2/events/e1/registration', { answers: [{ field_id: 'q1', value: 'Ada' }] }],
+    [['order', 'create', 'e1', 't1', '--answers', '{"q1":"Ada"}'], 'POST', '/api/v2/events/e1/tickets/t1/orders', { answers: [{ field_id: 'q1', value: 'Ada' }] }],
+  ])
+})
+
+test('CSV exports print the text as is (poll export --by, form export)', async () => {
+  const csv = '﻿"Submitted at","Name"\r\n"2026-12-01","Ada"\r\n'
+  await withServer(
+    () => ({ status: 200, body: csv, type: 'text/csv' }),
+    async (api, seen) => {
+      const p = await signedIn(api, ['poll', 'export', 'p1', '--by', 'voter'])
+      assert.equal(p.code, 0, p.err)
+      assert.equal(seen[0]?.url, '/api/v2/polls/p1/export?by=voter')
+      assert.equal(p.out, csv)
+      const f = await signedIn(api, ['form', 'export', 'f1'])
+      assert.equal(f.code, 0, f.err)
+      assert.equal(seen[1]?.url, '/api/v2/forms/f1/submissions.csv')
+      assert.equal(f.out, csv)
+      assert.equal(JSON.parse((await signedIn(api, ['form', 'export', 'f1', '--json'])).out), csv)
+    },
+  )
+})

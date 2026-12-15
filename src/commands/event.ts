@@ -1,11 +1,12 @@
 // Events: create/edit/cancel, listing and search, registration and the participant roster, roles, series.
 import type { Args, Command } from '../args.ts'
 import { UsageError, positiveInt } from '../args.ts'
-import type { Event, EventSummary, Participant } from '../api/client.ts'
+import type { Event, EventSummary, Participant, Schemas } from '../api/client.ts'
 import type { Context } from '../context.ts'
 import { autoTable, eventView, eventsTable, kv, more, participantsTable, userLabel } from '../format.ts'
 import { bool, collect, cursor, dataOf, dataOption, type Field, fieldOptions, int, json, limit, list, oneOf, op, requireKeys, s, time, tz } from '../op.ts'
 import { assertTimeZone, formatInZone, isLocalTime, toUtc } from '../time.ts'
+import { answersField } from './form.ts'
 
 const idArg = [{ name: 'id', describe: 'Event id' }]
 const participantArgs = [
@@ -286,6 +287,12 @@ const track = op({
   readable: (e: Event) => `Event ${e.id} moved.`,
 })
 
+const joinFields = [
+  s('message', 'A note to the organizers'),
+  oneOf('status', ['attending', 'maybe'], 'maybe: no seat, not on the public roster (default attending)'),
+  answersField("Answers to the event's application form"),
+]
+
 const join: Command<Context> = {
   group: 'event',
   name: 'join',
@@ -294,12 +301,12 @@ const join: Command<Context> = {
   describe: 'Register yourself for an event (idempotent: joining again shows the existing registration).',
   positionals: idArg,
   options: {
-    ...fieldOptions([s('message', 'A note to the organizers'), oneOf('status', ['attending', 'maybe'], 'maybe: no seat, not on the public roster (default attending)')]),
+    ...fieldOptions(joinFields),
     ...dataOption,
   },
   async run(ctx, args) {
     const id = args.positional.id ?? ''
-    const body = collect([s('message', ''), oneOf('status', ['attending', 'maybe'], '')], args, await dataOf(args)) as { message?: string; status?: 'attending' | 'maybe' }
+    const body = collect(joinFields, args, await dataOf(args)) as Schemas['RegistrationRequest']
     const { data, status } = await ctx.send(ctx.authed().POST('/api/v2/events/{id}/registration', { params: { path: { id } }, body }))
     ctx.print(data, () =>
       status === 201 ? `Registered for event ${id}: ${data.status} (registration ${data.id}).` : `Already registered for event ${id}: ${data.status} (registration ${data.id}).`,
