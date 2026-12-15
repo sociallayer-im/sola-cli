@@ -3096,6 +3096,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/wechat-cashier/prepay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place the JSAPI prepay of a cashier link, paid by the WeChat user of a code (ticketing-wechat-cashier)
+         * @description 422 `cashier_expired` for a forged or old link (10 minutes), `oauth_failed` when WeChat refuses the code, `payment_unavailable` when the order's merchant is not bound to the cashier's official account; 409 `not_pending` (with `return_url`) once the order no longer awaits payment; 404 where there is no cashier.
+         */
+        post: operations["SolaxWeb.Api.WechatCashierController.prepay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3406,7 +3426,7 @@ export interface components {
                  * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
                  * @enum {string}
                  */
-                code: "already_processed" | "awaiting_approval" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "not_found" | "not_registered" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                code: "already_processed" | "awaiting_approval" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -6662,6 +6682,36 @@ export interface components {
             message: string;
             /** @description personal_sign signature, 0x-prefixed hex */
             signature: string;
+        };
+        /** WechatCashierNotPending */
+        WechatCashierNotPending: {
+            error: {
+                /**
+                 * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
+                 * @enum {string}
+                 */
+                code: "already_processed" | "awaiting_approval" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                /** @description Per-field messages (`invalid` only) */
+                fields?: {
+                    [key: string]: string[];
+                };
+                message: string;
+            };
+            return_url: string;
+        };
+        /** WechatCashierPrepay */
+        WechatCashierPrepay: {
+            /** @description For WeixinJSBridge.invoke('getBrandWCPayRequest', …): appId, timeStamp, nonceStr, package, signType, paySign */
+            pay_params: Record<string, never>;
+            /** @description The event page to return to */
+            return_url: string;
+        };
+        /** WechatCashierPrepayRequest */
+        WechatCashierPrepayRequest: {
+            /** @description The WeChat 网页授权 (snsapi_base) code */
+            code: string;
+            /** @description The cashier link's token */
+            t: string;
         };
         /**
          * Withdrawal
@@ -20430,6 +20480,58 @@ export interface operations {
                 };
             };
             /** @description Invalid times */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.WechatCashierController.prepay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Link and code */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WechatCashierPrepayRequest"];
+            };
+        };
+        responses: {
+            /** @description Payment sheet parameters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WechatCashierPrepay"];
+                };
+            };
+            /** @description No cashier on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The order no longer awaits payment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WechatCashierNotPending"];
+                };
+            };
+            /** @description Expired link, refused code or unavailable payment */
             422: {
                 headers: {
                     [name: string]: unknown;

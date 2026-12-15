@@ -17,6 +17,7 @@ import { cardCommands, inviteCommands, memberCommands, teamCommands } from './co
 import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
 import { couponCommands, orderCommands, passCommands, ticketAdminCommands, ticketCommands, waitlistCommands } from './commands/ticket.ts'
 import { adminPayoutCommands, paymentCommands, stripeCommands, withdrawalCommands } from './commands/payment.ts'
+import { cashierCommands } from './commands/cashier.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
@@ -51,6 +52,7 @@ export const commands: Command<Context>[] = [
   ...stripeCommands,
   ...withdrawalCommands,
   ...adminPayoutCommands,
+  ...cashierCommands,
 ]
 
 export function formatApiError(err: ApiError): string {
