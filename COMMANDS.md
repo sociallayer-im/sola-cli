@@ -19,13 +19,14 @@ command (a unit test checks this against `src/api/schema.d.ts`).
   Use it for nested data and to clear a field (`--data '{"bio":null}'`). Required fields may come from either.
 - Output: readable text by default (tables for lists, `key: value` rows for objects); `--json` prints the API response
   as is (`null` for an empty answer). Paged lists end with the flag for the next page (`More: --cursor X`).
-  `group calendar` prints the iCalendar document itself.
+  `group calendar`, `event calendar` and `group floor-plan-svg` print the document itself.
 - Commands that need a session fail before any request when signed out. Exit codes: `0` ok, `1` API error, `2` usage.
 
 **Times.** `--start`/`--end` accept an ISO time with an offset (`2026-12-20T10:00:00+08:00`, `...Z`), or a local
 time `YYYY-MM-DD HH:mm[:ss]` read in `--timezone` (or, without it, the group's timezone). Local times that a DST
 change skips are refused; ones it repeats resolve to the earlier instant. `--timezone` also sets the zone the event
-is shown in (default: the group's). Fractions of a second are kept to the millisecond; finer digits are truncated.
+is shown in (default: the group's). `event update`, `series create` and `venue conflict` also take a local time without
+`--timezone`: the API reads it in the event's (or venue group's) zone. Fractions of a second are kept to the millisecond; finer digits are truncated.
 
 ## auth
 
@@ -49,6 +50,9 @@ is shown in (default: the group's). Fractions of a second are kept to the millis
 | `sola me invites` | `GET /me/invites` | Your open invites (accept with `sola invite accept ID`). |
 | `sola me following [options]` | `GET /me/following` | Whom you follow, newest first. --target-ids checks a batch of users (comma-separated ids). |
 | `sola me feed [options]` | `GET /me/feed` | Your follow feed: upcoming public events that people you follow attend. |
+| `sola me registrations` | `GET /me/registrations` | Your registrations. |
+| `sola me registration ID` | `GET /me/registrations/{id}` | One of your registrations. |
+| `sola me team-events` | `GET /me/team-events` | Events you are on the team of. |
 
 ## user
 
@@ -90,6 +94,12 @@ is shown in (default: the group's). Fractions of a second are kept to the millis
 | `sola group popup-cities` | `GET /popup-cities` | The pop-up cities: groups tagged `top` and not hidden or frozen, latest first. |
 | `sola group popup-requests` | `GET /popup-city-requests` | Pending pop-up city requests, oldest first (platform admins). |
 | `sola group popup-review HANDLE --decision approve|reject [options]` | `POST /groups/{handle}/popup-city-review` | Approve (adds `top`) or reject a group's pop-up city request (platform admins). |
+| `sola group floor-plan HANDLE [options]` | `GET /groups/{handle}/floor-plan` | The group's floor plan and venues. |
+| `sola group floor-plan-set HANDLE --floor-plan JSON|@FILE [options]` | `PUT /groups/{handle}/floor-plan` | Save the group's floor plan (group managers). |
+| `sola group floor-plan-remove HANDLE` | `DELETE /groups/{handle}/floor-plan` | Remove the group's floor plan (group managers). |
+| `sola group floor-plan-svg HANDLE [options]` | `GET /groups/{handle}/floor-plan/art.svg` | The static layer of the group's floor plan as SVG (printed as is). |
+| `sola group partners HANDLE [options]` | `PUT /groups/{handle}/partners` | Set the group's partner groups (group managers): whose events and venues it shares. |
+| `sola group schedule HANDLE [options]` | `GET /groups/{handle}/schedule` | The group's schedule: events overlapping a range of local dates (default: 30 days from today). |
 
 ## member
 
@@ -146,11 +156,88 @@ is shown in (default: the group's). Fractions of a second are kept to the millis
 
 | Command | API | Notes |
 |---|---|---|
+| `sola event list [options]` | `GET /events` | Events listed for you, across groups (filters combine). |
 | `sola event create --group HANDLE --title TITLE --start TIME --end TIME [options]` | `POST /groups/{handle}/events` | Create an event in a group you manage. |
 | `sola event get ID` | `GET /events/{id}` | Show an event and what you may do with it. |
-| `sola event join ID` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). |
-| `sola event participants ID` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
+| `sola event update ID [options]` | `PATCH /events/{id}` | Edit an event; only the fields given change. |
+| `sola event cancel ID` | `POST /events/{id}/cancel` | Cancel an event (registrants are told). |
+| `sola event days --start-date TEXT --end-date TEXT [options]` | `GET /events/days` | The local dates that have listed events in a window (the schedule day strip). |
+| `sola event tags [options]` | `GET /events/tag-suggestions` | Tags of publicly discoverable events containing the text, most used first. |
+| `sola event import --url TEXT [options]` | `POST /event-imports` | Read an external (Luma) event into fields for `event create` (nothing is created). |
+| `sola event calendar ID` | `GET /events/{id}/calendar.ics` | The event as an iCalendar file (printed as is). |
+| `sola event activities ID [options]` | `GET /events/{id}/activities` | The event's change history, latest first (organizers). |
+| `sola event email-recipients ID` | `GET /events/{id}/email-recipients` | How many registrants each email audience reaches (organizers). |
+| `sola event email ID --subject TEXT --content TEXT [options]` | `POST /events/{id}/emails` | Email the event's registrants (organizers). --test true sends only to your own email. |
+| `sola event track ID --track TEXT [options]` | `PUT /events/{id}/track` | Move an event into a program (track), or out of any with --track none. |
+| `sola event join ID [options]` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). |
+| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled. |
+| `sola event participants ID [options]` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
+| `sola event approve ID PARTICIPANT_ID` | `POST /events/{id}/participants/{participant_id}/approve` | Approve an application (organizers). |
+| `sola event reject ID PARTICIPANT_ID [options]` | `POST /events/{id}/participants/{participant_id}/reject` | Reject an application or a waitlisted registration (organizers); --reason is mailed to them. |
+| `sola event withdraw ID PARTICIPANT_ID` (alias remove-participant) | `DELETE /events/{id}/participants/{participant_id}` | Withdraw your registration, or remove anyone's (organizers). It becomes cancelled. |
 | `sola event checkin ID --user USER_ID` (alias check-in) | `POST /events/{id}/participants/{user_id}/check-in` | Check a registered participant in (event organizers; idempotent). |
+| `sola event team-checkin ID USER_ID` | `POST /events/{id}/team/{user_id}/check-in` | Check in an event team member (Soda/Surf; owner or role holders; idempotent). |
+
+## event-role
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event-role list ID` | `GET /events/{id}/roles` | The event's hosts, co-hosts, speakers and judges. |
+| `sola event-role add ID --role TEXT [options]` | `POST /events/{id}/roles` | Add a role: an account (--user), a group (--group-id), or someone by --email or just a --name. |
+| `sola event-role update ID ROLE_ID [options]` | `PATCH /events/{id}/roles/{role_id}` | Change a role's kind, name or image. |
+| `sola event-role remove ID ROLE_ID` | `DELETE /events/{id}/roles/{role_id}` | Remove a role. |
+
+## series
+
+| Command | API | Notes |
+|---|---|---|
+| `sola series create HANDLE --title TEXT --start TIME --end TIME --interval day|week|month --count N [options]` | `POST /groups/{handle}/event-series` | Create a recurring series: --count events, one every --interval, the first at --start/--end. |
+| `sola series get ID` | `GET /event-series/{id}` | A series and its occurrences you may see. |
+| `sola series update ID [options]` | `PATCH /event-series/{id}` | Edit every occurrence, or --from one occurrence on. Move times with --start-shift/--end-shift (seconds). |
+| `sola series cancel ID [options]` | `POST /event-series/{id}/cancel` | Cancel every occurrence, or --from one occurrence on. |
+
+## venue
+
+| Command | API | Notes |
+|---|---|---|
+| `sola venue list HANDLE [options]` | `GET /groups/{handle}/venues` | A group's venues (not archived). |
+| `sola venue create HANDLE --name TEXT [options]` | `POST /groups/{handle}/venues` | Create a venue in a group (group managers). |
+| `sola venue get ID` | `GET /venues/{id}` | Show a venue (archived ones too). |
+| `sola venue update ID [options]` | `PATCH /venues/{id}` | Change a venue (group managers); only the fields given change. |
+| `sola venue delete ID` (alias archive) | `DELETE /venues/{id}` | Remove (archive) a venue (group managers). |
+| `sola venue availability ID --availabilities JSON|@FILE [options]` | `PUT /venues/{id}/availability` | Replace a venue's opening hours (group managers); [] means open 7x24. |
+| `sola venue conflict ID --start TIME --end TIME [options]` | `GET /venues/{id}/conflict` | Whether the venue can take an event at a time (opening hours, bookings, programs). |
+
+## place
+
+| Command | API | Notes |
+|---|---|---|
+| `sola place list [options]` | `GET /places` | Saved places, newest first. |
+| `sola place save --name TEXT [options]` | `POST /places` | Save a place (or find the one already saved); use its id for venues, markers and events. |
+| `sola place lookup QUERY [options]` | `GET /places/lookup` | Find places with Amap: a pasted Amap link, or keywords near a city. |
+| `sola place search Q` | `GET /places/search` | Saved places whose name or address contains the text (at most 20). |
+| `sola place get ID` | `GET /places/{id}` | Show a saved place. |
+
+## marker
+
+| Command | API | Notes |
+|---|---|---|
+| `sola marker list [options]` | `GET /markers` | Markers of your groups, newest first. |
+| `sola marker group HANDLE [options]` | `GET /groups/{handle}/markers` | A group's map markers, newest first. |
+| `sola marker create HANDLE --title TEXT --place TEXT [options]` | `POST /groups/{handle}/markers` | Put a marker on a group's map (valid members; you own it). |
+| `sola marker get ID` | `GET /markers/{id}` | Show a map marker. |
+| `sola marker update ID [options]` | `PATCH /markers/{id}` | Change a marker (its owner or a group manager). |
+| `sola marker delete ID` | `DELETE /markers/{id}` | Delete a marker for good (its owner or a group manager). |
+
+## track
+
+| Command | API | Notes |
+|---|---|---|
+| `sola track list HANDLE` | `GET /groups/{handle}/tracks` | A group's programs (tracks) you may see. |
+| `sola track create HANDLE --title TEXT [options]` | `POST /groups/{handle}/tracks` | Create a program (track) in a group (group managers). |
+| `sola track get ID` | `GET /tracks/{id}` | Show a program (track) and its managers. |
+| `sola track update ID [options]` | `PATCH /tracks/{id}` | Change a program (track) (group managers). |
+| `sola track delete ID` | `DELETE /tracks/{id}` | Delete a program (track); its events stay, outside any track. |
 
 ## follow
 

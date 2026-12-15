@@ -34,6 +34,8 @@ export interface Field {
   values?: readonly string[]
   // time: a local time without --timezone is sent without offset (the API reads it in the event's zone).
   serverLocal?: boolean
+  // The value `none` sends null (clears the field).
+  noneIsNull?: boolean
 }
 
 export function flagName(f: Field): string {
@@ -78,6 +80,7 @@ export const dataOption: Record<string, OptionSpec> = {
 // Convert one flag value (already known to be present and non-empty).
 export function convert(f: Field, raw: string, tz: string | undefined): unknown {
   const flag = flagName(f)
+  if (f.noneIsNull && raw === 'none') return null
   if (f.values && !f.values.includes(raw)) throw new UsageError(`--${flag} must be one of ${f.values.join(', ')}; got "${raw}".`)
   switch (f.kind) {
     case 'string':
@@ -255,6 +258,9 @@ export function callApi(client: Client, method: Method, path: string, init: Reco
 
 export function op<M extends Method>(spec: OpSpec<M>): Command<Context> {
   const options: Record<string, OptionSpec> = { ...fieldOptions(spec.query ?? []) }
+  // A field flagged --data (an API field named `data`) would be swallowed by the whole-body --data: rename its flag.
+  const shadowed = [...(spec.query ?? []), ...(spec.body ?? [])].find((f) => flagName(f) === 'data')
+  if (shadowed) throw new Error(`${spec.group} ${spec.name}: field "${shadowed.key}" needs a flag other than --data`)
   if (spec.body) Object.assign(options, fieldOptions(spec.body, true), dataOption)
   if (spec.upload) options.file = { type: 'string', required: true, describe: 'Path of the file to upload', placeholder: 'PATH' }
   const positionals: Positional[] = spec.positionals ?? pathParams(spec.path).map((name) => ({ name, describe: name }))

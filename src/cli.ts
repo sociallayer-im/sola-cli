@@ -10,7 +10,8 @@ import { loadSession } from './config.ts'
 import { makeContext, type Context, type IO } from './context.ts'
 import { authCommands } from './commands/auth.ts'
 import { groupCommands } from './commands/group.ts'
-import { eventCommands } from './commands/event.ts'
+import { eventCommands, eventRoleCommands, myEventCommands, seriesCommands } from './commands/event.ts'
+import { groupMapCommands, markerCommands, placeCommands, trackCommands, venueCommands } from './commands/place.ts'
 import { handleCommands, meCommands, userCommands } from './commands/me.ts'
 import { cardCommands, inviteCommands, memberCommands, teamCommands } from './commands/member.ts'
 import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
@@ -18,14 +19,22 @@ import { blockCommands, followCommands, searchCommands, uploadCommands } from '.
 export const commands: Command<Context>[] = [
   ...authCommands,
   ...meCommands,
+  ...myEventCommands,
   ...userCommands,
   ...handleCommands,
   ...groupCommands,
+  ...groupMapCommands,
   ...memberCommands,
   ...inviteCommands,
   ...teamCommands,
   ...cardCommands,
   ...eventCommands,
+  ...eventRoleCommands,
+  ...seriesCommands,
+  ...venueCommands,
+  ...placeCommands,
+  ...markerCommands,
+  ...trackCommands,
   ...followCommands,
   ...blockCommands,
   ...searchCommands,
