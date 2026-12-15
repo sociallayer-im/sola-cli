@@ -458,3 +458,249 @@ test('redaction keeps --json output valid for any credential: backslash, quote, 
     },
   )
 })
+
+test('event update: local times without --timezone go to the API without offset (read in the event zone)', async () => {
+  const event = { id: 'e1', title: 'T', group: { handle: 'g' }, start_time: '2026-12-20T02:30:00Z', end_time: '2026-12-20T04:00:00Z', timezone: 'Asia/Shanghai', status: 'published', visibility: 'normal', max_participant: null, require_approval: false, owner: { id: 'u1', handle: 'ada', display_name: 'Ada' }, content: null, viewer: { registration_open: true, registration_status: null, can_edit: true, can_check_in: true } }
+  await withServer(
+    () => ({ status: 200, body: event }),
+    async (api, seen) => {
+      const r = await signedIn(api, ['event', 'update', 'e1', '--start', '2026-12-20 10:30', '--status', 'draft', '--tags', 'a,b'])
+      assert.equal(r.code, 0, r.err)
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), { start_time: '2026-12-20T10:30', status: 'draft', tags: ['a', 'b'] })
+      const tz = await signedIn(api, ['event', 'update', 'e1', '--start', '2026-12-20 10:30', '--timezone', 'Asia/Shanghai'])
+      assert.equal(tz.code, 0, tz.err)
+      assert.deepEqual(JSON.parse(seen[1]?.body ?? ''), { start_time: '2026-12-20T02:30:00Z', timezone: 'Asia/Shanghai' })
+      const out = await signedIn(api, ['event', 'track', 'e1', '--track', 'none'])
+      assert.equal(out.code, 0, out.err)
+      assert.deepEqual(JSON.parse(seen[2]?.body ?? ''), { track_id: null })
+    },
+  )
+})
+
+test('event create sends the extra fields with the converted times', async () => {
+  const event = { id: 'e1', title: 'T', group: { handle: 'g' }, start_time: '2026-12-20T02:00:00Z', end_time: '2026-12-20T04:00:00Z', timezone: 'UTC', status: 'draft', visibility: 'normal', max_participant: 5, require_approval: true, owner: { id: 'u1', handle: null, display_name: 'Ada' }, content: null, viewer: { registration_open: false, registration_status: null, can_edit: true, can_check_in: true } }
+  await withServer(
+    () => ({ status: 201, body: event }),
+    async (api, seen) => {
+      const r = await signedIn(api, ['event', 'create', '--group', 'g', '--title', 'T', '--start', '2026-12-20T02:00:00Z', '--end', '2026-12-20T04:00:00Z', '--max', '5', '--status', 'draft', '--require-approval', 'true', '--venue', 'v1', '--roles', '[{"role":"speaker","email":"a@example.com"}]'])
+      assert.equal(r.code, 0, r.err)
+      assert.match(r.out, /^Created event e1\./)
+      assert.equal(seen[0]?.url, '/api/v2/groups/g/events')
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), {
+        status: 'draft',
+        require_approval: true,
+        venue_id: 'v1',
+        roles: [{ role: 'speaker', email: 'a@example.com' }],
+        title: 'T',
+        start_time: '2026-12-20T02:00:00Z',
+        end_time: '2026-12-20T04:00:00Z',
+        max_participant: 5,
+      })
+    },
+  )
+})
+
+// [argv, method, path with query, body]; `body: null`: no body sent. A RegExp in place of the method: a usage error
+// (exit 2) before any request, matching the message.
+type Case = [string[], string | RegExp, string?, unknown?]
+
+async function runCases(cases: Case[]) {
+  await withServer(
+    () => ({ status: 200, body: { id: 'x1' } }),
+    async (api, seen) => {
+      for (const [argv, method, path, body] of cases) {
+        const what = argv.join(' ')
+        const before = seen.length
+        const r = await signedIn(api, [...argv, '--json'])
+        if (method instanceof RegExp) {
+          assert.equal(r.code, 2, `${what}: ${r.err}`)
+          assert.match(JSON.parse(r.err).error.message, method, what)
+          assert.equal(seen.length, before, `no request for ${what}`)
+          continue
+        }
+        assert.equal(r.code, 0, `${what}: ${r.err}`)
+        assert.equal(seen.length, before + 1, what)
+        assert.equal(seen.at(-1)?.method, method, what)
+        assert.equal(seen.at(-1)?.url, path, what)
+        assert.equal(seen.at(-1)?.headers.authorization, 'Bearer tok-stored', what)
+        if (body === null) assert.equal(seen.at(-1)?.body, '', what)
+        else assert.deepEqual(JSON.parse(seen.at(-1)?.body ?? ''), body, what)
+      }
+    },
+  )
+}
+
+test('events: update, cancel, track, import, email, list and days map flags and --data to the current API', async () => {
+  await runCases([
+    // update: data only, flags only, mixed (flags win); times with an offset are converted, local ones sent as is
+    [['event', 'update', 'e1', '--data', '{"title":"D","pinned":true}'], 'PATCH', '/api/v2/events/e1', { title: 'D', pinned: true }],
+    [['event', 'update', 'e1', '--title', 'F', '--max', '9', '--end', '2026-12-20T12:00:00+08:00', '--visibility', 'unlisted'], 'PATCH', '/api/v2/events/e1', { title: 'F', max_participant: 9, end_time: '2026-12-20T04:00:00Z', visibility: 'unlisted' }],
+    [['event', 'update', 'e1', '--title', 'F', '--data', '{"title":"D","notes":"n"}'], 'PATCH', '/api/v2/events/e1', { title: 'F', notes: 'n' }],
+    [['event', 'update', 'e1', '--status', 'gone'], /--status must be one of draft, published, closed/],
+    [['event', 'update', 'e1', '--venue', 'v1'], /Unknown option '--venue'/],
+    [['event', 'cancel', 'e1'], 'POST', '/api/v2/events/e1/cancel', null],
+    // track: --track none clears it; track_id is required
+    [['event', 'track', 'e1', '--track', 't1'], 'PUT', '/api/v2/events/e1/track', { track_id: 't1' }],
+    [['event', 'track', 'e1', '--data', '{"track_id":"t2"}'], 'PUT', '/api/v2/events/e1/track', { track_id: 't2' }],
+    [['event', 'track', 'e1', '--track', 'none', '--data', '{"track_id":"t2"}'], 'PUT', '/api/v2/events/e1/track', { track_id: null }],
+    [['event', 'track', 'e1'], /Missing required flag --track \(or "track_id" in --data\)/],
+    [['event', 'import', '--url', 'https://luma.com/x'], 'POST', '/api/v2/event-imports', { url: 'https://luma.com/x' }],
+    [['event', 'import', '--data', '{"url":"https://luma.com/y"}'], 'POST', '/api/v2/event-imports', { url: 'https://luma.com/y' }],
+    [['event', 'import'], /Missing required flag --url/],
+    [['event', 'email', 'e1', '--subject', 'S', '--content', 'C', '--audiences', 'attending,waitlisted', '--test', 'yes'], 'POST', '/api/v2/events/e1/emails', { subject: 'S', content: 'C', audiences: ['attending', 'waitlisted'], test: true }],
+    [['event', 'email', 'e1', '--data', '{"subject":"S","content":"C"}'], 'POST', '/api/v2/events/e1/emails', { subject: 'S', content: 'C' }],
+    [['event', 'email', 'e1', '--subject', 'T', '--data', '{"subject":"S","content":"C"}'], 'POST', '/api/v2/events/e1/emails', { subject: 'T', content: 'C' }],
+    [['event', 'email', 'e1', '--subject', 'S'], /Missing required flag --content \(or "content" in --data\)/],
+    [['event', 'list', '--when', 'upcoming', '--owner', 'u1', '--start-date', '2026-12-01', '--overlap', 'true'], 'GET', '/api/v2/events?when=upcoming&owner_id=u1&start_date=2026-12-01&overlap=true', null],
+    [['event', 'days', '--start-date', '2026-12-01', '--end-date', '2026-12-31', '--joined', 'true'], 'GET', '/api/v2/events/days?start_date=2026-12-01&end_date=2026-12-31&joined=true', null],
+    [['event', 'days', '--start-date', '2026-12-01'], /--end-date/],
+    [['event', 'tags', '--q', 'ta', '--limit', '5'], 'GET', '/api/v2/events/tag-suggestions?q=ta&limit=5', null],
+    [['event', 'activities', 'e1', '--category', 'registration', '--actor', 'u1'], 'GET', '/api/v2/events/e1/activities?category=registration&actor_id=u1', null],
+  ])
+})
+
+test('participation: join, rsvp, review, withdraw, check-in and your registrations', async () => {
+  await runCases([
+    [['event', 'join', 'e1'], 'POST', '/api/v2/events/e1/registration', {}],
+    [['event', 'join', 'e1', '--status', 'maybe', '--message', 'hi'], 'POST', '/api/v2/events/e1/registration', { status: 'maybe', message: 'hi' }],
+    [['event', 'join', 'e1', '--data', '{"message":"a","status":"attending"}'], 'POST', '/api/v2/events/e1/registration', { message: 'a', status: 'attending' }],
+    [['event', 'join', 'e1', '--status', 'maybe', '--data', '{"message":"a","status":"attending"}'], 'POST', '/api/v2/events/e1/registration', { message: 'a', status: 'maybe' }],
+    [['event', 'join', 'e1', '--status', 'waitlisted'], /--status must be one of attending, maybe/],
+    [['event', 'rsvp', 'e1', 'p1', '--status', 'cancelled'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'cancelled' }],
+    [['event', 'rsvp', 'e1', 'p1', '--data', '{"status":"maybe"}'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'maybe' }],
+    [['event', 'rsvp', 'e1', 'p1', '--status', 'attending', '--data', '{"status":"maybe"}'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'attending' }],
+    [['event', 'rsvp', 'e1', 'p1'], /Missing required flag --status \(or "status" in --data\)/],
+    [['event', 'participants', 'e1', '--status', 'waitlisted', '--include-email', 'true'], 'GET', '/api/v2/events/e1/participants?status=waitlisted&include_email=true', null],
+    [['event', 'approve', 'e1', 'p1'], 'POST', '/api/v2/events/e1/participants/p1/approve', null],
+    [['event', 'reject', 'e1', 'p1', '--reason', 'full'], 'POST', '/api/v2/events/e1/participants/p1/reject', { reason: 'full' }],
+    [['event', 'reject', 'e1', 'p1', '--data', '{"reason":"late"}'], 'POST', '/api/v2/events/e1/participants/p1/reject', { reason: 'late' }],
+    [['event', 'withdraw', 'e1', 'p1'], 'DELETE', '/api/v2/events/e1/participants/p1', null],
+    [['event', 'checkin', 'e1', '--user', 'u1'], 'POST', '/api/v2/events/e1/participants/u1/check-in', null],
+    [['event', 'checkin', 'e1'], /Missing required flag --user/],
+    [['event', 'team-checkin', 'e1', 'u1'], 'POST', '/api/v2/events/e1/team/u1/check-in', null],
+    [['me', 'registrations'], 'GET', '/api/v2/me/registrations', null],
+    [['me', 'registration', 'p1'], 'GET', '/api/v2/me/registrations/p1', null],
+    [['me', 'team-events'], 'GET', '/api/v2/me/team-events', null],
+  ])
+})
+
+test('event roles and series: data only, flags only, mixed, and missing required fields', async () => {
+  await runCases([
+    [['event-role', 'add', 'e1', '--role', 'speaker', '--user', 'u1', '--name', 'Ada'], 'POST', '/api/v2/events/e1/roles', { role: 'speaker', user_id: 'u1', display_name: 'Ada' }],
+    [['event-role', 'add', 'e1', '--data', '{"role":"co_host","email":"a@example.test"}'], 'POST', '/api/v2/events/e1/roles', { role: 'co_host', email: 'a@example.test' }],
+    [['event-role', 'add', 'e1', '--role', 'judge', '--data', '{"role":"co_host","group_id":"g1"}'], 'POST', '/api/v2/events/e1/roles', { role: 'judge', group_id: 'g1' }],
+    [['event-role', 'add', 'e1', '--user', 'u1'], /Missing required flag --role \(or "role" in --data\)/],
+    [['event-role', 'add', 'e1', '--role', 'host'], /--role must be one of group_host, custom_host, co_host, speaker, judge/],
+    [['event-role', 'update', 'e1', 'r1', '--name', 'B', '--data', '{"display_name":"A","image_url":"https://x.test/i.png"}'], 'PATCH', '/api/v2/events/e1/roles/r1', { display_name: 'B', image_url: 'https://x.test/i.png' }],
+    [['event-role', 'remove', 'e1', 'r1'], 'DELETE', '/api/v2/events/e1/roles/r1', null],
+    [['event-role', 'list', 'e1'], 'GET', '/api/v2/events/e1/roles', null],
+    // series create: every required field from flags, from --data, or both
+    [['series', 'create', 'g', '--title', 'W', '--start', '2027-01-05T10:00:00+08:00', '--end', '2027-01-05T11:00:00+08:00', '--interval', 'week', '--count', '8', '--status', 'draft'], 'POST', '/api/v2/groups/g/event-series', { title: 'W', start_time: '2027-01-05T02:00:00Z', end_time: '2027-01-05T03:00:00Z', interval: 'week', event_count: 8, status: 'draft' }],
+    [['series', 'create', 'g', '--data', '{"title":"W","start_time":"2027-01-05T10:00","end_time":"2027-01-05T11:00","interval":"day","event_count":3}'], 'POST', '/api/v2/groups/g/event-series', { title: 'W', start_time: '2027-01-05T10:00', end_time: '2027-01-05T11:00', interval: 'day', event_count: 3 }],
+    [['series', 'create', 'g', '--count', '4', '--start', '2027-01-05 10:00', '--data', '{"title":"W","start_time":"x","end_time":"2027-01-05T11:00","interval":"day","event_count":3}'], 'POST', '/api/v2/groups/g/event-series', { title: 'W', start_time: '2027-01-05T10:00', end_time: '2027-01-05T11:00', interval: 'day', event_count: 4 }],
+    [['series', 'create', 'g', '--title', 'W', '--start', '2027-01-05 10:00', '--end', '2027-01-05 11:00', '--interval', 'week'], /Missing required flag --count \(or "event_count" in --data\)/],
+    [['series', 'create', 'g', '--status', 'closed', '--data', '{"title":"W","start_time":"2027-01-05T10:00","end_time":"2027-01-05T11:00","interval":"day","event_count":3}'], /--status must be one of draft, published/],
+    [['series', 'update', 's1', '--from', 'e2', '--start-shift', '3600', '--title', 'N'], 'PATCH', '/api/v2/event-series/s1', { from_event_id: 'e2', start_time_shift: 3600, title: 'N' }],
+    [['series', 'update', 's1', '--data', '{"end_time_shift":-60}'], 'PATCH', '/api/v2/event-series/s1', { end_time_shift: -60 }],
+    [['series', 'update', 's1', '--title', 'N', '--data', '{"title":"O","pinned":true}'], 'PATCH', '/api/v2/event-series/s1', { title: 'N', pinned: true }],
+    [['series', 'cancel', 's1'], 'POST', '/api/v2/event-series/s1/cancel', {}],
+    [['series', 'cancel', 's1', '--from', 'e2'], 'POST', '/api/v2/event-series/s1/cancel', { from_event_id: 'e2' }],
+    [['series', 'cancel', 's1', '--data', '{"from_event_id":"e3"}'], 'POST', '/api/v2/event-series/s1/cancel', { from_event_id: 'e3' }],
+    [['series', 'get', 's1'], 'GET', '/api/v2/event-series/s1', null],
+  ])
+})
+
+test('venues and places: data only, flags only, mixed, and missing required fields', async () => {
+  const hours = [{ day_of_week: 1, intervals: [['09:00', '18:00']] }]
+  await runCases([
+    [['venue', 'create', 'g', '--name', 'Hall', '--capacity', '120', '--bookable', 'true', '--tracks', 't1,t2', '--place', 'p1'], 'POST', '/api/v2/groups/g/venues', { name: 'Hall', capacity: 120, bookable: true, track_ids: ['t1', 't2'], place_id: 'p1' }],
+    [['venue', 'create', 'g', '--data', JSON.stringify({ name: 'Hall', availabilities: hours })], 'POST', '/api/v2/groups/g/venues', { name: 'Hall', availabilities: hours }],
+    [['venue', 'create', 'g', '--name', 'Room', '--data', '{"name":"Hall","about":"a"}'], 'POST', '/api/v2/groups/g/venues', { name: 'Room', about: 'a' }],
+    [['venue', 'create', 'g', '--capacity', '3'], /Missing required flag --name \(or "name" in --data\)/],
+    [['venue', 'create', 'g', '--name', 'Hall', '--capacity', 'many'], /--capacity must be an integer/],
+    [['venue', 'update', 'v1', '--start-date', '2027-01-01', '--data', '{"website":"https://x.test"}'], 'PATCH', '/api/v2/venues/v1', { start_date: '2027-01-01', website: 'https://x.test' }],
+    [['venue', 'get', 'v1'], 'GET', '/api/v2/venues/v1', null],
+    [['venue', 'delete', 'v1'], 'DELETE', '/api/v2/venues/v1', null],
+    [['venue', 'list', 'g', '--for-booking', 'true'], 'GET', '/api/v2/groups/g/venues?for_booking=true', null],
+    [['venue', 'availability', 'v1', '--availabilities', JSON.stringify(hours)], 'PUT', '/api/v2/venues/v1/availability', { availabilities: hours }],
+    [['venue', 'availability', 'v1', '--data', '{"availabilities":[]}'], 'PUT', '/api/v2/venues/v1/availability', { availabilities: [] }],
+    [['venue', 'availability', 'v1', '--availabilities', '[]', '--data', JSON.stringify({ availabilities: hours })], 'PUT', '/api/v2/venues/v1/availability', { availabilities: [] }],
+    [['venue', 'availability', 'v1'], /Missing required flag --availabilities \(or "availabilities" in --data\)/],
+    [['venue', 'conflict', 'v1', '--start', '2027-01-05T10:00:00Z', '--end', '2027-01-05T11:00:00Z', '--event', 'e1'], 'GET', '/api/v2/venues/v1/conflict?start_time=2027-01-05T10%3A00%3A00Z&end_time=2027-01-05T11%3A00%3A00Z&event_id=e1', null],
+    [['venue', 'conflict', 'v1', '--start', '2027-01-05T10:00:00Z'], /--end/],
+    [['place', 'save', '--name', 'Cafe', '--latitude', '31.2', '--longitude', '121.5', '--amap-poi-id', 'B0'], 'POST', '/api/v2/places', { name: 'Cafe', latitude: 31.2, longitude: 121.5, amap_poi_id: 'B0' }],
+    [['place', 'save', '--data', '{"name":"Cafe","data":{"k":1}}'], 'POST', '/api/v2/places', { name: 'Cafe', data: { k: 1 } }],
+    [['place', 'save', '--name', 'Cafe', '--extras', '{"k":2}', '--data', '{"data":{"k":1}}'], 'POST', '/api/v2/places', { name: 'Cafe', data: { k: 2 } }],
+    [['place', 'save', '--name', 'Bar', '--data', '{"name":"Cafe","address":"1 Road"}'], 'POST', '/api/v2/places', { name: 'Bar', address: '1 Road' }],
+    [['place', 'save', '--address', '1 Road'], /Missing required flag --name \(or "name" in --data\)/],
+    [['place', 'lookup', 'coffee', '--region', 'Shanghai'], 'GET', '/api/v2/places/lookup?region=Shanghai&query=coffee', null],
+    [['place', 'search', 'cafe'], 'GET', '/api/v2/places/search?q=cafe', null],
+    [['place', 'list', '--limit', '2'], 'GET', '/api/v2/places?limit=2', null],
+    [['place', 'get', 'p1'], 'GET', '/api/v2/places/p1', null],
+  ])
+})
+
+test('markers and tracks: data only, flags only, mixed, and missing required fields', async () => {
+  await runCases([
+    [['marker', 'create', 'g', '--title', 'Cafe', '--place', 'p1', '--category', 'Food & Drink'], 'POST', '/api/v2/groups/g/markers', { title: 'Cafe', place_id: 'p1', category: 'Food & Drink' }],
+    [['marker', 'create', 'g', '--data', '{"title":"Cafe","place_id":"p1","data":{"k":1}}'], 'POST', '/api/v2/groups/g/markers', { title: 'Cafe', place_id: 'p1', data: { k: 1 } }],
+    [['marker', 'create', 'g', '--title', 'Cafe', '--place', 'p1', '--extras', '{"k":2}'], 'POST', '/api/v2/groups/g/markers', { title: 'Cafe', place_id: 'p1', data: { k: 2 } }],
+    [['marker', 'create', 'g', '--place', 'p2', '--data', '{"title":"Cafe","place_id":"p1"}'], 'POST', '/api/v2/groups/g/markers', { title: 'Cafe', place_id: 'p2' }],
+    [['marker', 'create', 'g', '--title', 'Cafe'], /Missing required flag --place \(or "place_id" in --data\)/],
+    [['marker', 'update', 'm1', '--link', 'https://x.test', '--data', '{"about":"a"}'], 'PATCH', '/api/v2/markers/m1', { link: 'https://x.test', about: 'a' }],
+    [['marker', 'get', 'm1'], 'GET', '/api/v2/markers/m1', null],
+    [['marker', 'delete', 'm1'], 'DELETE', '/api/v2/markers/m1', null],
+    [['marker', 'list', '--category', 'Food'], 'GET', '/api/v2/markers?category=Food', null],
+    [['marker', 'group', 'g', '--limit', '3'], 'GET', '/api/v2/groups/g/markers?limit=3', null],
+    [['track', 'create', 'g', '--title', 'Main', '--slug', 'main-stage', '--managers', 'u1,u2', '--private', 'true'], 'POST', '/api/v2/groups/g/tracks', { title: 'Main', name: 'main-stage', manager_ids: ['u1', 'u2'], private: true }],
+    [['track', 'create', 'g', '--data', '{"title":"Main","start_date":"2027-01-01"}'], 'POST', '/api/v2/groups/g/tracks', { title: 'Main', start_date: '2027-01-01' }],
+    [['track', 'create', 'g', '--title', 'Side', '--data', '{"title":"Main","name":"m"}'], 'POST', '/api/v2/groups/g/tracks', { title: 'Side', name: 'm' }],
+    [['track', 'create', 'g', '--slug', 'x'], /Missing required flag --title \(or "title" in --data\)/],
+    [['track', 'update', 't1', '--description', 'D', '--data', '{"end_date":"2027-01-02"}'], 'PATCH', '/api/v2/tracks/t1', { description: 'D', end_date: '2027-01-02' }],
+    [['track', 'list', 'g'], 'GET', '/api/v2/groups/g/tracks', null],
+    [['track', 'get', 't1'], 'GET', '/api/v2/tracks/t1', null],
+    [['track', 'delete', 't1'], 'DELETE', '/api/v2/tracks/t1', null],
+  ])
+})
+
+test('floor plans, partners and the group schedule: data only, flags only, mixed, and missing required fields', async () => {
+  const plan = { width: 10, height: 5, zones: [] }
+  await runCases([
+    [['group', 'floor-plan', 'g', '--compact', 'true'], 'GET', '/api/v2/groups/g/floor-plan?compact=true', null],
+    [['group', 'floor-plan-set', 'g', '--floor-plan', JSON.stringify(plan)], 'PUT', '/api/v2/groups/g/floor-plan', { floor_plan: plan }],
+    [['group', 'floor-plan-set', 'g', '--data', JSON.stringify({ floor_plan: plan })], 'PUT', '/api/v2/groups/g/floor-plan', { floor_plan: plan }],
+    [['group', 'floor-plan-set', 'g', '--floor-plan', '{"width":1}', '--data', JSON.stringify({ floor_plan: plan })], 'PUT', '/api/v2/groups/g/floor-plan', { floor_plan: { width: 1 } }],
+    [['group', 'floor-plan-set', 'g'], /Missing required flag --floor-plan \(or "floor_plan" in --data\)/],
+    [['group', 'floor-plan-remove', 'g'], 'DELETE', '/api/v2/groups/g/floor-plan', null],
+    [['group', 'partners', 'g', '--events', 'g1,g2'], 'PUT', '/api/v2/groups/g/partners', { event_union: ['g1', 'g2'] }],
+    [['group', 'partners', 'g', '--data', '{"event_union":[],"venue_union":["g3"]}'], 'PUT', '/api/v2/groups/g/partners', { event_union: [], venue_union: ['g3'] }],
+    [['group', 'partners', 'g', '--venues', 'g4', '--data', '{"event_union":["g1"],"venue_union":["g3"]}'], 'PUT', '/api/v2/groups/g/partners', { event_union: ['g1'], venue_union: ['g4'] }],
+    [['group', 'schedule', 'g', '--start-date', '2027-01-01', '--end-date', '2027-01-07', '--track', 't1', '--venue', 'v1', '--joined', 'true'], 'GET', '/api/v2/groups/g/schedule?start_date=2027-01-01&end_date=2027-01-07&track_id=t1&venue_id=v1&joined=true', null],
+    [['group', 'schedule', 'g', '--joined', 'maybe'], /--joined must be true or false/],
+    [['group', 'events', 'g', '--when', 'past'], 'GET', '/api/v2/groups/g/events?when=past', null],
+    [['group', 'deleted-events', 'g'], 'GET', '/api/v2/groups/g/deleted-events', null],
+  ])
+})
+
+test('event participants shows an EMAIL column only when emails are asked for', async () => {
+  const user = { id: 'u1', handle: 'ada', nickname: 'Ada', image_url: null }
+  const data = [
+    { id: 'p1', status: 'attending', checked_in_at: null, user, email: 'ada@example.com' },
+    { id: 'p2', status: 'pending', checked_in_at: null, user: { ...user, id: 'u2', handle: 'bo', nickname: 'Bo' }, email: null },
+  ]
+  await withServer(
+    () => ({ status: 200, body: { data, next_cursor: null } }),
+    async (api) => {
+      const plain = await signedIn(api, ['event', 'participants', 'e1'])
+      assert.equal(plain.code, 0, plain.err)
+      assert.doesNotMatch(plain.out, /EMAIL/)
+      const withEmail = await signedIn(api, ['event', 'participants', 'e1', '--include-email', 'true'])
+      assert.equal(withEmail.code, 0, withEmail.err)
+      assert.match(withEmail.out, /EMAIL/)
+      assert.match(withEmail.out, /ada@example\.com/)
+      assert.match(withEmail.out.split('\n').find((l) => l.includes('p2')) ?? '', /-\s*$/)
+      const off = await signedIn(api, ['event', 'participants', 'e1', '--include-email', 'false'])
+      assert.doesNotMatch(off.out, /EMAIL/)
+    },
+  )
+})
