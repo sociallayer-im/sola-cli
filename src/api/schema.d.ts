@@ -2142,6 +2142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/orders/{id}/offline-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a crypto order refunded offline
+         * @description Those who may refund the order (event owner, group managers; a group pass: the group's managers). For a paid crypto order the organizer refunded outside the system: it becomes `refunded` and gives back the seat, stock and coupon use; no provider is called. Who and when are the refund's `requested_by` and time, `note` its reason. Repeating it returns the refunded order. Card and WeChat orders are 422.
+         */
+        post: operations["SolaxWeb.Api.OrderController.refund_offline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/orders/{id}/payment": {
         parameters: {
             query?: never;
@@ -4422,6 +4442,11 @@ export interface components {
         Nonce: {
             /** @description Single use, valid 15 minutes */
             nonce: string;
+        };
+        /** OfflineRefundRequest */
+        OfflineRefundRequest: {
+            /** @description How and when it was refunded (at most 1000 characters) */
+            note?: string;
         };
         /** Order */
         Order: {
@@ -15852,6 +15877,195 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activities?: {
+                            action: string;
+                            /** @description 13-character TSID */
+                            actor_id: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            from_status: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            metadata: Record<string, never>;
+                            reason: string | null;
+                            source: string;
+                            to_status: string | null;
+                        }[];
+                        amount: number;
+                        awaiting_approval: boolean;
+                        /**
+                         * Cancellation
+                         * @description Self-service cancellation terms (ticketing-self-service-cancel)
+                         */
+                        cancellation?: {
+                            /** @description What a self-service cancellation returns */
+                            amount: number;
+                            /** Format: date-time */
+                            deadline: string | null;
+                            fee: number;
+                            /** @enum {string} */
+                            status: "available" | "pending" | "deadline_passed" | "unavailable";
+                        };
+                        chain: string | null;
+                        /** @description 13-character TSID */
+                        coupon_id: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        currency: string | null;
+                        /** OrderEvent */
+                        event: {
+                            /** @description 13-character TSID */
+                            id: string;
+                            /** Format: date-time */
+                            start_time: string;
+                            title: string | null;
+                        } | null;
+                        /** @description 13-character TSID */
+                        group_id: string | null;
+                        /** Format: date-time */
+                        group_pass_revoked_at: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        /** Format: date-time */
+                        paid_at: string | null;
+                        /** @enum {string|null} */
+                        payment_provider: "free" | "stripe" | "wechat" | "evm" | null;
+                        /** @description 13-character TSID */
+                        price_id: string | null;
+                        private_track_ids: string[];
+                        provider_ref: string | null;
+                        refunds?: {
+                            /** @description What the buyer is sent */
+                            amount: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            currency: string;
+                            error: string | null;
+                            fee_amount: number;
+                            /** @enum {string|null} */
+                            fee_bearer: "organizer" | "buyer" | null;
+                            full_refund: boolean;
+                            /** @description 13-character TSID */
+                            id: string;
+                            /** @description 13-character TSID */
+                            order_id: string;
+                            provider_ref: string | null;
+                            reason: string | null;
+                            self_service: boolean;
+                            /** @enum {string} */
+                            status: "pending" | "succeeded" | "failed";
+                        }[];
+                        released: boolean;
+                        /** Format: date-time */
+                        reserved_until: string | null;
+                        /** @description Paid (or free) and attending */
+                        seated: boolean;
+                        /** @enum {string} */
+                        status: "pending" | "succeeded" | "cancelled" | "timeout" | "refunded" | "partially_refunded" | "disputed";
+                        /** OrderTicket */
+                        ticket: {
+                            /** @description 13-character TSID */
+                            id: string;
+                            /** @enum {string} */
+                            ticket_type: "event" | "group" | "membership_card";
+                            title: string;
+                        } | null;
+                        /** @enum {string} */
+                        ticket_type: "event" | "group" | "membership_card";
+                        transaction_id: string | null;
+                        /** TicketingUser */
+                        user: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Awaiting approval, payment still open, full, closed or frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid, sold out */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The provider refused */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.OrderController.refund_offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Note */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description How and when it was refunded (at most 1000 characters) */
+                    note?: string;
+                };
+            };
+        };
         responses: {
             /** @description Order */
             200: {

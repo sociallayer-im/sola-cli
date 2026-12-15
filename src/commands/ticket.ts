@@ -208,6 +208,19 @@ const refund = op({
   body: [int('amount', 'Part of the order to refund'), s('reason', 'Reason')],
 })
 
+const refundOffline = op({
+  group: 'order',
+  name: 'refund-offline',
+  describe: 'Mark a paid crypto order refunded outside the system (event owner, group managers); no provider call.',
+  method: 'post',
+  path: '/api/v2/orders/{id}/offline-refund',
+  positionals: [{ name: 'id', describe: 'Order id' }],
+  auth: true,
+  body: [s('note', 'How it was refunded (e.g. the refund transaction hash)')],
+  readable: (o: { id: string; status: string }) => `Order ${o.id}: ${o.status}.`,
+  examples: ['sola order refund-offline ORDER --note "sent back in 0xabc..."'],
+})
+
 const selfCancel = op({ group: 'order', name: 'self-cancel', describe: 'Cancel your own ticket before the deadline (paid ones are refunded).', method: 'post', path: '/api/v2/orders/{id}/self-cancel', positionals: [{ name: 'id', describe: 'Order id' }], auth: true })
 
 const requests = op({ group: 'order', name: 'refund-requests', describe: "An order's exit-and-refund requests.", method: 'get', path: '/api/v2/orders/{id}/refund-requests', positionals: [{ name: 'id', describe: 'Order id' }], auth: true })
@@ -450,6 +463,7 @@ export const orderCommands: Command<Context>[] = [
   myOrders,
   restricted,
   refund,
+  refundOffline,
   selfCancel,
   requests,
   requestRefund,

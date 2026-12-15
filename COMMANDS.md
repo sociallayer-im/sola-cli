@@ -299,6 +299,7 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola order all-mine` | `GET /me/orders` | All your orders, newest first. |
 | `sola order restricted` | `GET /me/orders/restricted` | Your paid orders on private-track events you can no longer see. |
 | `sola order refund ID [options]` | `POST /orders/{id}/refunds` | Refund a card or WeChat order (event owner, group managers); default amount: what is left. |
+| `sola order refund-offline ID [options]` | `POST /orders/{id}/offline-refund` | Mark a paid crypto order refunded outside the system (event owner, group managers); no provider call. |
 | `sola order self-cancel ID` | `POST /orders/{id}/self-cancel` | Cancel your own ticket before the deadline (paid ones are refunded). |
 | `sola order refund-requests ID` | `GET /orders/{id}/refund-requests` | An order's exit-and-refund requests. |
 | `sola order request-refund ID [options]` | `POST /orders/{id}/refund-requests` | Ask to leave the event and be refunded (before it starts). |

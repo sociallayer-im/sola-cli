@@ -34,3 +34,11 @@ test('pass track-access names grant or revoke; order buy is an alias of create',
   assert.throws(() => collect(fields, args(['pass', 'track-access', 'g', '--track', 'T', '--passes', 'o1', '--op', 'x'])), /must be one of/)
   assert.equal(args(['order', 'buy', 'E', 'T']).positional.id, 'E')
 })
+
+test('order refund-offline sends the note and needs a session', async () => {
+  const a = args(['order', 'refund-offline', 'O1', '--note', 'sent back'])
+  assert.equal(a.positional.id, 'O1')
+  assert.deepEqual(await buildBody([s('note', '')], a), { note: 'sent back' })
+  const cmd = commands.find((c) => c.group === 'order' && c.name === 'refund-offline')
+  assert.deepEqual(cmd?.api, ['POST /api/v2/orders/{id}/offline-refund'])
+})
