@@ -536,6 +536,8 @@ test('events: update, cancel, track, import, email, list and days map flags and 
     [['event', 'update', 'e1', '--data', '{"title":"D","pinned":true}'], 'PATCH', '/api/v2/events/e1', { title: 'D', pinned: true }],
     [['event', 'update', 'e1', '--title', 'F', '--max', '9', '--end', '2026-12-20T12:00:00+08:00', '--visibility', 'unlisted'], 'PATCH', '/api/v2/events/e1', { title: 'F', max_participant: 9, end_time: '2026-12-20T04:00:00Z', visibility: 'unlisted' }],
     [['event', 'update', 'e1', '--title', 'F', '--data', '{"title":"D","notes":"n"}'], 'PATCH', '/api/v2/events/e1', { title: 'F', notes: 'n' }],
+    [['event', 'update', 'e1', '--place', 'pl1'], 'PATCH', '/api/v2/events/e1', { place_id: 'pl1' }],
+    [['event', 'update', 'e1', '--data', '{"place_id":null}'], 'PATCH', '/api/v2/events/e1', { place_id: null }],
     [['event', 'update', 'e1', '--status', 'gone'], /--status must be one of draft, published, closed/],
     [['event', 'update', 'e1', '--venue', 'v1'], /Unknown option '--venue'/],
     [['event', 'cancel', 'e1'], 'POST', '/api/v2/events/e1/cancel', null],

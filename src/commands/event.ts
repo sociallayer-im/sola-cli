@@ -124,6 +124,7 @@ const update = op({
     tz('timezone', 'IANA zone the event is shown in (also reads local --start/--end)'),
     s('content', 'Description (markdown)'),
     int('max_participant', 'Maximum participants', { flag: 'max' }),
+    s('place_id', 'Move to this saved place (see `sola place save`); clear it with --data \'{"place_id":null}\'', { flag: 'place' }),
     ...details,
     rolesField,
   ],
