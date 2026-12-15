@@ -3,7 +3,7 @@ import type { Command } from '../args.ts'
 import { UsageError } from '../args.ts'
 import type { Context } from '../context.ts'
 import { autoTable, kv, more, userLabel } from '../format.ts'
-import { bool, cursor, dataOption, int, json, limit, list, oneOf, op, page, s, withData } from '../op.ts'
+import { bool, cursor, dataOption, int, json, limit, list, oneOf, op, page, requireKeys, s, withData } from '../op.ts'
 
 const get = op({
   group: 'me',
@@ -50,22 +50,25 @@ const addEmail: Command<Context> = {
   name: 'add-email',
   describe:
     'Add an email to your account (for accounts that signed in with a wallet or WeChat).\n' +
-    'Without --code: mails a code and prompts for it (or, without a terminal, prints how to finish). With --code: completes.\n' +
+    'Without --code: mails a code and prompts for it (or, without a terminal, prints how to finish). With --code (or "code" in --data): completes.\n' +
     'When the email belongs to another account yours may be merged into it; the new session token is saved.',
   options: {
-    email: { type: 'string', required: true, describe: 'Email address to add', placeholder: 'EMAIL' },
+    email: { type: 'string', required: true, orData: true, describe: 'Email address to add', placeholder: 'EMAIL' },
     'send-only': { type: 'boolean', describe: 'Send the code and exit (step 1)' },
     code: { type: 'string', describe: 'The emailed code (step 2)', placeholder: 'CODE' },
     ...dataOption,
   },
   api: ['POST /api/v2/me/email-codes', 'POST /api/v2/me/email'],
   async run(ctx, args) {
-    const email = args.need('email')
-    let code = args.string('code')
+    // The body is --data with the flags over it; a `code` in either completes.
+    const body = await withData<{ email: string; code?: string }>(args, { email: args.string('email'), code: args.string('code') })
+    requireKeys(body, { email: 'email' })
+    const email = String(body.email)
+    let code = body.code
     if (code !== undefined && args.flag('send-only')) throw new UsageError('--send-only and --code cannot be combined.')
     const client = ctx.authed()
     if (code === undefined) {
-      await ctx.send(client.POST('/api/v2/me/email-codes', { body: await withData<{ email: string }>(args, { email }) }))
+      await ctx.send(client.POST('/api/v2/me/email-codes', { body }))
       if (args.flag('send-only') || !ctx.io.interactive) {
         const next = `sola me add-email --email ${email} --code <code>`
         ctx.print({ sent: true, email, next }, () => `Code sent to ${email}. Finish with:\n  ${next}`)
@@ -75,7 +78,7 @@ const addEmail: Command<Context> = {
       code = (await ctx.io.prompt('Enter the code: ')).trim()
       if (!code) throw new UsageError('No code entered.')
     }
-    const { data } = await ctx.send(client.POST('/api/v2/me/email', { body: await withData<{ email: string; code: string }>(args, { email, code }) }))
+    const { data } = await ctx.send(client.POST('/api/v2/me/email', { body: { ...body, code } }))
     if (data.merged && data.token) await ctx.session.save(data.token)
     // The new session token is saved, never printed.
     ctx.print({ merged: data.merged, user: data.user, session_saved: Boolean(data.merged && data.token) }, () =>

@@ -12,9 +12,9 @@ const signin: Command<Context> = {
   describe:
     'Sign in with a one-time code sent by email; saves the session token to the config profile.\n' +
     'With neither --send-only nor --code: sends a code and prompts for it (or, without a terminal, prints how to finish).\n' +
-    'With --code: completes sign-in with a code already received (no new code is sent). New emails sign up on first sign-in.',
+    'With --code (or "code" in --data): completes sign-in with a code already received (no new code is sent). New emails sign up on first sign-in.',
   options: {
-    email: { type: 'string', required: true, describe: 'Email address to sign in with', placeholder: 'EMAIL' },
+    email: { type: 'string', required: true, orData: true, describe: 'Email address to sign in with', placeholder: 'EMAIL' },
     'send-only': { type: 'boolean', describe: 'Send the code and exit (step 1 of a non-interactive sign-in)' },
     code: { type: 'string', describe: 'The emailed code (step 2: completes sign-in without sending a new one)', placeholder: 'CODE' },
     ...dataOption,
@@ -26,14 +26,16 @@ const signin: Command<Context> = {
   ],
   api: ['POST /api/v2/auth/email-codes', 'POST /api/v2/auth/sessions'],
   async run(ctx, args) {
-    const email = args.need('email')
-    const code = args.string('code')
-    if (code !== undefined && args.flag('send-only')) throw new UsageError('--send-only and --code cannot be combined.')
+    // The body is --data with the flags over it; a `code` in either completes sign-in.
+    const body = await withData<{ email: string; code?: string }>(args, { email: args.string('email'), code: args.string('code') })
+    requireKeys(body, { email: 'email' })
+    const email = String(body.email)
+    if (body.code !== undefined && args.flag('send-only')) throw new UsageError('--send-only and --code cannot be combined.')
     // Signing in never sends an existing token (it may belong to someone else or be stale).
     const anon = makeClient(ctx.session.api, undefined)
 
-    if (code === undefined) {
-      await ctx.send(anon.POST('/api/v2/auth/email-codes', { body: await withData<{ email: string }>(args, { email }) }))
+    if (body.code === undefined) {
+      await ctx.send(anon.POST('/api/v2/auth/email-codes', { body }))
       if (args.flag('send-only') || !ctx.io.interactive) {
         const next = [
           'sola auth signin --email',
@@ -51,9 +53,9 @@ const signin: Command<Context> = {
       ctx.io.err(`Code sent to ${email}.`)
       const entered = (await ctx.io.prompt('Enter the code: ')).trim()
       if (!entered) throw new UsageError('No code entered.')
-      return complete(ctx, anon, await withData<{ email: string; code: string }>(args, { email, code: entered }))
+      return complete(ctx, anon, { ...body, code: entered })
     }
-    return complete(ctx, anon, await withData<{ email: string; code: string }>(args, { email, code }))
+    return complete(ctx, anon, { ...body, code: body.code })
   },
 }
 

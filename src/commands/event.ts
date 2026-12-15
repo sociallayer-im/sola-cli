@@ -1,7 +1,7 @@
 import type { Command } from '../args.ts'
 import { UsageError, positiveInt } from '../args.ts'
 import type { Context } from '../context.ts'
-import { dataOption, readData, withData } from '../op.ts'
+import { dataOption, requireKeys, withData } from '../op.ts'
 import { eventView, participantsTable, userLabel } from '../format.ts'
 import { assertTimeZone, formatInZone, isLocalTime, toUtc } from '../time.ts'
 
@@ -17,9 +17,9 @@ const create: Command<Context> = {
     'read in --timezone (or, without --timezone, in the group\'s timezone).',
   options: {
     group: { type: 'string', required: true, describe: 'Group handle', placeholder: 'HANDLE' },
-    title: { type: 'string', required: true, describe: 'Event title', placeholder: 'TITLE' },
-    start: { type: 'string', required: true, describe: 'Start time', placeholder: 'TIME' },
-    end: { type: 'string', required: true, describe: 'End time', placeholder: 'TIME' },
+    title: { type: 'string', required: true, orData: true, describe: 'Event title', placeholder: 'TITLE' },
+    start: { type: 'string', required: true, orData: true, describe: 'Start time', placeholder: 'TIME' },
+    end: { type: 'string', required: true, orData: true, describe: 'End time', placeholder: 'TIME' },
     timezone: { type: 'string', describe: "IANA zone the event is shown in (default: the group's)", placeholder: 'TZ' },
     content: { type: 'string', describe: 'Description', placeholder: 'TEXT' },
     max: { type: 'string', describe: 'Maximum participants (positive integer; default unlimited)', placeholder: 'N' },
@@ -31,32 +31,34 @@ const create: Command<Context> = {
   ],
   async run(ctx, args) {
     const handle = args.need('group')
-    const start = args.need('start')
-    const end = args.need('end')
-    const max = positiveInt(args.string('max'), 'max')
-    await readData(args.string('data')) // a bad --data is a usage error before any request
+    const start = args.string('start')
+    const end = args.string('end')
     const tzFlag = args.string('timezone')
     const timezone = tzFlag === undefined ? undefined : assertTimeZone(tzFlag)
+    // --data with the flags over it; --start/--end are converted below, `start_time`/`end_time` from --data are sent as is.
+    const body = await withData<{ title: string; start_time: string; end_time: string; timezone?: string }>(args, {
+      title: args.string('title'),
+      start_time: start,
+      end_time: end,
+      timezone,
+      content: args.string('content'),
+      max_participant: positiveInt(args.string('max'), 'max'),
+    })
+    requireKeys(body, { title: 'title', start_time: 'start', end_time: 'end' })
+    const flagTimes = ([['start', start], ['end', end]] as [string, string | undefined][]).filter((t): t is [string, string] => t[1] !== undefined)
+    // Local times are read in --timezone, else the body's timezone, else the group's.
+    let readIn = timezone ?? (typeof body.timezone === 'string' ? assertTimeZone(body.timezone) : undefined)
     // Reject malformed times before any request; local times may still need the group's zone below.
-    for (const [flag, value] of [['start', start], ['end', end]] as const) {
-      if (!isLocalTime(value) || timezone !== undefined) toUtc(value, timezone, flag)
-    }
+    for (const [flag, value] of flagTimes) if (!isLocalTime(value) || readIn !== undefined) toUtc(value, readIn, flag)
     const client = ctx.authed()
 
-    let readIn = timezone
-    if (readIn === undefined && (isLocalTime(start) || isLocalTime(end))) {
+    if (readIn === undefined && flagTimes.some(([, value]) => isLocalTime(value))) {
       const { data: group } = await ctx.send(client.GET('/api/v2/groups/{handle}', { params: { path: { handle } } }))
       if (!group.timezone) throw new UsageError(`Group ${handle} has no timezone; pass --timezone or use times with an offset.`)
       readIn = group.timezone
     }
-    const body = await withData<{ title: string; start_time: string; end_time: string }>(args, {
-      title: args.need('title'),
-      start_time: toUtc(start, readIn, 'start'),
-      end_time: toUtc(end, readIn, 'end'),
-      timezone,
-      content: args.string('content'),
-      max_participant: max,
-    })
+    if (start !== undefined) body.start_time = toUtc(start, readIn, 'start')
+    if (end !== undefined) body.end_time = toUtc(end, readIn, 'end')
 
     const { data } = await ctx.send(client.POST('/api/v2/groups/{handle}/events', { params: { path: { handle } }, body }))
     ctx.print(data, () => `Created event ${data.id}.\n\n${eventView(data)}`)

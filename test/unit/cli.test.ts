@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { main, formatApiError, redact } from '../../src/cli.ts'
+import { main, formatApiError, redact, redactValue } from '../../src/cli.ts'
 import { ApiError, send } from '../../src/api/client.ts'
 
 // Nothing listens on port 9 (discard); a request reaching it would fail loudly as network_error.
@@ -168,7 +168,7 @@ async function withServer(
   }
 }
 
-async function signedIn(api: string, argv: string[], token = 'tok') {
+async function signedIn(api: string, argv: string[], token = 'tok-stored') {
   const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
   const SOLA_CONFIG = join(dir, 'config.json')
   await writeFile(SOLA_CONFIG, JSON.stringify({ profiles: { default: { api, token } } }))
@@ -194,7 +194,7 @@ test('generic commands: path, query and body come from positionals and flags; th
       assert.match(r.out, /^Updated group my-group\./)
       assert.equal(seen[0]?.method, 'PATCH')
       assert.equal(seen[0]?.url, '/api/v2/groups/my-group')
-      assert.equal(seen[0]?.headers.authorization, 'Bearer tok')
+      assert.equal(seen[0]?.headers.authorization, 'Bearer tok-stored')
       assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), { nickname: 'New', map_enabled: false, event_tags: ['talk', 'meetup'] })
 
       const list = await signedIn(api, ['member', 'list', 'my-group', '--role', 'management', '--limit', '5', '--json'])
@@ -249,12 +249,12 @@ test('follow add needs exactly one of --user and --group', async () => {
   assert.match(r.err, /Give exactly one of --user and --group/)
 })
 
-test('redact replaces credentials as is and JSON-escaped', () => {
+test('redact replaces every non-empty credential, longest first; redactValue reaches keys and values', () => {
   assert.equal(redact('Bearer abcd1234 and abcd1234', ['abcd1234']), 'Bearer [redacted] and [redacted]')
-  const s = 'ab"c\nd'
-  const text = JSON.stringify({ message: `echo ${s}` })
-  assert.deepEqual(JSON.parse(redact(text, [s])), { message: 'echo [redacted]' })
-  assert.equal(redact('short abc', ['abc']), 'short abc')
+  assert.equal(redact('short abc', ['abc']), 'short [redacted]')
+  assert.equal(redact('a.b a+b', ['a.b', '']), '[redacted] a+b')
+  assert.equal(redact('xyz-long xyz', ['xyz', 'xyz-long']), '[redacted] [redacted]')
+  assert.deepEqual(redactValue({ 'k-s3': ['s3', 1, null, { m: 'x s3' }] }, ['s3']), { 'k-[redacted]': ['[redacted]', 1, null, { m: 'x [redacted]' }] })
 })
 
 test('a stored token with a newline never reaches the output (no request is possible; fixed network message)', async () => {
@@ -296,8 +296,8 @@ test('an API error echoing the bearer token or a given access token is redacted,
     async (api) => {
       const runs: [string[], string, string][] = [
         [['auth', 'whoami'], 'tok-SECRET-123', 'tok-SECRET-123'],
-        [['auth', 'signin-google', '--token', 'goog-SECRET-456'], 'tok', 'goog-SECRET-456'],
-        [['auth', 'signin-google', '--data', '{"access_token":"goog-SECRET-789"}'], 'tok', 'goog-SECRET-789'],
+        [['auth', 'signin-google', '--token', 'goog-SECRET-456'], 'tok-stored', 'goog-SECRET-456'],
+        [['auth', 'signin-google', '--data', '{"access_token":"goog-SECRET-789"}'], 'tok-stored', 'goog-SECRET-789'],
       ]
       for (const [argv, stored, secret] of runs) {
         for (const mode of [[], ['--json']]) {
@@ -329,7 +329,7 @@ test('a session token with control characters is refused, not saved', async () =
       assert.match(r.err, /control characters; it was not saved/)
       assert.ok(!r.err.includes('new\ntoken'))
       const saved = JSON.parse(await readFile(join(r.dir, 'config.json'), 'utf8')) as { profiles: { default: { token: string } } }
-      assert.equal(saved.profiles.default.token, 'tok')
+      assert.equal(saved.profiles.default.token, 'tok-stored')
     },
   )
 })
@@ -366,6 +366,95 @@ test('JSON-body hand-written commands take --data; flags override it', async () 
       const missing = await signedIn(api, ['auth', 'signin-google'])
       assert.equal(missing.code, 2)
       assert.match(missing.err, /Missing required flag --token \(or "access_token" in --data\)/)
+    },
+  )
+})
+
+test('signin, add-email and event create merge --data and flags before checking required fields and choosing the endpoint', async () => {
+  const user = { id: 'u1', handle: null, display_name: 'Ada' }
+  const event = { id: 'e1', title: 'T', group: { handle: 'test' }, start_time: '2026-12-20T02:00:00Z', end_time: '2026-12-20T04:00:00Z', timezone: 'UTC', status: 'published', visibility: 'normal', max_participant: null, require_approval: false, owner: user, content: null, viewer: { registration_open: true, registration_status: null, can_edit: true, can_check_in: true } }
+  await withServer(
+    (req) => {
+      if (req.url.endsWith('/email-codes')) return { status: 204 }
+      if (req.url.endsWith('/auth/sessions')) return { status: 201, body: { token: 'fresh-token', user } }
+      if (req.url.endsWith('/me/email')) return { status: 200, body: { merged: false, user } }
+      return { status: 201, body: event }
+    },
+    async (api, seen) => {
+      // [argv, expected request path, expected body]; `null`: a usage error before any request.
+      const cases: [string[], string | null, unknown][] = [
+        // auth signin: data only, flags only, mixed (flags win), code only in --data
+        [['auth', 'signin', '--data', '{"email":"a@example.test","code":"123456"}'], '/api/v2/auth/sessions', { email: 'a@example.test', code: '123456' }],
+        [['auth', 'signin', '--data', '{"email":"a@example.test"}'], '/api/v2/auth/email-codes', { email: 'a@example.test' }],
+        [['auth', 'signin', '--email', 'a@example.test', '--code', '123456'], '/api/v2/auth/sessions', { email: 'a@example.test', code: '123456' }],
+        [['auth', 'signin', '--email', 'a@example.test', '--data', '{"code":"123456"}'], '/api/v2/auth/sessions', { code: '123456', email: 'a@example.test' }],
+        [['auth', 'signin', '--email', 'b@example.test', '--code', '9', '--data', '{"email":"a@example.test","code":"1"}'], '/api/v2/auth/sessions', { email: 'b@example.test', code: '9' }],
+        [['auth', 'signin', '--data', '{"code":"123456"}'], null, /Missing required flag --email \(or "email" in --data\)/],
+        [['auth', 'signin', '--send-only', '--data', '{"email":"a@example.test","code":"1"}'], null, /--send-only and --code cannot be combined/],
+        // me add-email: the same
+        [['me', 'add-email', '--data', '{"email":"a@example.test","code":"123456"}'], '/api/v2/me/email', { email: 'a@example.test', code: '123456' }],
+        [['me', 'add-email', '--data', '{"email":"a@example.test"}'], '/api/v2/me/email-codes', { email: 'a@example.test' }],
+        [['me', 'add-email', '--email', 'a@example.test', '--code', '123456'], '/api/v2/me/email', { email: 'a@example.test', code: '123456' }],
+        [['me', 'add-email', '--email', 'a@example.test', '--data', '{"code":"123456"}'], '/api/v2/me/email', { code: '123456', email: 'a@example.test' }],
+        [['me', 'add-email', '--data', '{"code":"123456"}'], null, /Missing required flag --email \(or "email" in --data\)/],
+        // event create: --group stays the path; times from --data are sent as is, flag times are converted
+        [['event', 'create', '--group', 'test', '--data', '{"title":"D","start_time":"2026-12-20T02:00:00Z","end_time":"2026-12-20T04:00:00Z"}'], '/api/v2/groups/test/events', { title: 'D', start_time: '2026-12-20T02:00:00Z', end_time: '2026-12-20T04:00:00Z' }],
+        [['event', 'create', '--group', 'test', '--title', 'F', '--start', '2026-12-20T10:00:00+08:00', '--end', '2026-12-20T12:00:00+08:00'], '/api/v2/groups/test/events', { title: 'F', start_time: '2026-12-20T02:00:00Z', end_time: '2026-12-20T04:00:00Z' }],
+        [['event', 'create', '--group', 'test', '--title', 'F', '--end', '2026-12-20 12:00', '--data', '{"title":"D","start_time":"2026-12-20T02:00:00Z","timezone":"Asia/Shanghai"}'], '/api/v2/groups/test/events', { title: 'F', start_time: '2026-12-20T02:00:00Z', timezone: 'Asia/Shanghai', end_time: '2026-12-20T04:00:00Z' }],
+        [['event', 'create', '--group', 'test', '--data', '{"title":"D","end_time":"2026-12-20T04:00:00Z"}'], null, /Missing required flag --start \(or "start_time" in --data\)/],
+      ]
+      for (const [argv, path, expected] of cases) {
+        const before = seen.length
+        const r = await signedIn(api, argv)
+        if (path === null) {
+          assert.equal(r.code, 2, argv.join(' '))
+          assert.match(r.err, expected as RegExp)
+          assert.equal(seen.length, before, `no request for ${argv.join(' ')}`)
+          continue
+        }
+        assert.equal(r.code, 0, `${argv.join(' ')}: ${r.err}`)
+        assert.equal(seen.length, before + 1, argv.join(' '))
+        assert.equal(seen.at(-1)?.method, 'POST')
+        assert.equal(seen.at(-1)?.url, path, argv.join(' '))
+        assert.deepEqual(JSON.parse(seen.at(-1)?.body ?? ''), expected, argv.join(' '))
+      }
+    },
+  )
+})
+
+test('redaction keeps --json output valid for any credential: backslash, quote, 1-3 chars, Google token in --data @FILE', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+  const file = join(dir, 'body.json')
+  const google = 'goog\\"x\\'
+  await writeFile(file, JSON.stringify({ access_token: google }))
+  await withServer(
+    (req) =>
+      echo(req.url.endsWith('/google-sessions') ? (JSON.parse(req.body) as { access_token: string }).access_token : String(req.headers.authorization).slice('Bearer '.length)),
+    async (api) => {
+      const runs: [string[], string, string][] = [
+        [['auth', 'whoami'], 'tok-end\\', 'tok-end\\'],
+        [['auth', 'whoami'], 'tok"quote', 'tok"quote'],
+        [['auth', 'whoami'], 'Q', 'Q'],
+        [['auth', 'whoami'], 'Zq7', 'Zq7'],
+        [['auth', 'signin-google', '--data', `@${file}`], 'tok-stored', google],
+      ]
+      for (const [argv, stored, secret] of runs) {
+        for (const mode of [[], ['--json']]) {
+          const r = await signedIn(api, [...argv, ...mode], stored)
+          const what = `${argv.join(' ')} ${mode.join(' ')} (${secret})`
+          assert.equal(r.code, 1, what)
+          assert.ok(!r.err.includes(secret), `${what}: ${r.err}`)
+          assert.ok(!r.out.includes(secret), `${what}: ${r.out}`)
+          if (mode.length) {
+            const body = JSON.parse(r.err) as { error: { message: string; fields: { token: string[] } }; debug: { authorization: string } }
+            assert.equal(body.error.message, 'Bad credential Bearer [redacted]', what)
+            assert.deepEqual(body.error.fields.token, ['[redacted]'], what)
+            assert.equal(body.debug.authorization, 'Bearer [redacted]', what)
+          } else {
+            assert.equal(r.err, 'unauthorized: Bad credential Bearer [redacted]\n  token: [redacted]', what)
+          }
+        }
+      }
     },
   )
 })

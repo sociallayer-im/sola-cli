@@ -134,7 +134,7 @@ function setPath(target: Record<string, unknown>, key: string, value: unknown): 
 }
 
 // `--data` as an object: inline JSON or @FILE.
-export async function readData(raw: string | undefined): Promise<Record<string, unknown>> {
+async function readData(raw: string | undefined): Promise<Record<string, unknown>> {
   if (raw === undefined) return {}
   let text = raw
   if (raw.startsWith('@')) {
@@ -152,6 +152,16 @@ export async function readData(raw: string | undefined): Promise<Record<string, 
   }
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new UsageError('--data must be a JSON object.')
   return value as Record<string, unknown>
+}
+
+// --data is read and parsed once per invocation (the request and the list of secrets to redact see the same value).
+const parsedData = new WeakMap<Args, Promise<Record<string, unknown>>>()
+
+// This invocation's --data as an object (a fresh copy: callers may change it).
+export async function dataOf(args: Args): Promise<Record<string, unknown>> {
+  let data = parsedData.get(args)
+  if (!data) parsedData.set(args, (data = readData(args.string('data'))))
+  return structuredClone(await data)
 }
 
 // The zone local --start/--end style times are read in: the command's --timezone flag when it has one.
@@ -173,7 +183,7 @@ export function collect(fields: readonly Field[], args: Args, base: Record<strin
 
 // The request body: --data first, then the flags over it.
 export async function buildBody(fields: readonly Field[], args: Args): Promise<Record<string, unknown>> {
-  const body = collect(fields, args, await readData(args.string('data')))
+  const body = collect(fields, args, await dataOf(args))
   for (const f of fields) {
     if (f.required && getPath(body, f.key) === undefined) throw new UsageError(`Missing required flag --${flagName(f)} (or "${f.key}" in --data).`)
   }
@@ -303,7 +313,7 @@ async function formWithFile(path: string): Promise<FormData> {
 
 // A hand-written command's JSON body: --data first, then the values from flags (undefined ones are left out).
 export async function withData<T extends Record<string, unknown>>(args: Args, values: Record<string, unknown>): Promise<T> {
-  const body = await readData(args.string('data'))
+  const body = await dataOf(args)
   for (const [k, v] of Object.entries(values)) if (v !== undefined) body[k] = v
   return body as T
 }

@@ -24,8 +24,7 @@ test('auth signin takes --email, --send-only and --code', () => {
 })
 
 test('required flags are enforced', () => {
-  usage(['auth', 'signin'], /Missing required flag --email/)
-  usage(['event', 'create', '--group', 'g', '--title', 't', '--start', 'x'], /Missing required flag --end/)
+  usage(['event', 'create', '--title', 't'], /Missing required flag --group/)
   usage(['event', 'checkin', 'ev1'], /Missing required flag --user/)
 })
 

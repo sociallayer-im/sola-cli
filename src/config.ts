@@ -84,9 +84,9 @@ export async function loadSession(opts: { api?: string | undefined; profile?: st
     api,
     token,
     async save(newToken) {
-      // A token with control characters cannot go in a header and would only ever fail (quoting itself in the error).
-      if (newToken !== undefined && hasControlChars(newToken)) {
-        throw new Error('The API returned a session token with control characters; it was not saved.')
+      // An empty token, or one with control characters (which cannot go in a header), would only ever fail.
+      if (newToken !== undefined && (newToken === '' || hasControlChars(newToken))) {
+        throw new Error('The API returned an empty session token or one with control characters; it was not saved.')
       }
       const fresh = await readConfig(path)
       const profiles = { ...fresh.profiles }
