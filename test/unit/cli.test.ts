@@ -746,3 +746,11 @@ test('a Stripe secret key given as a flag or in --data is redacted from errors',
     },
   )
 })
+
+test('the WeChat cashier: a link for an order, and the prepay of the cashier page', async () => {
+  await runCases([
+    [['ticket', 'wechat-cashier', 'o1'], 'POST', '/api/v2/orders/o1/payment', { mode: 'cashier' }],
+    [['ticket', 'wechat-cashier-prepay', '--token', 'T', '--code', 'C'], 'POST', '/api/v2/wechat-cashier/prepay', { t: 'T', code: 'C' }],
+    [['ticket', 'wechat-cashier-prepay', '--token', 'T'], /Missing required flag --code/],
+  ])
+})

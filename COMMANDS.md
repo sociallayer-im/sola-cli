@@ -375,3 +375,10 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola withdrawal admin-list [--status pending\|completed\|rejected]` | `GET /admin/withdrawals` | Every request (platform admins). |
 | `sola withdrawal admin-get ID` | `GET /admin/withdrawals/{id}` | One request with its bank details (platform admins). |
 | `sola withdrawal admin-update ID --status completed\|rejected [--note TEXT]` | `PATCH /admin/withdrawals/{id}` | Mark paid or reject (platform admins). |
+
+## ticket wechat-cashier
+
+| Command | API | Notes |
+|---|---|---|
+| `sola ticket wechat-cashier ID` | `POST /orders/{id}/payment` (`mode: cashier`) | A signed link (10 minutes) to pay your WeChat order in WeChat; outside WeChat the page shows it as a QR code. |
+| `sola ticket wechat-cashier-prepay --token T --code C` | `POST /wechat-cashier/prepay` | The cashier page's call: the JSAPI prepay for the WeChat user of an authorize code. |
