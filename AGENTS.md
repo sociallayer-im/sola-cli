@@ -1,7 +1,7 @@
 # AGENTS.md
 
 sola-cli, branch `solax`: TypeScript CLI for the solax v2 API (`/api/v2`). Replaces `main` (legacy `/api/v1` JS CLI)
-when complete; only the pilot flow exists so far. README.md has usage, COMMANDS.md the command list.
+when complete; every v2 operation has a command. README.md has usage, COMMANDS.md the command list.
 
 ## Checks
 
@@ -37,7 +37,11 @@ Each run uses fresh emails and handles, so the database needs no reset.
 ## Layout
 
 - `src/cli.ts` entry (bin `sola`), exit codes and error printing; `src/args.ts` command table and parsing.
-- `src/commands/{auth,group,event}.ts` one command object each; `src/context.ts` what a command gets.
+- `src/commands/*.ts` one command object each, one command group per area; `src/context.ts` what a command gets.
+- `src/op.ts`: most commands are `op({...})` over one API operation (positionals -> path, flags -> query/body, `--data`).
+  The path/method is type-checked against the generated `paths`. A new API operation needs a command: the unit test
+  `every operation in the API document is reachable from a command` fails otherwise. Regenerate COMMANDS.md tables
+  by hand from `--help` (verbs: list/get/create/update/delete).
 - `src/api/client.ts` openapi-fetch client + `ApiError`; `src/config.ts` profiles; `src/time.ts` time parsing
   (Intl only, no tz database); `src/format.ts` readable output.
 - Commands write through `ctx.print` / `io`, never `console` (oxlint enforces `no-console` in `src/`).

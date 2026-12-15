@@ -24,7 +24,13 @@ export interface Context {
   print(data: unknown, readable: () => string): void
 }
 
-export function makeContext(io: IO, json: boolean, session: Session): Context {
+// `printJson` writes a value as JSON (default: to `io.out`; the CLI passes one that redacts it first).
+export function makeContext(
+  io: IO,
+  json: boolean,
+  session: Session,
+  printJson: (data: unknown) => void = (data) => io.out(JSON.stringify(data, null, 2)),
+): Context {
   const client = makeClient(session.api, session.token)
   return {
     io,
@@ -43,7 +49,8 @@ export function makeContext(io: IO, json: boolean, session: Session): Context {
     },
     send: (call) => send(session.api, call),
     print(data, readable) {
-      io.out(json ? JSON.stringify(data, null, 2) : readable())
+      if (json) printJson(data)
+      else io.out(readable())
     },
   }
 }

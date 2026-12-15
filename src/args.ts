@@ -15,6 +15,8 @@ export interface OptionSpec {
   type: 'string' | 'boolean'
   describe: string
   required?: boolean
+  // Required, but may instead come in --data: checked when the request body is built, not by the parser.
+  orData?: boolean
   short?: string
   // Shown in help instead of the generic value placeholder, e.g. `ISO`.
   placeholder?: string
@@ -43,6 +45,8 @@ export interface Command<Ctx = unknown> {
   positionals?: { name: string; describe: string }[]
   options?: Record<string, OptionSpec>
   examples?: string[]
+  // The API operations it calls ("POST /api/v2/groups"), for COMMANDS.md and the coverage test.
+  api?: string[]
   run(ctx: Ctx, args: Args): Promise<void>
 }
 
@@ -104,7 +108,7 @@ export function parse<Ctx>(argv: readonly string[], commands: readonly Command<C
 
   for (const [k, s] of Object.entries(specs)) {
     const v = values[k]
-    if (s.required && v === undefined) throw new UsageError(`Missing required flag --${k}.`, command)
+    if (s.required && !s.orData && v === undefined) throw new UsageError(`Missing required flag --${k}.`, command)
     if (s.type === 'string' && v === '') throw new UsageError(`--${k} must not be empty.`, command)
   }
 

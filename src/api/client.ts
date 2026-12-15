@@ -9,7 +9,8 @@ export type Group = Schemas['Group']
 export type Event = Schemas['Event']
 export type EventSummary = Schemas['EventSummary']
 export type Participant = Schemas['Participant']
-export type ErrorBody = Schemas['Error']['error']
+// `code` is widened: the CLI adds its own (`network_error`, `http_<status>`, `unauthorized`).
+export type ErrorBody = Omit<Schemas['Error']['error'], 'code'> & { code: string }
 
 export type Client = ReturnType<typeof createClient<paths>>
 
@@ -51,8 +52,11 @@ export async function send<D>(api: string, call: Promise<Result<D>>): Promise<{ 
   try {
     r = await call
   } catch (err) {
-    const cause = (err as { cause?: { message?: string } }).cause?.message ?? (err as Error).message
-    throw new ApiError(0, { code: 'network_error', message: `Could not reach ${api}: ${cause}` })
+    // A fixed message: the exception text can quote request headers, credentials included (e.g. a Headers error on a
+    // malformed token). Only a system error code such as ECONNREFUSED is added.
+    const code = (err as { cause?: { code?: unknown } }).cause?.code
+    const detail = typeof code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(code) ? ` (${code})` : ''
+    throw new ApiError(0, { code: 'network_error', message: `Could not reach ${api}${detail}.` })
   }
   if (r.response.ok && r.error === undefined) return { data: r.data as D, status: r.response.status }
   const status = r.response.status

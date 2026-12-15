@@ -18,6 +18,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/auth/google-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a Google access token
+         * @description The token must be issued to one of this deployment's Google client ids, unexpired, with a verified email; the account is the one holding that email, created on first sign-in.
+         */
+        post: operations["SolaxWeb.Api.AuthController.create_google_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/auth/session": {
         parameters: {
             query?: never;
@@ -52,6 +72,121 @@ export interface paths {
          * @description Creates the account on first sign-in. The token is valid for 60 days.
          */
         post: operations["SolaxWeb.Api.AuthController.create_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/auth/siwe-nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mint a Sign-In with Ethereum nonce
+         * @description Put it in the EIP-4361 message the wallet signs. Single use, valid 15 minutes. 404 where wallet sign-in is switched off (flag `wallet_login`, off on Soda).
+         */
+        get: operations["SolaxWeb.Api.AuthController.siwe_nonce"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/auth/wallet-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with an Ethereum wallet (SIWE)
+         * @description The message's domain must be an allowed frontend host and its nonce one from `GET /auth/siwe-nonce`; the account is the one holding the address, created on first sign-in.
+         */
+        post: operations["SolaxWeb.Api.AuthController.create_wallet_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's blocks, newest first */
+        get: operations["SolaxWeb.Api.BlockController.index"];
+        put?: never;
+        /**
+         * Block a user
+         * @description 201 with a new block, 200 with the existing one on a repeat. Blocking removes the follows between the two both ways and keeps each out of the other's suggestions (F8). 422 for yourself, 404 for an unknown user.
+         */
+        post: operations["SolaxWeb.Api.BlockController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/blocks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unblock: delete one of the caller's blocks (by the block's id) */
+        delete: operations["SolaxWeb.Api.BlockController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The city list groups pick from (Soda/Surf) */
+        get: operations["SolaxWeb.Api.LookupController.cities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The discover page: featured groups, pop-up cities, pinned communities, next public events
+         * @description Public content only; frozen groups and private or unpublished events never appear.
+         */
+        get: operations["SolaxWeb.Api.SearchController.discover"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -138,7 +273,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/groups": {
+    "/api/v2/follows": {
         parameters: {
             query?: never;
             header?: never;
@@ -147,7 +282,54 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a group; the caller becomes its owner */
+        /**
+         * Follow a user or a group
+         * @description 201 with a new follow, 200 with the existing one on a repeat. 422 `fields.target_id` for yourself or an unknown target; 403 while either of the two has blocked the other; 409 `frozen` for a frozen group.
+         */
+        post: operations["SolaxWeb.Api.FollowController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/follows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unfollow: delete one of the caller's follows (by the follow's id)
+         * @description Someone else's follow is 404, like an unknown one.
+         */
+        delete: operations["SolaxWeb.Api.FollowController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group directory: groups that are not frozen, oldest first
+         * @description `tags`: groups with any of them; `exclude_tags`: groups with none of them; `city`: exact match. `purpose` (Soda/Surf) keeps the groups where the caller may publish events (`event`), post (`post`) or create campaigns (`campaign`) and needs a signed-in caller (401).
+         */
+        get: operations["SolaxWeb.Api.GroupController.index"];
+        put?: never;
+        /**
+         * Create a group; the caller becomes its owner
+         * @description 403 `forbidden` when the policy refuses group creation (`create_group`; not returned today, as any active signed-in user may create groups) or when `parent_id` is a group the caller does not manage. Filling in location and both dates asks to be a pop-up city.
+         */
         post: operations["SolaxWeb.Api.GroupController.create"];
         delete?: never;
         options?: never;
@@ -162,10 +344,75 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A group, with the caller's role in it */
+        /**
+         * A group, with its settings and what the caller may do
+         * @description A frozen group still opens here (F11). On Surf, groups outside the allowlist are 404.
+         */
         get: operations["SolaxWeb.Api.GroupController.show"];
         put?: never;
         post?: never;
+        /** Delete a group for good, with its events (the owner only, A12; not a frozen group) */
+        delete: operations["SolaxWeb.Api.GroupController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a group's settings (group managers, platform admins)
+         * @description Only the fields sent change. The handle never changes (422 `fields.handle`). `pin`/`top`/`featured` tags change only for platform admins; others' changes to them are ignored. 403 also when `parent_id` is a group the caller does not manage. 409 `frozen` on a frozen group.
+         */
+        patch: operations["SolaxWeb.Api.GroupController.update"];
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's public events as an iCalendar feed (subscribe with webcal://)
+         * @description Published, listed events that ended less than 90 days ago; empty unless anyone may view the group's events.
+         */
+        get: operations["SolaxWeb.Api.GroupController.calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/deleted-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's deleted events, latest first, 50 a page (group managers) */
+        get: operations["SolaxWeb.Api.GroupController.deleted_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email the group's members (group managers)
+         * @description Plain text, to every valid member with an active account and a verified email; with `test_recipient` only to that address. 409 `frozen` on a frozen group.
+         */
+        post: operations["SolaxWeb.Api.GroupController.send_email"];
         delete?: never;
         options?: never;
         head?: never;
@@ -180,8 +427,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The group's events listed for the caller, by start time
-         * @description Cancelled events are never listed; unlisted, draft, pending and archived ones only for those who can edit them.
+         * A page of the group's events listed for the caller
+         * @description Cancelled events are never listed; unlisted, draft, pending and archived ones only for those who can edit them. `upcoming` (the default) lists events that have not ended, by start time; `past` lists ended events, latest first. Pass `next_cursor` back as `cursor` (with the same `when`) for the next page.
          */
         get: operations["SolaxWeb.Api.EventController.index"];
         put?: never;
@@ -196,6 +443,423 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/groups/{handle}/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who follows a group, newest first (public) */
+        get: operations["SolaxWeb.Api.FollowController.group_followers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freeze (archive) a group: the owner or a platform admin
+         * @description A frozen group is read-only (no setting changes, new events, registrations or check-ins) and listed nowhere, but still opens by its URL. Only a platform admin can unfreeze it (F11).
+         */
+        post: operations["SolaxWeb.Api.GroupController.freeze"];
+        /** Unfreeze a group (platform admins) */
+        delete: operations["SolaxWeb.Api.GroupController.unfreeze"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/invite-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Soda/Surf member picker: accounts by name or exact phone (group managers)
+         * @description Needs the `invite_lookup` flag (404 otherwise). At least 2 characters; at most 10 active accounts; no contact data.
+         */
+        get: operations["SolaxWeb.Api.InviteController.candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/invite-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A reusable invite code: 8 characters, 30 days (group managers, platform admins)
+         * @description Anyone signed in joins with it while it is open (`POST .../invite-codes/redeem`, or the invite's link).
+         */
+        post: operations["SolaxWeb.Api.InviteController.create_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/invite-codes/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the group with an invite code
+         * @description 422 `fields.code`: invalid, revoked, expired, or already a member at the code's role or higher (a lower role is raised, C35).
+         */
+        post: operations["SolaxWeb.Api.InviteController.redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's invites, newest first (group managers, platform admins)
+         * @description Open and ended invites, phone whitelist entries, codes and join requests.
+         */
+        get: operations["SolaxWeb.Api.InviteController.index"];
+        put?: never;
+        /**
+         * Invite people (group managers, platform admins)
+         * @description Per receiver: an account (phone, handle, email, eth address or user id) is `added`, or `role_updated` from member, or `already_member`; an email without an account is mailed an invite valid 30 days (`invited`, or `already_invited` while one is open); a mainland phone without an account becomes a whitelist entry that never expires and joins when the number signs in (`invited`); anything else is an `error`. Only an owner invites as owner (403).
+         */
+        post: operations["SolaxWeb.Api.InviteController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to join the group
+         * @description Non-members only; one open request at a time, valid 30 days (422 otherwise).
+         */
+        post: operations["SolaxWeb.Api.InviteController.request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/member-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Is the person with this email or phone a valid member? (group managers, platform admins)
+         * @description Exactly one of `email` or `phone`. `ticket_valid`: holds a group pass valid today in the group's time zone (false until ticketing, phase 3).
+         */
+        post: operations["SolaxWeb.Api.MemberController.check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/member-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Members' verified email addresses by user id or handle (group managers, platform admins)
+         * @description 1-100 names in all; unknown names and non-members are left out.
+         */
+        post: operations["SolaxWeb.Api.MemberController.emails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's roster: valid members, owners first, then managers, then members, by joining time
+         * @description Public, no contact data. Each member carries the team badges the caller may see (private teams' only for the group's members). `role=management` keeps owners and managers; `q` matches handle or display name.
+         */
+        get: operations["SolaxWeb.Api.MemberController.index"];
+        put?: never;
+        /**
+         * Add a user to the group directly (group managers, platform admins)
+         * @description Not self-service and not for a parent group's managers; only an owner grants the owner role (403). 404 for an unknown or deactivated account, 422 `fields.user_id` when already a member.
+         */
+        post: operations["SolaxWeb.Api.MemberController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member, or leave (your own membership)
+         * @description Anyone leaves; managers remove members, owners and platform admins also managers, only an owner removes an owner; a parent group's managers remove no one. The last owner cannot leave or be removed (422). Ending a membership leaves the group's teams. Leaving a frozen group is allowed, removing is 409.
+         */
+        delete: operations["SolaxWeb.Api.MemberController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a member's role, or your own mail preference
+         * @description `role`: an owner sets any role (only an owner grants or changes the owner role); a platform admin any but the owner's; a manager or a parent group's manager only promotes a member to manager. The last owner is never demoted (422). `notify_on_event_submission`: your own, on your own owner or manager row (403 otherwise). Each is checked on its own; a body naming neither is 422.
+         */
+        patch: operations["SolaxWeb.Api.MemberController.update"];
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/owner-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the group to a member: they become owner, the caller (owner) a manager */
+        post: operations["SolaxWeb.Api.GroupController.transfer_owner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/popup-city-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve (adds `top`) or reject a group's pop-up city request (platform admins)
+         * @description The group's owners are emailed the decision.
+         */
+        post: operations["SolaxWeb.Api.PopupCityController.review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/social-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A group's community profile cards
+         * @description Published cards of valid members, latest first; group managers also see hidden ones. Who may read follows the group's `can_view_social_profile`. 404 also when community profiles are off for the deployment (flag `social_profile`) or the group, or the group is hidden from the caller (Surf allowlist). On a frozen group every write is 409 `frozen`.
+         */
+        get: operations["SolaxWeb.Api.SocialProfileController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/social-profiles/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's card in a group (draft or not), or null */
+        get: operations["SolaxWeb.Api.SocialProfileController.mine"];
+        /**
+         * Create or update the caller's card in a group
+         * @description Valid members only (a ticket alone does not count). `publish`: true publishes (needs a headline or an intro), false makes it a draft, absent leaves it. Tags outside the vocabulary are dropped.
+         */
+        put: operations["SolaxWeb.Api.SocialProfileController.save"];
+        post?: never;
+        /** Delete the caller's card in a group */
+        delete: operations["SolaxWeb.Api.SocialProfileController.delete_mine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's teams, highest `sort` first
+         * @description Public like the roster (F12); private teams only for the group's members and platform admins. Archived teams with `include_archived=true`.
+         */
+        get: operations["SolaxWeb.Api.TeamController.index"];
+        put?: never;
+        /**
+         * Create a team (group managers, platform admins)
+         * @description The slug, unique in the group, is made from the name when not given.
+         */
+        post: operations["SolaxWeb.Api.TeamController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/handles/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a handle can be taken (format, reserved words, shared by users and groups), with alternatives
+         * @description `reason` is a code; a reserved or taken name comes with up to 3 free alternatives. With `for=user` and a signed-in caller, the caller's own handle counts as free (auth-handle-check, group-handle).
+         */
+        get: operations["SolaxWeb.Api.LookupController.handle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/invites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An invite (its preview page)
+         * @description Its sender, the group's managers and its recipient see it; anyone signed in sees a code. 403 otherwise.
+         */
+        get: operations["SolaxWeb.Api.InviteController.show"];
+        put?: never;
+        post?: never;
+        /**
+         * End an open invite or join request
+         * @description One call for decline, withdraw, cancel and revoke (E10): the recipient or requester ends it as `cancelled`, its sender or the group's managers as `revoked` (409 `frozen` while the group is frozen; declining still works); anyone else 403. An invite that is not open (expired, accepted, cancelled or revoked) is 422 and stays unchanged.
+         */
+        delete: operations["SolaxWeb.Api.InviteController.cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/invites/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invite (its recipient), or join with a code's link
+         * @description Only the account it names or the owner of its email address, while it is open and unexpired; the role is never lowered. The original recipient accepting again gets the original result and nothing changes. 422 `fields.invite` otherwise.
+         */
+        post: operations["SolaxWeb.Api.InviteController.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/invites/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a join request (group managers, platform admins)
+         * @description The requester becomes a member; an expired request cannot be approved (422).
+         */
+        post: operations["SolaxWeb.Api.InviteController.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/me": {
         parameters: {
             query?: never;
@@ -203,8 +867,525 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in user */
+        /**
+         * The signed-in user's own profile
+         * @description Includes the private fields (email, phone, settings) no other view has.
+         */
         get: operations["SolaxWeb.Api.MeController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit the signed-in user's profile
+         * @description Only the caller's own record. `handle` follows the handle rules (6-20 lowercase letters, digits, single interior hyphens, not reserved, not taken by a user or group) and cannot be cleared.
+         */
+        patch: operations["SolaxWeb.Api.MeController.update"];
+        trace?: never;
+    };
+    "/api/v2/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an email to the signed-in account
+         * @description For an account that signed in with a wallet or WeChat. When the email belongs to another account and the caller signed in with WeChat moments ago (no handle yet), the caller's account is merged into that one: `merged: true` with a new `token`; the old token stops working.
+         */
+        post: operations["SolaxWeb.Api.MeController.bind_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/email-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mail a code for adding an email to the signed-in account
+         * @description A bind code works only for `POST /me/email` (a sign-in code does not). A new one retires the earlier ones; 10 an hour per address.
+         */
+        post: operations["SolaxWeb.Api.MeController.request_bind_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The follow feed: upcoming public events that people the caller follows attend
+         * @description One `registration_rollup` per event, newest first; only people who share their activity, never a blocked pair. `city` keeps events of groups in that city.
+         */
+        get: operations["SolaxWeb.Api.FollowController.feed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whom the caller follows, newest first; `target_ids` checks a batch of users
+         * @description With `target_ids` (comma-separated user TSIDs, at most 100; more is 422) only the follows of those users.
+         */
+        get: operations["SolaxWeb.Api.FollowController.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The groups the caller is a member of, oldest first */
+        get: operations["SolaxWeb.Api.GroupController.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My open invites
+         * @description Unexpired invites to one of my verified emails (trimmed, case-insensitive) or to my account; per group the highest role above the one I hold.
+         */
+        get: operations["SolaxWeb.Api.InviteController.pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/popup-cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pop-up cities: groups tagged `top` and not `hidden` that are not frozen, latest first */
+        get: operations["SolaxWeb.Api.PopupCityController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/popup-city-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending pop-up city requests, oldest first (platform admins) */
+        get: operations["SolaxWeb.Api.PopupCityController.requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search public events (by title), groups and users
+         * @description `type=all` (the default): the first `limit` (default 5) of each type, capped counts and a `search_id` (this is the request that is logged, without anything identifying the caller; `tab` names the tab the page opened on). `type=event|group|user`: one type, `page`/`limit` (default 20, at most 50), totals capped at 1000. A keyword shorter than 2 characters (after trimming) finds nothing. A signed-in caller's events carry their registration status; the results are the same for everyone.
+         */
+        get: operations["SolaxWeb.Api.SearchController.search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/search/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record which result a search led to (only the first click of a search is kept) */
+        post: operations["SolaxWeb.Api.SearchController.click"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Typeahead: up to 5 events, groups and users with a few fields */
+        get: operations["SolaxWeb.Api.SearchController.suggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/social-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One card
+         * @description A draft or hidden card only for its author and the group's managers. 404 also when community profiles are off for the deployment (flag `social_profile`) or the group, or the group is hidden from the caller (Surf allowlist). On a frozen group every write is 409 `frozen`.
+         */
+        get: operations["SolaxWeb.Api.SocialProfileController.show"];
+        put?: never;
+        post?: never;
+        /** Delete a card (its author or a group manager) */
+        delete: operations["SolaxWeb.Api.SocialProfileController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/social-profiles/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a card (group managers) */
+        post: operations["SolaxWeb.Api.SocialProfileController.hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/social-profiles/{id}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show a hidden card again (group managers) */
+        post: operations["SolaxWeb.Api.SocialProfileController.unhide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a team, even with members: nobody is removed from the group */
+        delete: operations["SolaxWeb.Api.TeamController.delete"];
+        options?: never;
+        head?: never;
+        /** Change a team (group managers, platform admins) */
+        patch: operations["SolaxWeb.Api.TeamController.update"];
+        trace?: never;
+    };
+    "/api/v2/teams/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The team's members, in the order they were added */
+        get: operations["SolaxWeb.Api.TeamController.members"];
+        put?: never;
+        /**
+         * Put a member of the group in the team (group managers, platform admins); idempotent
+         * @description 404 for an unknown account; 422 `fields.user_id` when not a member of the group.
+         */
+        post: operations["SolaxWeb.Api.TeamController.add_member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/teams/{id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take someone out of the team (group managers, platform admins); idempotent */
+        delete: operations["SolaxWeb.Api.TeamController.remove_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/uploads/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a document or an image
+         * @description PDF, plain text, CSV, ZIP, Word, Excel, PowerPoint, or an image (checked as on the image upload), at most 10 MB. The URL keeps a short extension of the file name.
+         */
+        post: operations["SolaxWeb.Api.UploadController.file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/uploads/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an image
+         * @description PNG, JPEG, GIF or WebP, at most 10 MB, and the bytes must be that format (no SVG). The URL is content addressed: the same bytes always give the same URL.
+         */
+        post: operations["SolaxWeb.Api.UploadController.image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/by-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account with this exact email, or null
+         * @description For adding a co-host by email. Signed-in callers only; exact match (case and surrounding spaces ignored); active accounts only; the public profile, never the email. 30 lookups an hour per caller (platform admins are not limited).
+         */
+        get: operations["SolaxWeb.Api.UserController.by_email"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/role-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People to pick for an event role (Soda/Surf)
+         * @description Signed-in callers only. With `keyword`: public profiles whose handle or nickname contains it. Without: members of the caller's groups first, then hosts of public events. 404 where the `role_candidates` flag is off (Sola).
+         */
+        get: operations["SolaxWeb.Api.UserController.role_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People to follow
+         * @description Active accounts with a public profile, newest first, never the caller; `city` narrows to the profile city, `exclude` drops ids.
+         */
+        get: operations["SolaxWeb.Api.UserController.suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A profile by id or handle
+         * @description Public, no sign-in needed. The caller's own profile comes with its private fields (as `GET /me`). A deactivated account opens by id only, with its profile wiped.
+         */
+        get: operations["SolaxWeb.Api.UserController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/follow-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A user's follow counts: following (users and groups) and followers */
+        get: operations["SolaxWeb.Api.FollowController.counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who follows a user, newest first (public) */
+        get: operations["SolaxWeb.Api.FollowController.followers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whom a user follows, newest first (public)
+         * @description Users who are active and groups the caller may see; frozen groups only on the user's own list.
+         */
+        get: operations["SolaxWeb.Api.FollowController.following"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user's groups
+         * @description Valid memberships, in the order the user joined. A frozen group is listed only to its own members. `role` filters, comma-separated.
+         */
+        get: operations["SolaxWeb.Api.UserController.groups"];
         put?: never;
         post?: never;
         delete?: never;
@@ -217,6 +1398,69 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BindEmailRequest */
+        BindEmailRequest: {
+            code: string;
+            email: string;
+        };
+        /**
+         * BindEmailResult
+         * @description `merged: true` when the caller's account was folded into the account that owns the email: use `token` from now on (the old token no longer works).
+         */
+        BindEmailResult: {
+            merged: boolean;
+            /** @description Only when merged */
+            token?: string;
+            user: components["schemas"]["SelfProfile"];
+        };
+        /** Block */
+        Block: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description The block's id (unblock uses it) */
+            id: string;
+            target_user: components["schemas"]["Person"];
+        };
+        /** BlockList */
+        BlockList: {
+            data: components["schemas"]["Block"][];
+            next_cursor: string | null;
+        };
+        /** BlockRequest */
+        BlockRequest: {
+            /** @description TSID or handle */
+            user_id: string;
+        };
+        /** CityList */
+        CityList: {
+            data: string[];
+        };
+        /** CodeRedeem */
+        CodeRedeem: {
+            code: string;
+        };
+        /** DeletedEventList */
+        DeletedEventList: {
+            data: {
+                /** Format: date-time */
+                deleted_at: string;
+                /** @description 13-character TSID */
+                event_id: string;
+                title: string | null;
+            }[];
+            next_cursor: string | null;
+        };
+        /** Discover */
+        Discover: {
+            /** @description Tagged `pin`, oldest first, at most 40 */
+            communities: components["schemas"]["GroupCard"][];
+            /** @description The next 20 public events that have not ended */
+            events: components["schemas"]["EventSummary"][];
+            /** @description Tagged `featured` or `top`, oldest first, at most 20 */
+            featured: components["schemas"]["GroupCard"][];
+            /** @description Tagged `top` and not `hidden`, latest start first, at most 50 */
+            popup_cities: components["schemas"]["GroupCard"][];
+        };
         /** EmailCodeRequest */
         EmailCodeRequest: {
             email: string;
@@ -224,8 +1468,11 @@ export interface components {
         /** Error */
         Error: {
             error: {
-                /** @description unauthorized | invalid_code | inactive | forbidden | not_found | invalid | full | closed | not_registered | rate_limited */
-                code: string;
+                /**
+                 * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
+                 * @enum {string}
+                 */
+                code: "closed" | "conflict" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "not_found" | "not_registered" | "rate_limited" | "storage_failed" | "unauthorized" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -262,7 +1509,7 @@ export interface components {
                 /** @description Published and not ended (joining may still be refused by the group's rules) */
                 registration_open: boolean;
                 /** @description The caller's registration status, null when not registered */
-                registration_status: string | null;
+                registration_status: components["schemas"]["ParticipantStatus"] | null;
             };
             /** @enum {string} */
             visibility: "normal" | "open_registration" | "unlisted";
@@ -270,6 +1517,8 @@ export interface components {
         /** EventList */
         EventList: {
             data: components["schemas"]["EventSummary"][];
+            /** @description Pass as `cursor` for the next page; null on the last page */
+            next_cursor: string | null;
         };
         /** EventRequest */
         EventRequest: {
@@ -281,6 +1530,20 @@ export interface components {
             start_time: string;
             /** @description IANA zone the event is shown in; defaults to the group's */
             timezone?: string;
+            title: string;
+        };
+        /** EventSuggestion */
+        EventSuggestion: {
+            /** Format: date-time */
+            end_time?: string;
+            handle?: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url?: string | null;
+            /** Format: date-time */
+            start_time?: string;
+            timezone?: string | null;
+            /** @description Event title, group or user display name */
             title: string;
         };
         /** EventSummary */
@@ -308,26 +1571,649 @@ export interface components {
             /** @enum {string} */
             visibility: "normal" | "open_registration" | "unlisted";
         };
+        /** Feed */
+        Feed: {
+            data: components["schemas"]["FeedItem"][];
+            next_page: number | null;
+            total: number;
+        };
+        /** FeedItem */
+        FeedItem: {
+            actors: components["schemas"]["Person"][];
+            count: number;
+            /** Format: date-time */
+            created_at: string;
+            event: components["schemas"]["EventSummary"];
+            id: string;
+            /** @enum {string} */
+            type: "registration_rollup";
+        };
+        /** FileUpload */
+        FileUpload: {
+            filename: string | null;
+            size: number;
+            url: string;
+        };
+        /** FileUploadRequest */
+        FileUploadRequest: {
+            /** Format: binary */
+            file: string;
+        };
+        /** Follow */
+        Follow: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description The follow's id (unfollow uses it) */
+            id: string;
+            target: components["schemas"]["Person"] | components["schemas"]["GroupRef"];
+            /** @enum {string} */
+            target_type: "user" | "group";
+            user: components["schemas"]["Person"];
+        };
+        /** FollowCounts */
+        FollowCounts: {
+            followers_count: number;
+            /** @description Users and groups followed */
+            following_count: number;
+        };
+        /** FollowList */
+        FollowList: {
+            data: components["schemas"]["Follow"][];
+            next_cursor: string | null;
+        };
+        /** FollowRequest */
+        FollowRequest: {
+            /** @description TSID or handle of the user or group */
+            target_id: string;
+            /** @enum {string} */
+            target_type: "user" | "group" | "User" | "Group";
+        };
+        /** GoogleSessionRequest */
+        GoogleSessionRequest: {
+            access_token: string;
+        };
         /** Group */
         Group: {
+            /** @description Event-home banner image */
+            banner_image_url: string | null;
+            /** @description Event-home banner link (http/https) */
+            banner_link_url: string | null;
+            bio: string | null;
+            /** @description iCalendar feed of the group's public events (use webcal:// to subscribe) */
+            calendar_url: string;
+            /**
+             * @description Who may create hackathons
+             * @enum {string}
+             */
+            can_create_hackathon: "everyone" | "member" | "manager";
+            /**
+             * @description Who may create polls
+             * @enum {string}
+             */
+            can_create_poll: "everyone" | "member" | "manager";
+            /**
+             * @description Who may register for events
+             * @enum {string}
+             */
+            can_join_event: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may post in discussions
+             * @enum {string}
+             */
+            can_post_topic: "everyone" | "member" | "manager";
+            /**
+             * @description Who may publish events (`ticket`: group pass holders)
+             * @enum {string}
+             */
+            can_publish_event: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may see the group's events
+             * @enum {string}
+             */
+            can_view_event: "everyone" | "member" | "manager";
+            /**
+             * @description Who may read community profiles
+             * @enum {string}
+             */
+            can_view_social_profile: "everyone" | "member" | "manager";
+            children: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            }[];
+            city: string | null;
+            community_projects_enabled: boolean;
+            community_projects_intro: string | null;
+            discussion_enabled: boolean;
+            /** Format: date */
+            end_date: string | null;
+            /** @description Tags event creators pick from */
+            event_tags: string[];
+            events_count: number;
+            featured_image_url: string | null;
+            /** @description Archived: read-only, unlisted, opens by URL (F11) */
+            frozen: boolean;
+            hackathon_enabled: boolean;
             handle: string;
+            /** @description Group home banner image */
+            home_banner: string | null;
+            /** @description Group home banner link (http/https) */
+            home_banner_link: string | null;
             /** @description 13-character TSID */
             id: string;
+            image_url: string | null;
+            latitude: number | null;
+            location: string | null;
+            longitude: number | null;
+            map_enabled: boolean;
+            members_count: number;
+            /** @description The caller's membership (to leave: `DELETE /groups/{handle}/members/{id}`) */
+            membership_id: string | null;
             nickname: string | null;
+            parent: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            } | null;
+            /** @description Parent group (its TSID); must be one the caller manages */
+            parent_id: string | null;
+            poll_enabled: boolean;
+            /**
+             * @description `approved` while the group carries `top`
+             * @enum {string|null}
+             */
+            popup_city_status: "pending" | "approved" | "rejected" | null;
+            /** @description Members' events wait for a manager */
+            require_event_approval: boolean;
             /**
              * @description The caller's role in the group
              * @enum {string|null}
              */
             role: "owner" | "manager" | "member" | null;
+            self_service_ticket_refunds: boolean;
+            social_links: {
+                [key: string]: string;
+            };
+            /** @description Community profiles (also needs the deployment flag `social_profile`) */
+            social_profile_enabled: boolean;
+            social_profile_intro: string | null;
+            /** Format: date */
+            start_date: string | null;
+            tags: string[];
+            /** @description IANA zone, the default of new events (null: Asia/Shanghai) */
             timezone: string | null;
+            /** @description What the caller may do with the group */
+            viewer: {
+                can_delete: boolean;
+                can_freeze: boolean;
+                can_manage: boolean;
+                can_publish_event: boolean;
+                can_send_email: boolean;
+                can_transfer_owner: boolean;
+                can_unfreeze: boolean;
+            };
+        };
+        /** GroupCard */
+        GroupCard: {
+            bio: string | null;
+            city: string | null;
+            /** Format: date */
+            end_date: string | null;
+            events_count: number;
+            featured_image_url: string | null;
+            /** @description Archived: read-only, unlisted, opens by URL (F11) */
+            frozen: boolean;
+            handle: string;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            location: string | null;
+            members_count: number;
+            nickname: string | null;
+            /**
+             * @description `approved` while the group carries `top`
+             * @enum {string|null}
+             */
+            popup_city_status: "pending" | "approved" | "rejected" | null;
+            /**
+             * @description The caller's role (`GET /me/groups` only)
+             * @enum {string}
+             */
+            role?: "owner" | "manager" | "member";
+            /** Format: date */
+            start_date: string | null;
+            tags: string[];
+        };
+        /** GroupEmailRequest */
+        GroupEmailRequest: {
+            /** @description Plain text */
+            content: string;
+            subject: string;
+            /** @description Send only to this address (a preview) */
+            test_recipient?: string;
+        };
+        /** GroupEmailResult */
+        GroupEmailResult: {
+            sent_count: number;
+            test: boolean;
+        };
+        /** GroupList */
+        GroupList: {
+            data: components["schemas"]["GroupCard"][];
+            /** @description Pass as `cursor` for the next page; null on the last page */
+            next_cursor: string | null;
+        };
+        /** GroupRef */
+        GroupRef: {
+            frozen: boolean;
+            handle: string;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            nickname: string | null;
         };
         /** GroupRequest */
         GroupRequest: {
-            /** @description 6-20 lowercase letters, digits and hyphens */
+            /** @description Event-home banner image */
+            banner_image_url?: string | null;
+            /** @description Event-home banner link (http/https) */
+            banner_link_url?: string | null;
+            bio?: string | null;
+            /**
+             * @description Who may create hackathons
+             * @enum {string}
+             */
+            can_create_hackathon?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may create polls
+             * @enum {string}
+             */
+            can_create_poll?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may register for events
+             * @enum {string}
+             */
+            can_join_event?: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may post in discussions
+             * @enum {string}
+             */
+            can_post_topic?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may publish events (`ticket`: group pass holders)
+             * @enum {string}
+             */
+            can_publish_event?: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may see the group's events
+             * @enum {string}
+             */
+            can_view_event?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may read community profiles
+             * @enum {string}
+             */
+            can_view_social_profile?: "everyone" | "member" | "manager";
+            /** @description Soda/Surf city (`GET /cities`); the directory filters on it exactly */
+            city?: string | null;
+            community_projects_enabled?: boolean;
+            community_projects_intro?: string | null;
+            discussion_enabled?: boolean;
+            /**
+             * Format: date
+             * @description Pop-up city: last day
+             */
+            end_date?: string | null;
+            /** @description Tags event creators pick from */
+            event_tags?: string[];
+            /** @description Pop-up city cover */
+            featured_image_url?: string | null;
+            hackathon_enabled?: boolean;
+            /** @description 6-20 lowercase letters, digits and hyphens; never changes */
             handle: string;
-            nickname?: string;
-            /** @description IANA zone, e.g. Asia/Shanghai */
-            timezone?: string;
+            /** @description Group home banner image */
+            home_banner?: string | null;
+            /** @description Group home banner link (http/https) */
+            home_banner_link?: string | null;
+            /** @description Avatar */
+            image_url?: string | null;
+            latitude?: number | null;
+            /** @description Pop-up city: where */
+            location?: string | null;
+            longitude?: number | null;
+            /** @description Soda/Surf: user ids made managers at once (at most 10, all active, or nothing is created) */
+            managers?: string[];
+            map_enabled?: boolean;
+            /** @description Display name */
+            nickname?: string | null;
+            /** @description Parent group (its TSID); must be one the caller manages */
+            parent_id?: string | null;
+            poll_enabled?: boolean;
+            /** @description Members' events wait for a manager */
+            require_event_approval?: boolean;
+            self_service_ticket_refunds?: boolean;
+            social_links?: {
+                [key: string]: string;
+            };
+            /** @description Community profiles (also needs the deployment flag `social_profile`) */
+            social_profile_enabled?: boolean;
+            social_profile_intro?: string | null;
+            /**
+             * Format: date
+             * @description Pop-up city: first day
+             */
+            start_date?: string | null;
+            /** @description The group's tags; `pin`, `top` and `featured` (homepage curation) only change for platform admins, others' changes to them are ignored */
+            tags?: string[];
+            /** @description IANA zone, the default of new events (null: Asia/Shanghai) */
+            timezone?: string | null;
+        };
+        /** GroupSuggestion */
+        GroupSuggestion: {
+            /** Format: date-time */
+            end_time?: string;
+            handle?: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url?: string | null;
+            /** Format: date-time */
+            start_time?: string;
+            timezone?: string | null;
+            /** @description Event title, group or user display name */
+            title: string;
+        };
+        /**
+         * GroupUpdate
+         * @description Only the fields sent change
+         */
+        GroupUpdate: {
+            /** @description Event-home banner image */
+            banner_image_url?: string | null;
+            /** @description Event-home banner link (http/https) */
+            banner_link_url?: string | null;
+            bio?: string | null;
+            /**
+             * @description Who may create hackathons
+             * @enum {string}
+             */
+            can_create_hackathon?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may create polls
+             * @enum {string}
+             */
+            can_create_poll?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may register for events
+             * @enum {string}
+             */
+            can_join_event?: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may post in discussions
+             * @enum {string}
+             */
+            can_post_topic?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may publish events (`ticket`: group pass holders)
+             * @enum {string}
+             */
+            can_publish_event?: "everyone" | "member" | "manager" | "ticket";
+            /**
+             * @description Who may see the group's events
+             * @enum {string}
+             */
+            can_view_event?: "everyone" | "member" | "manager";
+            /**
+             * @description Who may read community profiles
+             * @enum {string}
+             */
+            can_view_social_profile?: "everyone" | "member" | "manager";
+            /** @description Soda/Surf city (`GET /cities`); the directory filters on it exactly */
+            city?: string | null;
+            community_projects_enabled?: boolean;
+            community_projects_intro?: string | null;
+            discussion_enabled?: boolean;
+            /**
+             * Format: date
+             * @description Pop-up city: last day
+             */
+            end_date?: string | null;
+            /** @description Tags event creators pick from */
+            event_tags?: string[];
+            /** @description Pop-up city cover */
+            featured_image_url?: string | null;
+            hackathon_enabled?: boolean;
+            /** @description Must be the current handle (edit forms send it back) */
+            handle?: string;
+            /** @description Group home banner image */
+            home_banner?: string | null;
+            /** @description Group home banner link (http/https) */
+            home_banner_link?: string | null;
+            /** @description Avatar */
+            image_url?: string | null;
+            latitude?: number | null;
+            /** @description Pop-up city: where */
+            location?: string | null;
+            longitude?: number | null;
+            map_enabled?: boolean;
+            /** @description Display name */
+            nickname?: string | null;
+            /** @description Parent group (its TSID); must be one the caller manages */
+            parent_id?: string | null;
+            poll_enabled?: boolean;
+            /** @description Members' events wait for a manager */
+            require_event_approval?: boolean;
+            self_service_ticket_refunds?: boolean;
+            social_links?: {
+                [key: string]: string;
+            };
+            /** @description Community profiles (also needs the deployment flag `social_profile`) */
+            social_profile_enabled?: boolean;
+            social_profile_intro?: string | null;
+            /**
+             * Format: date
+             * @description Pop-up city: first day
+             */
+            start_date?: string | null;
+            /** @description The group's tags; `pin`, `top` and `featured` (homepage curation) only change for platform admins, others' changes to them are ignored */
+            tags?: string[];
+            /** @description IANA zone, the default of new events (null: Asia/Shanghai) */
+            timezone?: string | null;
+        };
+        /** HandleCheck */
+        HandleCheck: {
+            available: boolean;
+            name: string;
+            /** @enum {string|null} */
+            reason: "blank" | "invalid_characters" | "too_short" | "too_long" | "hyphen_edge" | "hyphen_repeat" | "reserved" | "taken" | null;
+            suggestions: string[];
+        };
+        /** ImageUpload */
+        ImageUpload: {
+            url: string;
+        };
+        /** Invite */
+        Invite: {
+            /** @description The invite code (`code` invites) */
+            code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            expired: boolean;
+            /**
+             * Format: date-time
+             * @description null = never expires
+             */
+            expires_at: string | null;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            };
+            /** @description Grants a group pass (legacy); acceptable once ticketing lands */
+            group_pass: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            message: string | null;
+            /** @description The account it is for or that accepted it */
+            receiver: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            receiver_address: string | null;
+            /**
+             * @description `user` an account, `email` / `phone` an address without one, `code` a reusable code
+             * @enum {string}
+             */
+            receiver_kind: "user" | "email" | "phone" | "code";
+            /** @enum {string} */
+            role: "member" | "manager" | "owner";
+            sender: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /**
+             * @description `sending` open, `requesting` a join request, `cancelled` declined or withdrawn by the recipient or requester, `revoked` withdrawn by the sender or a manager
+             * @enum {string}
+             */
+            status: "sending" | "requesting" | "accepted" | "cancelled" | "revoked";
+        };
+        /** InviteCandidates */
+        InviteCandidates: {
+            data: {
+                already_member: boolean;
+                user: components["schemas"]["UserRef"];
+            }[];
+        };
+        /** InviteCode */
+        InviteCode: {
+            message?: string | null;
+            /**
+             * @description Default member; owner only by an owner
+             * @enum {string}
+             */
+            role?: "member" | "manager" | "owner";
+        };
+        /** InviteList */
+        InviteList: {
+            data: components["schemas"]["Invite"][];
+            /** @description Pass as `cursor` for the next page; null on the last page */
+            next_cursor: string | null;
+        };
+        /** InviteSend */
+        InviteSend: {
+            message?: string | null;
+            /** @description Handles, emails, eth addresses, user ids or mainland phone numbers */
+            receivers: string[];
+            /** @description Soda/Surf (`invite_confirmation`): ask accounts instead of adding them; at most 50 receivers */
+            require_confirmation?: boolean;
+            /**
+             * @description Default member; owner only by an owner
+             * @enum {string}
+             */
+            role?: "member" | "manager" | "owner";
+        };
+        /** InviteSendResult */
+        InviteSendResult: {
+            results: {
+                address: string;
+                /** @description `error`: why */
+                message?: string;
+                /** @enum {string} */
+                result: "added" | "role_updated" | "already_member" | "invited" | "already_invited" | "error";
+                /**
+                 * @description `already_invited`: the open invite's role
+                 * @enum {string}
+                 */
+                role?: "member" | "manager" | "owner";
+            }[];
+        };
+        /** Member */
+        Member: {
+            /**
+             * Format: date-time
+             * @description Membership card end; null = permanent
+             */
+            expires_at: string | null;
+            /** @description The membership's id */
+            id: string;
+            /** Format: date-time */
+            joined_at: string;
+            /** @description Mail me when a member submits an event: shown on the caller's own owner or manager row only */
+            notify_on_event_submission: boolean | null;
+            /** @enum {string} */
+            role: "member" | "manager" | "owner";
+            /** @description Team badges: public teams for anyone, all of them for the group's members */
+            teams: components["schemas"]["TeamBadge"][];
+            user: components["schemas"]["UserRef"];
+        };
+        /** MemberAdd */
+        MemberAdd: {
+            /**
+             * @description Default member; owner only by an owner
+             * @enum {string}
+             */
+            role?: "member" | "manager" | "owner";
+            /** @description 13-character TSID */
+            user_id: string;
+        };
+        /** MemberCheck */
+        MemberCheck: {
+            /** @description A valid member */
+            member: boolean;
+            /** @description Holds a group pass valid today in the group's time zone (false until ticketing) */
+            ticket_valid: boolean;
+        };
+        /**
+         * MemberCheckRequest
+         * @description Exactly one of `email` or `phone` (mainland mobile)
+         */
+        MemberCheckRequest: {
+            email?: string;
+            phone?: string;
+        };
+        /** MemberEmails */
+        MemberEmails: {
+            data: {
+                email: string | null;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            }[];
+        };
+        /**
+         * MemberEmailsRequest
+         * @description 1-100 user ids and handles in all
+         */
+        MemberEmailsRequest: {
+            handles?: string[];
+            user_ids?: string[];
+        };
+        /** MemberList */
+        MemberList: {
+            data: components["schemas"]["Member"][];
+            /** @description Pass as `cursor` for the next page; null on the last page */
+            next_cursor: string | null;
+        };
+        /** MemberUpdate */
+        MemberUpdate: {
+            /** @description Your own preference, on your own owner or manager membership */
+            notify_on_event_submission?: boolean;
+            /**
+             * @description Owners set any role; managers (and a parent group's managers) only promote a member
+             * @enum {string}
+             */
+            role?: "member" | "manager" | "owner";
+        };
+        /** Nonce */
+        Nonce: {
+            /** @description Single use, valid 15 minutes */
+            nonce: string;
         };
         /** Participant */
         Participant: {
@@ -337,13 +2223,275 @@ export interface components {
             id: string;
             /** Format: date-time */
             registered_at: string | null;
-            /** @enum {string} */
-            status: "attending" | "pending" | "awaiting_payment" | "waitlisted" | "declined" | "maybe" | "cancelled";
+            status: components["schemas"]["ParticipantStatus"];
             user: components["schemas"]["UserRef"];
         };
         /** ParticipantList */
         ParticipantList: {
             data: components["schemas"]["Participant"][];
+        };
+        /**
+         * ParticipantStatus
+         * @description A registration's status
+         * @enum {string}
+         */
+        ParticipantStatus: "attending" | "pending" | "awaiting_payment" | "waitlisted" | "declined" | "maybe" | "cancelled";
+        /** PendingInvites */
+        PendingInvites: {
+            data: components["schemas"]["Invite"][];
+        };
+        /**
+         * Person
+         * @description A public profile reference (never email or phone)
+         */
+        Person: {
+            display_name: string;
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            nickname: string | null;
+        };
+        /** PopupCityReview */
+        PopupCityReview: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+        };
+        /**
+         * Profile
+         * @description A public profile: what anyone may see.
+         */
+        Profile: {
+            /** @description False: a deactivated account, its profile wiped */
+            active: boolean;
+            bio: string | null;
+            city: string | null;
+            cover_image_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            /** @description Wallet address, public */
+            eth: string | null;
+            /** @description Active followers */
+            followers_count?: number;
+            /** @description Users and groups followed */
+            following_count?: number;
+            frequent_space_ids: string[];
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            interests: string[];
+            introduction: string | null;
+            nickname: string | null;
+            public_links: {
+                kind?: string | null;
+                label?: string | null;
+                url?: string;
+            }[];
+            share_activity: boolean;
+            social_links: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            visibility: "public" | "private";
+        };
+        /** ProfileOrNull */
+        ProfileOrNull: {
+            /** @description False: a deactivated account, its profile wiped */
+            active: boolean;
+            bio: string | null;
+            city: string | null;
+            cover_image_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            /** @description Wallet address, public */
+            eth: string | null;
+            /** @description Active followers */
+            followers_count?: number;
+            /** @description Users and groups followed */
+            following_count?: number;
+            frequent_space_ids: string[];
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            interests: string[];
+            introduction: string | null;
+            nickname: string | null;
+            public_links: {
+                kind?: string | null;
+                label?: string | null;
+                url?: string;
+            }[];
+            share_activity: boolean;
+            social_links: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            visibility: "public" | "private";
+        } | null;
+        /** ProfilePage */
+        ProfilePage: {
+            data: components["schemas"]["Profile"][];
+            next_page: number | null;
+        };
+        /**
+         * ProfileUpdate
+         * @description Fields to change; absent fields stay. Unknown fields (email, admin, ...) are ignored. `social_links` is merged onto the stored links, an empty value removes one.
+         */
+        ProfileUpdate: {
+            bio?: string | null;
+            city?: string | null;
+            contact_wechat?: string | null;
+            cover_image_url?: string | null;
+            dm_email?: boolean;
+            /** @enum {string} */
+            dm_policy?: "everyone" | "community" | "following" | "nobody";
+            frequent_space_ids?: string[];
+            handle?: string;
+            image_url?: string | null;
+            interests?: string[];
+            introduction?: string | null;
+            locale?: string | null;
+            nickname?: string | null;
+            notification_preferences?: Record<string, never>;
+            onboarded?: boolean;
+            public_links?: {
+                kind?: string | null;
+                label?: string | null;
+                url?: string;
+            }[];
+            share_activity?: boolean;
+            /** @description Keys: website, twitter, github, telegram, discord, ens, lens, nostr */
+            social_links?: {
+                [key: string]: string | null;
+            };
+            /** @enum {string} */
+            visibility?: "public" | "private";
+        };
+        /** SearchClick */
+        SearchClick: {
+            /** @description 0-1000, the result's place in its list */
+            position: number;
+            search_id: string;
+            /** @description event, group or user */
+            type: string;
+        };
+        /**
+         * SearchCounts
+         * @description Totals per type, capped at 1000
+         */
+        SearchCounts: {
+            events: number;
+            groups: number;
+            users: number;
+        };
+        /** SearchEvent */
+        SearchEvent: {
+            content: string | null;
+            /** Format: date-time */
+            end_time: string;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+            };
+            /** @description 13-character TSID */
+            id: string;
+            max_participant: number | null;
+            owner: components["schemas"]["UserRef"];
+            /** @description The signed-in caller's registration (attending, pending, ...); null when none or anonymous */
+            registration_status: string | null;
+            require_approval: boolean;
+            /** Format: date-time */
+            start_time: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "published" | "archived" | "closed" | "cancelling" | "cancelled";
+            /** @description IANA zone; null on some imported legacy events */
+            timezone: string | null;
+            title: string;
+            /** @enum {string} */
+            visibility: "normal" | "open_registration" | "unlisted";
+        };
+        /**
+         * SearchResults
+         * @description `type=all`: `events`, `groups`, `users`, `counts`, `search_id`. One type: that type's key and `meta`.
+         */
+        SearchResults: {
+            counts?: components["schemas"]["SearchCounts"];
+            events?: components["schemas"]["SearchEvent"][];
+            groups?: components["schemas"]["GroupCard"][];
+            meta?: {
+                /** @description Events: ended */
+                ended?: number;
+                limit: number;
+                next_page: number | null;
+                page: number;
+                /** @description Capped at 1000 */
+                total: number;
+                /** @description Events: not ended */
+                upcoming?: number;
+            };
+            /** @description Send back with clicks; null when nothing was searched */
+            search_id?: string | null;
+            users?: components["schemas"]["Person"][];
+        };
+        /**
+         * SelfProfile
+         * @description The caller's own profile, with private fields and settings.
+         */
+        SelfProfile: {
+            /** @description False: a deactivated account, its profile wiped */
+            active: boolean;
+            admin: boolean;
+            bio: string | null;
+            city: string | null;
+            contact: {
+                wechat?: string | null;
+            };
+            cover_image_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            dm_email: boolean;
+            /** @enum {string} */
+            dm_policy: "everyone" | "community" | "following" | "nobody";
+            email: string | null;
+            /** @description Wallet address, public */
+            eth: string | null;
+            /** @description Active followers */
+            followers_count?: number;
+            /** @description Users and groups followed */
+            following_count?: number;
+            frequent_space_ids: string[];
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            initialised: boolean;
+            interests: string[];
+            introduction: string | null;
+            locale: string | null;
+            nickname: string | null;
+            notification_preferences: Record<string, never>;
+            onboarded: boolean;
+            permissions: string[];
+            phone: string | null;
+            public_links: {
+                kind?: string | null;
+                label?: string | null;
+                url?: string;
+            }[];
+            share_activity: boolean;
+            social_links: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            visibility: "public" | "private";
+            /** @description Signed in with WeChat (no identifiers are returned) */
+            wechat: boolean;
         };
         /** Session */
         Session: {
@@ -356,6 +2504,205 @@ export interface components {
             code: string;
             email: string;
         };
+        /** SocialProfile */
+        SocialProfile: {
+            can_edit: boolean;
+            can_manage: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** @description At most 5 of: ai, hardware, robotics, web3, biotech, health, education, media, games, climate, finance, social_impact, consumer, enterprise, art; other words are dropped */
+            field_tags: string[];
+            /** @description 13-character TSID */
+            group_id: string;
+            headline: string | null;
+            hidden: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            intro: string | null;
+            /** @description name → http(s) URL, at most 8 */
+            links: {
+                [key: string]: string;
+            };
+            offering: string | null;
+            published: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description At most 3 of: founder, engineer, designer, researcher, investor, product, student, artist, marketing, operator, creator; other words are dropped */
+            role_tags: string[];
+            seeking: string | null;
+            /** @enum {string} */
+            source: "page" | "agent";
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            want_to_meet: string | null;
+        };
+        /** SocialProfileList */
+        SocialProfileList: {
+            data: components["schemas"]["SocialProfile"][];
+        };
+        /** SocialProfileOrNull */
+        SocialProfileOrNull: {
+            can_edit: boolean;
+            can_manage: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** @description At most 5 of: ai, hardware, robotics, web3, biotech, health, education, media, games, climate, finance, social_impact, consumer, enterprise, art; other words are dropped */
+            field_tags: string[];
+            /** @description 13-character TSID */
+            group_id: string;
+            headline: string | null;
+            hidden: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            intro: string | null;
+            /** @description name → http(s) URL, at most 8 */
+            links: {
+                [key: string]: string;
+            };
+            offering: string | null;
+            published: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description At most 3 of: founder, engineer, designer, researcher, investor, product, student, artist, marketing, operator, creator; other words are dropped */
+            role_tags: string[];
+            seeking: string | null;
+            /** @enum {string} */
+            source: "page" | "agent";
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            want_to_meet: string | null;
+        } | null;
+        /** SocialProfileSave */
+        SocialProfileSave: {
+            /** @description true publishes, false makes it a draft, absent leaves it */
+            publish?: boolean | null;
+            social_profile?: {
+                /** @description At most 5 of: ai, hardware, robotics, web3, biotech, health, education, media, games, climate, finance, social_impact, consumer, enterprise, art; other words are dropped */
+                field_tags?: string[];
+                headline?: string | null;
+                intro?: string | null;
+                /** @description name → http(s) URL, at most 8 */
+                links?: {
+                    [key: string]: string;
+                };
+                offering?: string | null;
+                /** @description At most 3 of: founder, engineer, designer, researcher, investor, product, student, artist, marketing, operator, creator; other words are dropped */
+                role_tags?: string[];
+                seeking?: string | null;
+                want_to_meet?: string | null;
+            };
+        };
+        /** Suggestions */
+        Suggestions: {
+            events: {
+                /** Format: date-time */
+                end_time?: string;
+                handle?: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url?: string | null;
+                /** Format: date-time */
+                start_time?: string;
+                timezone?: string | null;
+                /** @description Event title, group or user display name */
+                title: string;
+            }[];
+            groups: {
+                /** Format: date-time */
+                end_time?: string;
+                handle?: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url?: string | null;
+                /** Format: date-time */
+                start_time?: string;
+                timezone?: string | null;
+                /** @description Event title, group or user display name */
+                title: string;
+            }[];
+            users: {
+                /** Format: date-time */
+                end_time?: string;
+                handle?: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url?: string | null;
+                /** Format: date-time */
+                start_time?: string;
+                timezone?: string | null;
+                /** @description Event title, group or user display name */
+                title: string;
+            }[];
+        };
+        /** Team */
+        Team: {
+            archived: boolean;
+            color: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
+            /** @description 13-character TSID */
+            group_id: string;
+            /** @description 13-character TSID */
+            id: string;
+            /** @description Its badge shows on the public roster */
+            is_public: boolean;
+            members_count: number;
+            name: string;
+            slug: string;
+            /** @description Higher first */
+            sort: number;
+        };
+        /** TeamBadge */
+        TeamBadge: {
+            color: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            name: string;
+            slug: string;
+        };
+        /** TeamCreate */
+        TeamCreate: {
+            archived?: boolean;
+            color?: string | null;
+            description?: string | null;
+            /** @description Its badge shows on the public roster */
+            is_public?: boolean;
+            name: string;
+            /** @description Lowercase letters, digits and hyphens, unique in the group; made from the name when empty */
+            slug?: string;
+            /** @description Higher first */
+            sort?: number;
+        };
+        /** TeamList */
+        TeamList: {
+            data: components["schemas"]["Team"][];
+        };
+        /** TeamMemberAdd */
+        TeamMemberAdd: {
+            /** @description 13-character TSID */
+            user_id: string;
+        };
+        /** TeamUpdate */
+        TeamUpdate: {
+            archived?: boolean;
+            color?: string | null;
+            description?: string | null;
+            /** @description Its badge shows on the public roster */
+            is_public?: boolean;
+            name?: string;
+            /** @description Lowercase letters, digits and hyphens, unique in the group; made from the name when empty */
+            slug?: string;
+            /** @description Higher first */
+            sort?: number;
+        };
+        /** TransferOwnerRequest */
+        TransferOwnerRequest: {
+            /** @description 13-character TSID */
+            user_id: string;
+        };
         /** User */
         User: {
             display_name: string;
@@ -365,12 +2712,57 @@ export interface components {
             /** @description Has at least one verified login identity */
             initialised: boolean;
         };
+        /** UserGroup */
+        UserGroup: {
+            group: {
+                /** @description False: frozen (shown to its members only) */
+                active: boolean;
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                nickname: string | null;
+            };
+            /** Format: date-time */
+            joined_at: string;
+            /** @enum {string} */
+            role: "owner" | "manager" | "member";
+        };
+        /** UserGroupList */
+        UserGroupList: {
+            data: components["schemas"]["UserGroup"][];
+        };
+        /** UserList */
+        UserList: {
+            data: components["schemas"]["UserRef"][];
+        };
         /** UserRef */
         UserRef: {
             display_name: string;
             handle: string | null;
             /** @description 13-character TSID */
             id: string;
+        };
+        /** UserSuggestion */
+        UserSuggestion: {
+            /** Format: date-time */
+            end_time?: string;
+            handle?: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url?: string | null;
+            /** Format: date-time */
+            start_time?: string;
+            timezone?: string | null;
+            /** @description Event title, group or user display name */
+            title: string;
+        };
+        /** WalletSessionRequest */
+        WalletSessionRequest: {
+            /** @description The EIP-4361 message as signed */
+            message: string;
+            /** @description personal_sign signature, 0x-prefixed hex */
+            signature: string;
         };
     };
     responses: never;
@@ -422,6 +2814,58 @@ export interface operations {
             };
             /** @description More than 10 codes in an hour */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.AuthController.create_google_session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Access token */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Google does not vouch for it (`invalid_token`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account (`inactive`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Malformed request */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -506,6 +2950,286 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.AuthController.siwe_nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Nonce"];
+                };
+            };
+            /** @description Wallet sign-in is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.AuthController.create_wallet_session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Signed message */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description `invalid_nonce` (unknown, used or expired nonce, or a domain not allowed) or `invalid_signature` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account (`inactive`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Wallet sign-in is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Malformed request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BlockController.index": {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BlockController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description User */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockRequest"];
+            };
+        };
+        responses: {
+            /** @description Block (already blocked) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Block"];
+                };
+            };
+            /** @description Block */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Block"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Yourself */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BlockController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unblocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Someone else's block */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such block */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.LookupController.cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityList"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SearchController.discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discover */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discover"];
                 };
             };
         };
@@ -694,6 +3418,162 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.FollowController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Target */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowRequest"];
+            };
+        };
+        responses: {
+            /** @description Follow (already following) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follow"];
+                };
+            };
+            /** @description Follow */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follow"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Blocked */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Yourself, unknown target */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unfollowed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such follow of the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.index": {
+        parameters: {
+            query?: {
+                /** @description Comma-separated */
+                tags?: string;
+                /** @description Comma-separated */
+                exclude_tags?: string;
+                city?: string;
+                purpose?: "event" | "post" | "campaign";
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupList"];
+                };
+            };
+            /** @description `purpose` without signing in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.GroupController.create": {
         parameters: {
             query?: never;
@@ -726,7 +3606,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Deactivated account */
+            /** @description May not create groups here */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -735,7 +3615,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Invalid fields (`fields.handle`, ...) */
+            /** @description Invalid fields (`fields.handle`, `fields.managers`, ...) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -751,6 +3631,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Handle, TSID or legacy id */
                 handle: string;
             };
             cookie?: never;
@@ -777,9 +3658,313 @@ export interface operations {
             };
         };
     };
-    "SolaxWeb.Api.EventController.index": {
+    "SolaxWeb.Api.GroupController.delete": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (archived groups are kept) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Settings */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description iCalendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.deleted_events": {
+        parameters: {
+            query?: {
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedEventList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad cursor */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.send_email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Message */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupEmailResult"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Subject or content missing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventController.index": {
+        parameters: {
+            query?: {
+                /** @description Which events: not ended (`upcoming`) or ended (`past`) */
+                when?: "upcoming" | "past";
+                /** @description Page size */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
             header?: never;
             path: {
                 /** @description Group handle */
@@ -800,6 +3985,15 @@ export interface operations {
             };
             /** @description No such group */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid `when`, `limit` or `cursor` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -873,6 +4067,1654 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.FollowController.group_followers": {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowList"];
+                };
+            };
+            /** @description No such user or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the owner, or already frozen */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin, or not frozen */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.candidates": {
+        parameters: {
+            query?: {
+                keyword?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCandidates"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.create_code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Code */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Invite */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Code */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRedeem"];
+            };
+        };
+        responses: {
+            /** @description Member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.index": {
+        parameters: {
+            query?: {
+                status?: "sending" | "requesting" | "accepted" | "cancelled" | "revoked";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invites */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteList"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Receivers */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteSend"];
+            };
+        };
+        responses: {
+            /** @description Results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteSendResult"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Join request */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Contact */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberCheck"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Names */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberEmailsRequest"];
+            };
+        };
+        responses: {
+            /** @description Emails */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEmails"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.index": {
+        parameters: {
+            query?: {
+                role?: "management" | "all";
+                q?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Member */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberAdd"];
+            };
+        };
+        responses: {
+            /** @description Member */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+                /** @description Membership id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MemberController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+                /** @description Membership id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.transfer_owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description New owner */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description Group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `fields.user_id`: not a member */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PopupCityController.review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Decision */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PopupCityReview"];
+            };
+        };
+        responses: {
+            /** @description Group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad decision */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.index": {
+        parameters: {
+            query?: {
+                role_tag?: string;
+                field_tag?: string;
+                /** @description Searches the text fields */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Group handle */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfileList"];
+                };
+            };
+            /** @description No such group, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfileOrNull"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or off. 404 also when community profiles are off for the deployment (flag `social_profile`) or the group, or the group is hidden from the caller (Surf allowlist). On a frozen group every write is 409 `frozen`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Card */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialProfileSave"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfile"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfile"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a valid member */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `frozen`: the group is read-only; `conflict`: created at the same moment by another request, retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.delete_mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (or there was none) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (`frozen`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.index": {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teams */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamList"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Team */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Team */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.LookupController.handle": {
+        parameters: {
+            query?: {
+                for?: "user" | "group";
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Availability */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandleCheck"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Invite id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.MeController.show": {
         parameters: {
             query?: never;
@@ -882,17 +5724,1397 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description User */
+            /** @description Own profile */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    "application/json": components["schemas"]["SelfProfile"];
                 };
             };
             /** @description Not signed in */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MeController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Own profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfProfile"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MeController.bind_email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Email and bind code */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BindEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Bound (or merged) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindEmailResult"];
+                };
+            };
+            /** @description Not signed in, or a wrong code (`invalid_code`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `email_already_set` (the account has one) or `email_in_use` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Malformed request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.MeController.request_bind_code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Email */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Malformed address */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description More than 10 codes in an hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.feed": {
+        parameters: {
+            query?: {
+                city?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.mine": {
+        parameters: {
+            query?: {
+                /** @description Comma-separated user TSIDs */
+                target_ids?: string;
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such user or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.GroupController.mine": {
+        parameters: {
+            query?: {
+                city?: string;
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.InviteController.pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invites */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingInvites"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PopupCityController.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupList"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PopupCityController.requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SearchController.search": {
+        parameters: {
+            query?: {
+                keyword?: string;
+                type?: "all" | "event" | "group" | "user";
+                tab?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Unknown type */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SearchController.click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Click */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchClick"];
+            };
+        };
+        responses: {
+            /** @description Recorded (an unknown search id is ignored) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad type or position */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SearchController.suggest": {
+        parameters: {
+            query?: {
+                keyword?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Card id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfile"];
+                };
+            };
+            /** @description No such card, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Card id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Neither author nor manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such card, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (`frozen`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Card id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfile"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such card, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (`frozen`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.SocialProfileController.unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Card id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialProfile"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such card, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (`frozen`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Users */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserList"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.add_member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Member */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberAdd"];
+            };
+        };
+        responses: {
+            /** @description In the team */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TeamController.remove_member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team id */
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not in the team */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UploadController.file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description multipart/form-data with a `file` part */
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FileUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileUpload"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid` with `fields.file`: no file provided, file too large (max 10MB), unsupported file type, file content does not match its type */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The object store failed or is not configured (`storage_failed`) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UploadController.image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description multipart/form-data with a `file` part */
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FileUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUpload"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid` with `fields.file`: no file provided, file too large (max 10MB), unsupported file type, file content does not match its type */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The object store failed or is not configured (`storage_failed`) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UserController.by_email": {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profile or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOrNull"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Blank email */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Over the hourly limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UserController.role_candidates": {
+        parameters: {
+            query?: {
+                keyword?: string;
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePage"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not available on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UserController.suggestions": {
+        parameters: {
+            query?: {
+                city?: string;
+                /** @description `exclude=<id>&exclude=<id>` */
+                exclude?: string[];
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilePage"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UserController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"] | components["schemas"]["SelfProfile"];
+                };
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowCounts"];
+                };
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.followers": {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description User TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowList"];
+                };
+            };
+            /** @description No such user or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FollowController.following": {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description User TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowList"];
+                };
+            };
+            /** @description No such user or group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.UserController.groups": {
+        parameters: {
+            query?: {
+                /** @description e.g. `owner,manager` */
+                role?: string;
+            };
+            header?: never;
+            path: {
+                /** @description TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserGroupList"];
+                };
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown role */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,40 +1,188 @@
-# Commands (pilot)
+# Commands
 
-All commands accept `--json`, `--api URL`, `--profile NAME` and `--help`. Times print in the event's timezone.
-Only the pilot flow exists on this branch; the remaining legacy commands return as the v2 API covers them.
+All commands accept `--json`, `--api URL`, `--profile NAME` and `--help`; `sola <group> <command> --help` lists every
+option of a command. API paths below are relative to `/api/v2`. Every operation of the solax v2 OpenAPI document has a
+command (a unit test checks this against `src/api/schema.d.ts`).
 
-## auth
+**Conventions.**
 
-| Command | API | Notes |
-|---|---|---|
-| `sola auth signin --email E` | `POST /auth/email-codes`, `POST /auth/sessions` | Sends a code and prompts for it; without a terminal prints how to finish. |
-| `sola auth signin --email E --send-only` | `POST /auth/email-codes` | Step 1 of a scripted sign-in. |
-| `sola auth signin --email E --code C` | `POST /auth/sessions` | Step 2: completes with a code already received (does not send another). Saves `{api, token}` to the profile. |
-| `sola auth whoami` | `GET /me` | |
-| `sola auth signout` | `DELETE /auth/session` | Revokes the token server-side, then forgets it locally. |
-
-## group
-
-| Command | API | Notes |
-|---|---|---|
-| `sola group create --handle H [--name N] [--timezone TZ]` | `POST /groups` | Handle: 6-20 of `a-z 0-9 -`. `--name` is the API's `nickname`. You become owner. |
-| `sola group get H` | `GET /groups/{handle}` | Shows your role when signed in. |
-| `sola group events H` | `GET /groups/{handle}/events` | Events visible to you. |
-
-## event
-
-| Command | API | Notes |
-|---|---|---|
-| `sola event create --group H --title T --start TIME --end TIME [--timezone TZ] [--content C] [--max N]` | `POST /groups/{handle}/events` | See times below. `--max` is `max_participant`. |
-| `sola event get ID` | `GET /events/{id}` | Includes what you may do (`viewer`). |
-| `sola event join ID` (alias `register`) | `POST /events/{id}/registration` | Idempotent; `full` / `closed` are exit 1. |
-| `sola event participants ID` | `GET /events/{id}/participants` | Everyone for organizers, attendees otherwise. |
-| `sola event checkin ID --user USER_ID` (alias `check-in`) | `POST /events/{id}/participants/{user_id}/check-in` | Organizers; idempotent. |
+- Verbs: `list`, `get`, `create`, `update`, `delete`, plus the API's own actions (`join`, `approve`, `freeze`, ...).
+  Ids and handles are positional arguments; everything else is a flag.
+- Flag names are the API field names with `-` for `_` (a few are shortened: `--name` for `nickname`, `--user` for
+  `user_id`, `--start`/`--end` for `start_time`/`end_time`, `--max` for `max_participant`). Only the flags given are sent,
+  so `update` changes just those fields.
+- Values: booleans are `true`/`false` (or `yes`/`no`), lists are comma-separated (`--tags a,b`), objects and arrays are
+  JSON (`--social-links '{"github":"ada"}'`) or `@FILE` to read the JSON from a file.
+- `--data JSON|@FILE` on every command that sends a JSON body: the request body as a JSON object; flags override its
+  fields (a unit test checks every JSON-body operation of the API document). The exception is `upload image|file`,
+  which sends the file as multipart form data (`--file PATH`).
+  Use it for nested data and to clear a field (`--data '{"bio":null}'`). Required fields may come from either.
+- Output: readable text by default (tables for lists, `key: value` rows for objects); `--json` prints the API response
+  as is (`null` for an empty answer). Paged lists end with the flag for the next page (`More: --cursor X`).
+  `group calendar` prints the iCalendar document itself.
+- Commands that need a session fail before any request when signed out. Exit codes: `0` ok, `1` API error, `2` usage.
 
 **Times.** `--start`/`--end` accept an ISO time with an offset (`2026-12-20T10:00:00+08:00`, `...Z`), or a local
 time `YYYY-MM-DD HH:mm[:ss]` read in `--timezone` (or, without it, the group's timezone). Local times that a DST
 change skips are refused; ones it repeats resolve to the earlier instant. `--timezone` also sets the zone the event
 is shown in (default: the group's). Fractions of a second are kept to the millisecond; finer digits are truncated.
+
+## auth
+
+| Command | API | Notes |
+|---|---|---|
+| `sola auth signin --email EMAIL [options]` | `POST /auth/email-codes`, `POST /auth/sessions` | Sign in with a one-time code sent by email; saves the session token to the config profile. |
+| `sola auth signin-google --token TOKEN [options]` | `POST /auth/google-sessions` | Sign in with a Google OAuth access token; saves the session token to the config profile. |
+| `sola auth nonce` | `GET /auth/siwe-nonce` | Mint a Sign-In with Ethereum nonce (put it in the EIP-4361 message you sign for `auth signin-wallet`). |
+| `sola auth signin-wallet --message TEXT --signature HEX [options]` | `POST /auth/wallet-sessions` | Sign in with an Ethereum wallet (SIWE); saves the session token to the config profile. |
+| `sola auth whoami` | `GET /me` | Show the signed-in user. |
+| `sola auth signout` | `DELETE /auth/session` | Revoke the session token on the server and forget it locally. |
+
+## me
+
+| Command | API | Notes |
+|---|---|---|
+| `sola me get` | `GET /me` | Show your own profile, with your email, contact and settings. |
+| `sola me update [options]` | `PATCH /me` | Edit your profile; only the fields given change. Clear a field with --data '{"bio":null}'. |
+| `sola me add-email --email EMAIL [options]` | `POST /me/email-codes`, `POST /me/email` | Add an email to your account (for accounts that signed in with a wallet or WeChat). |
+| `sola me groups [options]` | `GET /me/groups` | The groups you are a member of, oldest first. |
+| `sola me invites` | `GET /me/invites` | Your open invites (accept with `sola invite accept ID`). |
+| `sola me following [options]` | `GET /me/following` | Whom you follow, newest first. --target-ids checks a batch of users (comma-separated ids). |
+| `sola me feed [options]` | `GET /me/feed` | Your follow feed: upcoming public events that people you follow attend. |
+
+## user
+
+| Command | API | Notes |
+|---|---|---|
+| `sola user get ID` | `GET /users/{id}` | Show a profile by id or handle. |
+| `sola user by-email --email TEXT` | `GET /users/by-email` | Find the account with this exact email (prints None. when there is none). |
+| `sola user followers ID [options]` | `GET /users/{id}/followers` | Who follows a user, newest first. |
+| `sola user following ID [options]` | `GET /users/{id}/following` | Whom a user follows, newest first. |
+| `sola user follow-counts ID` | `GET /users/{id}/follow-counts` | A user's follow counts. |
+| `sola user groups ID [options]` | `GET /users/{id}/groups` | A user's groups. |
+| `sola user suggestions [options]` | `GET /users/suggestions` | People to follow. |
+| `sola user role-candidates [options]` | `GET /users/role-candidates` | People to pick for an event role (Soda/Surf). |
+
+## handle
+
+| Command | API | Notes |
+|---|---|---|
+| `sola handle check NAME [options]` | `GET /handles/{name}` | Whether a handle can be taken (users and groups share handles), with alternatives when it cannot. |
+
+## group
+
+| Command | API | Notes |
+|---|---|---|
+| `sola group list [options]` | `GET /groups` | The group directory: groups that are not frozen, oldest first. |
+| `sola group create --handle TEXT [options]` | `POST /groups` | Create a group; you become its owner. |
+| `sola group get HANDLE` | `GET /groups/{handle}` | Show a group (and your role in it when signed in). |
+| `sola group update HANDLE [options]` | `PATCH /groups/{handle}` | Change a group's settings (group managers, platform admins); only the fields given change. |
+| `sola group delete HANDLE` | `DELETE /groups/{handle}` | Delete a group for good, with its events (the owner only; not a frozen group). |
+| `sola group events HANDLE [options]` | `GET /groups/{handle}/events` | List a group's events as visible to you. |
+| `sola group deleted-events HANDLE [options]` | `GET /groups/{handle}/deleted-events` | The group's deleted events, latest first (group managers). |
+| `sola group calendar HANDLE` | `GET /groups/{handle}/calendar.ics` | The group's public events as iCalendar (printed as is; subscribe to the URL with webcal://). |
+| `sola group email HANDLE --subject TEXT --content TEXT [options]` | `POST /groups/{handle}/emails` | Email the group's members (group managers). --test-recipient sends a preview to one address only. |
+| `sola group followers HANDLE [options]` | `GET /groups/{handle}/followers` | Who follows a group, newest first. |
+| `sola group freeze HANDLE` | `POST /groups/{handle}/freeze` | Freeze (archive) a group: the owner or a platform admin. |
+| `sola group unfreeze HANDLE` | `DELETE /groups/{handle}/freeze` | Unfreeze a group (platform admins). |
+| `sola group transfer HANDLE --user TEXT [options]` | `POST /groups/{handle}/owner-transfer` | Hand the group to a member: they become owner, you (the owner) a manager. |
+| `sola group cities` | `GET /cities` | The city list groups pick from (Soda/Surf). |
+| `sola group popup-cities` | `GET /popup-cities` | The pop-up cities: groups tagged `top` and not hidden or frozen, latest first. |
+| `sola group popup-requests` | `GET /popup-city-requests` | Pending pop-up city requests, oldest first (platform admins). |
+| `sola group popup-review HANDLE --decision approve|reject [options]` | `POST /groups/{handle}/popup-city-review` | Approve (adds `top`) or reject a group's pop-up city request (platform admins). |
+
+## member
+
+| Command | API | Notes |
+|---|---|---|
+| `sola member list HANDLE [options]` | `GET /groups/{handle}/members` | A group's roster: owners first, then managers, then members, by joining time. |
+| `sola member add HANDLE --user TEXT [options]` | `POST /groups/{handle}/members` | Add a user to the group directly (group managers, platform admins). |
+| `sola member update HANDLE ID [options]` | `PATCH /groups/{handle}/members/{id}` | Change a member's role, or your own event-submission mail preference. |
+| `sola member remove HANDLE ID` (alias leave) | `DELETE /groups/{handle}/members/{id}` | Remove a member, or leave the group (your own membership id). |
+| `sola member check HANDLE [options]` | `POST /groups/{handle}/member-check` | Is the person with this email or phone a valid member? (group managers, platform admins) |
+| `sola member emails HANDLE [options]` | `POST /groups/{handle}/member-emails` | Members' verified email addresses by user id or handle (group managers, platform admins). |
+| `sola member candidates HANDLE [options]` | `GET /groups/{handle}/invite-candidates` | Member picker: accounts by name or exact phone (Soda/Surf; group managers). |
+
+## invite
+
+| Command | API | Notes |
+|---|---|---|
+| `sola invite list HANDLE [options]` | `GET /groups/{handle}/invites` | A group's invites and join requests, newest first (group managers, platform admins). |
+| `sola invite send HANDLE --to A,B [options]` | `POST /groups/{handle}/invites` | Invite people by handle, email, eth address, user id or mainland phone (group managers, platform admins). |
+| `sola invite code HANDLE [options]` | `POST /groups/{handle}/invite-codes` | Create a reusable invite code (8 characters, 30 days; group managers, platform admins). |
+| `sola invite redeem HANDLE --code TEXT [options]` | `POST /groups/{handle}/invite-codes/redeem` | Join a group with an invite code. |
+| `sola invite request HANDLE` | `POST /groups/{handle}/join-requests` | Ask to join a group (managers approve with `sola invite approve ID`). |
+| `sola invite get ID` | `GET /invites/{id}` | Show an invite. |
+| `sola invite accept ID` | `POST /invites/{id}/accept` | Accept an invite (its recipient), or join with an invite code's link. |
+| `sola invite approve ID` | `POST /invites/{id}/approve` | Approve a join request (group managers, platform admins). |
+| `sola invite cancel ID` (alias revoke) | `DELETE /invites/{id}` | End an open invite or join request. |
+
+## team
+
+| Command | API | Notes |
+|---|---|---|
+| `sola team list HANDLE [options]` | `GET /groups/{handle}/teams` | A group's teams, highest `sort` first. |
+| `sola team create HANDLE --name TEXT [options]` | `POST /groups/{handle}/teams` | Create a team (group managers, platform admins). |
+| `sola team update ID [options]` | `PATCH /teams/{id}` | Change a team (group managers, platform admins). |
+| `sola team delete ID` | `DELETE /teams/{id}` | Delete a team, even with members (nobody leaves the group). |
+| `sola team members ID` | `GET /teams/{id}/members` | A team's members, in the order they were added. |
+| `sola team add-member ID --user TEXT [options]` | `POST /teams/{id}/members` | Put a member of the group in the team (idempotent). |
+| `sola team remove-member ID USER_ID` | `DELETE /teams/{id}/members/{user_id}` | Take someone out of the team (idempotent). |
+
+## card
+
+| Command | API | Notes |
+|---|---|---|
+| `sola card list HANDLE [options]` | `GET /groups/{handle}/social-profiles` | A group's community cards. |
+| `sola card mine HANDLE` | `GET /groups/{handle}/social-profiles/mine` | Your card in a group (draft or not); None. when you have none. |
+| `sola card save HANDLE [options]` | `PUT /groups/{handle}/social-profiles/mine` | Create or update your card in a group; only the fields given change. |
+| `sola card delete-mine HANDLE` | `DELETE /groups/{handle}/social-profiles/mine` | Delete your card in a group. |
+| `sola card get ID` | `GET /social-profiles/{id}` | Show one card. |
+| `sola card delete ID` | `DELETE /social-profiles/{id}` | Delete a card (its author or a group manager). |
+| `sola card hide ID` | `POST /social-profiles/{id}/hide` | Hide a card (group managers). |
+| `sola card unhide ID` | `POST /social-profiles/{id}/unhide` | Show a hidden card again (group managers). |
+
+## event
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event create --group HANDLE --title TITLE --start TIME --end TIME [options]` | `POST /groups/{handle}/events` | Create an event in a group you manage. |
+| `sola event get ID` | `GET /events/{id}` | Show an event and what you may do with it. |
+| `sola event join ID` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). |
+| `sola event participants ID` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
+| `sola event checkin ID --user USER_ID` (alias check-in) | `POST /events/{id}/participants/{user_id}/check-in` | Check a registered participant in (event organizers; idempotent). |
+
+## follow
+
+| Command | API | Notes |
+|---|---|---|
+| `sola follow add [options]` | `POST /follows` | Follow a user (--user) or a group (--group). Following again is a no-op. |
+| `sola follow remove ID` (alias unfollow) | `DELETE /follows/{id}` | Unfollow, by the follow id (see `sola follow list`). |
+| `sola follow list [options]` | `GET /me/following` | Whom you follow (same as `sola me following`). |
+
+## block
+
+| Command | API | Notes |
+|---|---|---|
+| `sola block list [options]` | `GET /blocks` | Your blocks, newest first. |
+| `sola block add --user TEXT [options]` | `POST /blocks` | Block a user (also ends follows both ways). |
+| `sola block remove ID` (alias unblock) | `DELETE /blocks/{id}` | Unblock, by the block id (see `sola block list`). |
+
+## search
+
+| Command | API | Notes |
+|---|---|---|
+| `sola search all KEYWORD [options]` (alias query) | `GET /search` | Search public events (by title), groups and users. Without --type: the first few of each kind. |
+| `sola search suggest KEYWORD` | `GET /search/suggest` | Typeahead: up to 5 events, groups and users. |
+| `sola search click --search-id TEXT --type event|group|user --position N [options]` | `POST /search/click` | Record which result a search led to (only the first click of a search is kept). |
+| `sola search discover` | `GET /discover` | The discover page: featured groups, pop-up cities, pinned communities and the next public events. |
+
+## upload
+
+| Command | API | Notes |
+|---|---|---|
+| `sola upload image --file PATH` | `POST /uploads/images` | Upload an image (PNG, JPEG, GIF or WebP, at most 10 MB); prints its URL. |
+| `sola upload file --file PATH` | `POST /uploads/files` | Upload a document or an image (PDF, text, CSV, ZIP, Office, images; at most 10 MB); prints its URL. |
 
 ## Changes from the legacy CLI (`main`)
 

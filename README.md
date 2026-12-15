@@ -1,9 +1,10 @@
 # sola-cli (branch `solax`)
 
 Command-line client for the Sola API v2, served by [solax](https://github.com/sociallayer-im/solax) (`/api/v2`).
-This branch is the rewrite that will replace `main` (the JS CLI for the legacy `/api/v1`). **It covers the pilot
-flow only so far**: email sign-in, groups, events, registration, participants and check-in. The rest of the legacy
-command set comes back as the v2 API grows; until then use the CLI on `main` for those.
+This branch is the rewrite that will replace `main` (the JS CLI for the legacy `/api/v1`). It has a command for every
+operation of the v2 API: accounts and profiles, groups, membership and invites, teams, community cards, follows and
+blocks, search, uploads, and the pilot's events, registration and check-in. Event management, venues and
+participation follow as their v2 API lands; areas the v2 API does not have yet are still only on `main`.
 
 Stack (sola-stack defaults): TypeScript strict on Node >= 24 (sources run directly with Node's type stripping,
 no build step), pnpm, `node:util` `parseArgs` for arguments, API types generated from solax's OpenAPI document
@@ -29,8 +30,8 @@ sola event participants <event-id>
 sola event checkin <event-id> --user <user-id>
 ```
 
-Every command takes `--json` (print the API response as JSON), `--api URL` and `--profile NAME`. See
-[COMMANDS.md](COMMANDS.md). Exit codes: `0` ok, `1` API error (printed as `code: message` plus field errors),
+Every command takes `--json` (print the API response as JSON), `--api URL` and `--profile NAME`; commands that send a
+JSON body also take `--data JSON|@FILE` (uploads are multipart). See [COMMANDS.md](COMMANDS.md) for the full list and conventions. Exit codes: `0` ok, `1` API error (printed as `code: message` plus field errors),
 `2` usage error.
 
 ## Configuration

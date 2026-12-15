@@ -3,15 +3,34 @@
 import { createInterface } from 'node:readline/promises'
 import { readFileSync, realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { commandHelp, parse, UsageError, type Command } from './args.ts'
+import { commandHelp, parse, UsageError, type Args, type Command } from './args.ts'
+import { dataOf } from './op.ts'
 import { ApiError } from './api/client.ts'
 import { loadSession } from './config.ts'
 import { makeContext, type Context, type IO } from './context.ts'
 import { authCommands } from './commands/auth.ts'
 import { groupCommands } from './commands/group.ts'
 import { eventCommands } from './commands/event.ts'
+import { handleCommands, meCommands, userCommands } from './commands/me.ts'
+import { cardCommands, inviteCommands, memberCommands, teamCommands } from './commands/member.ts'
+import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
 
-export const commands: Command<Context>[] = [...authCommands, ...groupCommands, ...eventCommands]
+export const commands: Command<Context>[] = [
+  ...authCommands,
+  ...meCommands,
+  ...userCommands,
+  ...handleCommands,
+  ...groupCommands,
+  ...memberCommands,
+  ...inviteCommands,
+  ...teamCommands,
+  ...cardCommands,
+  ...eventCommands,
+  ...followCommands,
+  ...blockCommands,
+  ...searchCommands,
+  ...uploadCommands,
+]
 
 export function formatApiError(err: ApiError): string {
   const lines = [`${err.code}: ${err.message}`]
@@ -19,7 +38,43 @@ export function formatApiError(err: ApiError): string {
   return lines.join('\n')
 }
 
-export async function main(argv: readonly string[], io: IO): Promise<number> {
+export const REDACTED = '[redacted]'
+
+// Replace every credential in a printed string (any non-empty one; overlapping ones longest first, in one pass).
+export function redact(text: string, secrets: readonly string[]): string {
+  const known = [...new Set(secrets)].filter((s) => s !== '').toSorted((a, b) => b.length - a.length)
+  if (known.length === 0) return text
+  return text.replace(new RegExp(known.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'), REDACTED)
+}
+
+// `redact` every string (keys and values) inside a value, before it is serialized: --json output stays valid JSON.
+export function redactValue(value: unknown, secrets: readonly string[]): unknown {
+  if (typeof value === 'string') return redact(value, secrets)
+  if (Array.isArray(value)) return value.map((v) => redactValue(v, secrets))
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [redact(k, secrets), redactValue(v, secrets)]))
+  }
+  return value
+}
+
+// Credentials this invocation knows: tokens given as flags or in --data (the stored one is added once loaded).
+async function givenSecrets(args: Args): Promise<string[]> {
+  const found = [args.string('token'), args.string('access-token')].filter((v): v is string => v !== undefined)
+  try {
+    const data = await dataOf(args)
+    for (const k of ['token', 'access_token']) if (typeof data[k] === 'string') found.push(data[k])
+  } catch {
+    // A bad --data is reported by the command itself.
+  }
+  return found
+}
+
+export async function main(argv: readonly string[], rawIO: IO): Promise<number> {
+  // Everything printed is redacted: an API error may echo the bearer token or an access token. Plain text is
+  // redacted as text; JSON is redacted as a value before it is serialized (so it stays parseable).
+  const secrets: string[] = []
+  const io: IO = { ...rawIO, out: (t) => rawIO.out(redact(t, secrets)), err: (t) => rawIO.err(redact(t, secrets)) }
+  const toJson = (value: unknown) => JSON.stringify(redactValue(value, secrets), null, 2)
   let json = argv.includes('--json')
   try {
     const parsed = parse(argv, commands)
@@ -33,9 +88,11 @@ export async function main(argv: readonly string[], io: IO): Promise<number> {
       return 0
     }
     json = parsed.globals.json
+    secrets.push(...(await givenSecrets(parsed.args)))
     const session = await loadSession(parsed.globals, io.env)
+    if (session.token) secrets.push(session.token)
     try {
-      await parsed.command.run(makeContext(io, json, session), parsed.args)
+      await parsed.command.run(makeContext(io, json, session, (data) => rawIO.out(toJson(data))), parsed.args)
     } catch (err) {
       // A usage problem found while running (bad --start, ...) still shows the command's usage.
       if (err instanceof UsageError && !err.command) throw new UsageError(err.message, parsed.command)
@@ -44,17 +101,19 @@ export async function main(argv: readonly string[], io: IO): Promise<number> {
     return 0
   } catch (err) {
     if (err instanceof UsageError) {
-      if (json) io.err(JSON.stringify({ error: { code: 'usage', message: err.message } }, null, 2))
+      if (json) rawIO.err(toJson({ error: { code: 'usage', message: err.message } }))
       else io.err(err.command ? `${err.message}\n\n${commandHelp(err.command).split('\n')[0]}\nRun with --help for details.` : err.message)
       return 2
     }
     if (err instanceof ApiError) {
-      io.err(json ? JSON.stringify(err.body, null, 2) : formatApiError(err))
+      if (json) rawIO.err(toJson(err.body))
+      else io.err(formatApiError(err))
       return 1
     }
     // Local failures (config file unreadable, network down, ...) are structured too under --json.
     const message = (err as Error).message
-    io.err(json ? JSON.stringify({ error: { code: 'local', message } }, null, 2) : `error: ${message}`)
+    if (json) rawIO.err(toJson({ error: { code: 'local', message } }))
+    else io.err(`error: ${message}`)
     return 1
   }
 }
