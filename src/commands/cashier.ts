@@ -22,8 +22,14 @@ const cashierLink: Command<Context> = {
         body: { ...(await dataOf(args)), mode: 'cashier' },
       }),
     )
-    const payment = data as Payment
-    ctx.print(data, () => `${payment.client.cashier_url}\nOpen it in WeChat (or scan the page's QR code) within ${payment.client.expires_in / 60} minutes.`)
+    const client = (data as Payment).client as { cashier_url?: unknown; expires_in?: unknown } | undefined
+    const url = client?.cashier_url
+    const seconds = client?.expires_in
+    // The API answers with the rail's own checkout for an order that is not a WeChat one: say so instead of printing
+    // `undefined`.
+    if (typeof url !== 'string' || url === '' || typeof seconds !== 'number' || !(seconds > 0))
+      throw new Error(`Order ${id} did not get a WeChat cashier link (is it a WeChat Pay order?).`)
+    ctx.print(data, () => `${url}\nOpen it in WeChat (or scan the page's QR code) within ${Math.round(seconds / 60)} minutes.`)
   },
 }
 

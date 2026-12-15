@@ -749,8 +749,32 @@ test('a Stripe secret key given as a flag or in --data is redacted from errors',
 
 test('the WeChat cashier: a link for an order, and the prepay of the cashier page', async () => {
   await runCases([
-    [['ticket', 'wechat-cashier', 'o1'], 'POST', '/api/v2/orders/o1/payment', { mode: 'cashier' }],
     [['ticket', 'wechat-cashier-prepay', '--token', 'T', '--code', 'C'], 'POST', '/api/v2/wechat-cashier/prepay', { t: 'T', code: 'C' }],
     [['ticket', 'wechat-cashier-prepay', '--token', 'T'], /Missing required flag --code/],
   ])
+})
+
+test('ticket wechat-cashier prints the link, and fails clearly when the order gets no cashier link', async () => {
+  const answers = [
+    { status: 200, body: { provider: 'wechat', client: { cashier_url: 'https://pay.example/wechat-pay?t=T', expires_in: 600 } } },
+    { status: 200, body: { provider: 'stripe', client: { checkout_url: 'https://checkout.stripe.example/s' } } },
+  ]
+  await withServer(
+    () => answers.shift() ?? { status: 500 },
+    async (api, seen) => {
+      const ok = await signedIn(api, ['ticket', 'wechat-cashier', 'o1'])
+      assert.equal(ok.code, 0, ok.err)
+      const [req] = seen
+      assert.ok(req)
+      assert.equal(req.method, 'POST')
+      assert.equal(req.url, '/api/v2/orders/o1/payment')
+      assert.deepEqual(JSON.parse(req.body), { mode: 'cashier' })
+      assert.match(ok.out, /https:\/\/pay\.example\/wechat-pay\?t=T/)
+      assert.match(ok.out, /within 10 minutes/)
+      const card = await signedIn(api, ['ticket', 'wechat-cashier', 'o2'])
+      assert.equal(card.code, 1)
+      assert.match(card.err, /did not get a WeChat cashier link/)
+      assert.doesNotMatch(card.out + card.err, /undefined|NaN/)
+    },
+  )
 })
