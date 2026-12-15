@@ -15,6 +15,7 @@ import { groupMapCommands, markerCommands, placeCommands, trackCommands, venueCo
 import { handleCommands, meCommands, userCommands } from './commands/me.ts'
 import { cardCommands, inviteCommands, memberCommands, teamCommands } from './commands/member.ts'
 import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
+import { couponCommands, orderCommands, passCommands, ticketAdminCommands, ticketCommands, waitlistCommands } from './commands/ticket.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
@@ -38,6 +39,12 @@ export const commands: Command<Context>[] = [
   ...followCommands,
   ...blockCommands,
   ...searchCommands,
+  ...ticketCommands,
+  ...orderCommands,
+  ...couponCommands,
+  ...waitlistCommands,
+  ...passCommands,
+  ...ticketAdminCommands,
   ...uploadCommands,
 ]
 

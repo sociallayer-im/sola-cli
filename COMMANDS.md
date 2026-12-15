@@ -272,6 +272,77 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola upload image --file PATH` | `POST /uploads/images` | Upload an image (PNG, JPEG, GIF or WebP, at most 10 MB); prints its URL. |
 | `sola upload file --file PATH` | `POST /uploads/files` | Upload a document or an image (PDF, text, CSV, ZIP, Office, images; at most 10 MB); prints its URL. |
 
+## ticket
+
+| Command | API | Notes |
+|---|---|---|
+| `sola ticket list ID` | `GET /events/{id}/tickets` | An event's ticket types (on sale or listed; ticket managers see all). |
+| `sola ticket create ID --title TEXT [options]` | `POST /events/{id}/tickets` | Create a ticket type with its prices (event owner, hosts, co-hosts, group managers). |
+| `sola ticket update ID TICKET_ID [options]` | `PATCH /events/{id}/tickets/{ticket_id}` | Change a ticket type; --prices replaces the list (keep a price by its id). --total-quantity counts sold units. |
+| `sola ticket delete ID TICKET_ID` | `DELETE /events/{id}/tickets/{ticket_id}` | Remove a ticket type: retired (inactive) when it has orders or a waitlist, else deleted. |
+| `sola ticket group-types HANDLE` | `GET /groups/{handle}/tickets` | A group's pass and membership-card tickets. |
+| `sola ticket quote ID [options]` | `GET /ticket-prices/{id}/quote` | Price preview of a price with a coupon code. |
+
+## order
+
+| Command | API | Notes |
+|---|---|---|
+| `sola order create ID TICKET_ID [options]` | `POST /events/{id}/tickets/{ticket_id}/orders` | Order a ticket: free ones succeed at once, paid ones hold a unit for 35 minutes. |
+| `sola order get ID` | `GET /orders/{id}` | Show an order with refunds, history and cancellation terms. |
+| `sola order cancel ID` | `POST /orders/{id}/cancel` | Abandon your unpaid order (stock and coupon come back). |
+| `sola order pay ID [options]` | `POST /orders/{id}/payment` | Start paying your order: prints the checkout URL / WeChat or PayHub data. |
+| `sola order report-tx ID --txhash TEXT [options]` | `POST /orders/{id}/transaction` | Report the crypto transaction you broadcast (keeps the hold while it is mined). |
+| `sola order verify ID [options]` | `POST /orders/{id}/verify` | Confirm payment: a crypto transaction is verified on chain; card and WeChat are asked of the provider. |
+| `sola order list ID [options]` | `GET /events/{id}/orders` | An event's orders (event owner and group managers). |
+| `sola order mine ID` | `GET /events/{id}/orders/mine` | Your orders on an event. |
+| `sola order summary ID` | `GET /events/{id}/orders/summary` | An event's revenue by rail and currency (WeChat: withdrawable after 4%). |
+| `sola order all-mine` | `GET /me/orders` | All your orders, newest first. |
+| `sola order restricted` | `GET /me/orders/restricted` | Your paid orders on private-track events you can no longer see. |
+| `sola order refund ID [options]` | `POST /orders/{id}/refunds` | Refund a card or WeChat order (event owner, group managers); default amount: what is left. |
+| `sola order self-cancel ID` | `POST /orders/{id}/self-cancel` | Cancel your own ticket before the deadline (paid ones are refunded). |
+| `sola order refund-requests ID` | `GET /orders/{id}/refund-requests` | An order's exit-and-refund requests. |
+| `sola order request-refund ID [options]` | `POST /orders/{id}/refund-requests` | Ask to leave the event and be refunded (before it starts). |
+| `sola order reject-request ID --reason TEXT [options]` | `POST /refund-requests/{id}/reject` | Reject an exit-and-refund request, with a reason. |
+| `sola order approve-request ID` | `POST /refund-requests/{id}/approve` | Approve an exit-and-refund request: the rest of the order is refunded. |
+
+## coupon
+
+| Command | API | Notes |
+|---|---|---|
+| `sola coupon list ID` | `GET /events/{id}/coupons` | An event's coupons (ticket managers). |
+| `sola coupon create ID [options]` | `POST /events/{id}/coupons` | Create a coupon (code generated when left out). |
+| `sola coupon get ID` | `GET /coupons/{id}` | A coupon and the orders that used it. |
+| `sola coupon update ID [options]` | `PATCH /coupons/{id}` | Change a coupon. |
+| `sola coupon delete ID` | `DELETE /coupons/{id}` | Remove a coupon (kept for its orders). |
+| `sola coupon lookup ID --code TEXT` | `GET /events/{id}/coupons/lookup` | Find a coupon of an event by code. |
+
+## waitlist
+
+| Command | API | Notes |
+|---|---|---|
+| `sola waitlist join ID TICKET_ID` | `POST /events/{id}/tickets/{ticket_id}/waitlist` | Join a sold-out ticket's waitlist. |
+| `sola waitlist leave ID TICKET_ID` | `DELETE /events/{id}/tickets/{ticket_id}/waitlist` | Leave a ticket's waitlist. |
+| `sola waitlist list ID` | `GET /events/{id}/waitlist` | An event's ticket waitlist, first come first (organizers). |
+| `sola waitlist remove ID ENTRY_ID` | `DELETE /events/{id}/waitlist/{entry_id}` | Remove someone from the waitlist (organizers). |
+
+## pass
+
+| Command | API | Notes |
+|---|---|---|
+| `sola pass event HANDLE --event TEXT [options]` | `PUT /groups/{handle}/pass-event` | Designate the group's pass event; --require-pass makes joining the group's events need a pass. |
+| `sola pass defaults HANDLE TICKET_ID --tracks A,B [options]` | `PUT /groups/{handle}/tickets/{ticket_id}/pass-defaults` | A pass ticket's default private tracks and administrator-import-only switch. |
+| `sola pass grant HANDLE --emails A,B --tickets A,B [options]` | `POST /groups/{handle}/passes/grants` | Grant passes by email (unknown emails claim them on sign-in). |
+| `sola pass update HANDLE USER_ID [options]` | `PATCH /groups/{handle}/members/{user_id}/passes` | Grant pass tickets to, or revoke passes (order ids) from, a member. |
+| `sola pass lookup HANDLE --emails A,B [options]` | `POST /groups/{handle}/passes/lookup` | The valid passes of up to 100 emails. |
+| `sola pass track-access HANDLE --track TEXT --passes A,B --op grant|revoke [options]` | `POST /groups/{handle}/passes/track-access` | Grant or revoke a private track on passes. |
+
+## admin
+
+| Command | API | Notes |
+|---|---|---|
+| `sola admin refund-fee-rules [options]` | `GET /admin/refund-fee-rules` | Groups and their WeChat refund fee rule (platform admins). |
+| `sola admin set-refund-fee-rule ID --mode none|organizer|buyer [options]` | `PUT /admin/groups/{id}/refund-fee-rule` | Set a group's WeChat refund fee rule (platform admins). |
+
 ## Changes from the legacy CLI (`main`)
 
 - `group get H` takes the handle as an argument (was `--id`).
