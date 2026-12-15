@@ -2761,6 +2761,8 @@ export interface components {
             notes?: string | null;
             /** @description Feature the event (group managers; ignored for anyone else) */
             pinned?: boolean;
+            /** @description Another saved place (null clears it); the venue and program stay as created */
+            place_id?: string | null;
             /** @description Registrations wait for approval */
             require_approval?: boolean;
             requirement_tags?: string[];
