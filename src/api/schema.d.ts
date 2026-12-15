@@ -3159,6 +3159,8 @@ export interface components {
                 } | null;
                 /** @enum {string} */
                 ticket_type: "event" | "group" | "membership_card";
+                /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                token: string | null;
                 transaction_id: string | null;
                 /** TicketingUser */
                 user: {
@@ -4545,6 +4547,8 @@ export interface components {
             } | null;
             /** @enum {string} */
             ticket_type: "event" | "group" | "membership_card";
+            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+            token: string | null;
             transaction_id: string | null;
             /** TicketingUser */
             user: {
@@ -4675,6 +4679,8 @@ export interface components {
                 } | null;
                 /** @enum {string} */
                 ticket_type: "event" | "group" | "membership_card";
+                /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                token: string | null;
                 transaction_id: string | null;
                 /** TicketingUser */
                 user: {
@@ -4701,6 +4707,8 @@ export interface components {
                 currency: string | null;
                 gross: number;
                 provider: string;
+                /** @description Crypto: the token; each token is its own row */
+                token: string | null;
                 /** @description WeChat: (amount − refunded) × 96% per order, summed */
                 withdrawable?: number;
             }[];
@@ -4711,6 +4719,8 @@ export interface components {
             currency: string | null;
             gross: number;
             provider: string;
+            /** @description Crypto: the token; each token is its own row */
+            token: string | null;
             /** @description WeChat: (amount − refunded) × 96% per order, summed */
             withdrawable?: number;
         };
@@ -4989,6 +4999,8 @@ export interface components {
                 } | null;
                 /** @enum {string} */
                 ticket_type: "event" | "group" | "membership_card";
+                /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                token: string | null;
                 transaction_id: string | null;
                 /** TicketingUser */
                 user: {
@@ -5484,6 +5496,8 @@ export interface components {
                 } | null;
                 /** @enum {string} */
                 ticket_type: "event" | "group" | "membership_card";
+                /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                token: string | null;
                 transaction_id: string | null;
                 /** TicketingUser */
                 user: {
@@ -7097,6 +7111,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -8535,6 +8551,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -8718,6 +8736,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -8810,6 +8830,8 @@ export interface operations {
                             currency: string | null;
                             gross: number;
                             provider: string;
+                            /** @description Crypto: the token; each token is its own row */
+                            token: string | null;
                             /** @description WeChat: (amount − refunded) × 96% per order, summed */
                             withdrawable?: number;
                         }[];
@@ -10394,6 +10416,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
@@ -15329,6 +15353,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -15509,6 +15535,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -15799,6 +15827,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
@@ -15980,6 +16010,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
@@ -16169,6 +16201,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
@@ -16365,6 +16399,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -16848,6 +16884,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             ticket_type: "event" | "group" | "membership_card";
+                            /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                            token: string | null;
                             transaction_id: string | null;
                             /** TicketingUser */
                             user: {
@@ -17059,6 +17097,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
@@ -17247,6 +17287,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         ticket_type: "event" | "group" | "membership_card";
+                        /** @description Crypto: the token paid (USDC, USDT); the amount is in its smallest unit */
+                        token: string | null;
                         transaction_id: string | null;
                         /** TicketingUser */
                         user: {
