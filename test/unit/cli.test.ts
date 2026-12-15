@@ -706,3 +706,43 @@ test('event participants shows an EMAIL column only when emails are asked for', 
     },
   )
 })
+
+test('payments: Stripe keys, withdrawals and the platform side map flags and --data to the API', async () => {
+  await runCases([
+    [['payment', 'settings'], 'GET', '/api/v2/payment-settings', null],
+    [['stripe', 'list'], 'GET', '/api/v2/stripe-settings', null],
+    [['stripe', 'create', '--secret-key', 'sk_test_1', '--name', 'Main'], 'POST', '/api/v2/stripe-settings', { secret_key: 'sk_test_1', name: 'Main' }],
+    [['stripe', 'create', '--data', '{"secret_key":"rk_test_2"}'], 'POST', '/api/v2/stripe-settings', { secret_key: 'rk_test_2' }],
+    [['stripe', 'create', '--name', 'x'], /Missing required flag --secret-key/],
+    [['stripe', 'update', 'k1', '--name', 'New'], 'PATCH', '/api/v2/stripe-settings/k1', { name: 'New' }],
+    [['stripe', 'retry-webhook', 'k1'], 'POST', '/api/v2/stripe-settings/k1/retry-webhook', null],
+    [['stripe', 'delete', 'k1'], 'DELETE', '/api/v2/stripe-settings/k1', null],
+    [['stripe', 'for-event', 'e1'], 'GET', '/api/v2/events/e1/stripe-settings', null],
+    [['withdrawal', 'groups'], 'GET', '/api/v2/payouts/groups', null],
+    [['withdrawal', 'balance', 'g'], 'GET', '/api/v2/groups/g/payouts/balance', null],
+    [['withdrawal', 'list', 'g'], 'GET', '/api/v2/groups/g/withdrawals', null],
+    [['withdrawal', 'create', 'g', '--bank', 'CMB', '--account', '6222 1', '--holder', 'A'], 'POST', '/api/v2/groups/g/withdrawals', { bank_name: 'CMB', bank_account_number: '6222 1', bank_account_name: 'A' }],
+    [['withdrawal', 'create', 'g', '--bank', 'CMB'], /Missing required flag --account/],
+    [['withdrawal', 'admin-list', '--status', 'pending'], 'GET', '/api/v2/admin/withdrawals?status=pending', null],
+    [['withdrawal', 'admin-list', '--status', 'paid'], /--status must be one of pending, completed, rejected/],
+    [['withdrawal', 'admin-get', 'w1'], 'GET', '/api/v2/admin/withdrawals/w1', null],
+    [['withdrawal', 'admin-update', 'w1', '--status', 'rejected', '--note', 'wrong account'], 'PATCH', '/api/v2/admin/withdrawals/w1', { status: 'rejected', note: 'wrong account' }],
+  ])
+})
+
+test('a Stripe secret key given as a flag or in --data is redacted from errors', async () => {
+  await withServer(
+    (req) => echo((JSON.parse(req.body) as { secret_key: string }).secret_key),
+    async (api) => {
+      for (const argv of [
+        ['stripe', 'create', '--secret-key', 'sk_test_SECRET_1'],
+        ['stripe', 'create', '--data', '{"secret_key":"sk_test_SECRET_2"}'],
+      ]) {
+        const r = await signedIn(api, argv)
+        assert.equal(r.code, 1)
+        assert.ok(!r.err.includes('SECRET'), r.err)
+        assert.match(r.err, /\[redacted\]/)
+      }
+    },
+  )
+})

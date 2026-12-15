@@ -351,3 +351,27 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 - `auth signin --code` no longer sends a fresh code before verifying.
 - Output is readable text by default; `--json` gives the raw API response.
 - Config is per profile (`profiles.<name>.{api, token}`); env `SOLA_API` replaces `SOLA_API_URL`.
+
+## payment, stripe
+
+| Command | API | Notes |
+|---|---|---|
+| `sola payment settings` | `GET /payment-settings` | Which payment rails this deployment has (Stripe keys, WeChat Pay merchant, crypto). |
+| `sola stripe list` | `GET /stripe-settings` | Your Stripe keys (masked), with how many ticket prices use each. |
+| `sola stripe create --secret-key TEXT [options]` | `POST /stripe-settings` | Connect a Stripe key (sk_… or rk_…); Stripe validates it and a webhook endpoint is created. The key is redacted from anything printed. |
+| `sola stripe update ID [options]` | `PATCH /stripe-settings/{id}` | Rename a key, or rotate it in place with `--secret-key` (refused while orders still need the old one). |
+| `sola stripe retry-webhook ID` | `POST /stripe-settings/{id}/retry-webhook` | Turn on instant confirmation: create the webhook endpoint the key was saved without. |
+| `sola stripe delete ID` | `DELETE /stripe-settings/{id}` | Remove a key (refused while orders still need it). |
+| `sola stripe for-event ID` | `GET /events/{id}/stripe-settings` | The keys an event's card prices may charge to (organizers only). |
+
+## withdrawal
+
+| Command | API | Notes |
+|---|---|---|
+| `sola withdrawal groups` | `GET /payouts/groups` | The groups you manage, each with its WeChat Pay balance. |
+| `sola withdrawal balance HANDLE` | `GET /groups/{handle}/payouts/balance` | A group's WeChat Pay balance, explained. |
+| `sola withdrawal list HANDLE` | `GET /groups/{handle}/withdrawals` | Every withdrawal request against the group's pool, newest first. |
+| `sola withdrawal create HANDLE --bank TEXT --account TEXT --holder TEXT` | `POST /groups/{handle}/withdrawals` | Ask for the whole available balance to be paid out. |
+| `sola withdrawal admin-list [--status pending\|completed\|rejected]` | `GET /admin/withdrawals` | Every request (platform admins). |
+| `sola withdrawal admin-get ID` | `GET /admin/withdrawals/{id}` | One request with its bank details (platform admins). |
+| `sola withdrawal admin-update ID --status completed\|rejected [--note TEXT]` | `PATCH /admin/withdrawals/{id}` | Mark paid or reject (platform admins). |

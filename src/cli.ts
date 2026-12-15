@@ -16,6 +16,7 @@ import { handleCommands, meCommands, userCommands } from './commands/me.ts'
 import { cardCommands, inviteCommands, memberCommands, teamCommands } from './commands/member.ts'
 import { blockCommands, followCommands, searchCommands, uploadCommands } from './commands/social.ts'
 import { couponCommands, orderCommands, passCommands, ticketAdminCommands, ticketCommands, waitlistCommands } from './commands/ticket.ts'
+import { adminPayoutCommands, paymentCommands, stripeCommands, withdrawalCommands } from './commands/payment.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
@@ -46,6 +47,10 @@ export const commands: Command<Context>[] = [
   ...passCommands,
   ...ticketAdminCommands,
   ...uploadCommands,
+  ...paymentCommands,
+  ...stripeCommands,
+  ...withdrawalCommands,
+  ...adminPayoutCommands,
 ]
 
 export function formatApiError(err: ApiError): string {
@@ -73,12 +78,15 @@ export function redactValue(value: unknown, secrets: readonly string[]): unknown
   return value
 }
 
-// Credentials this invocation knows: tokens given as flags or in --data (the stored one is added once loaded).
+// Credentials this invocation knows: tokens and Stripe secret keys given as flags or in --data (the stored token is
+// added once loaded).
 async function givenSecrets(args: Args): Promise<string[]> {
-  const found = [args.string('token'), args.string('access-token')].filter((v): v is string => v !== undefined)
+  const found = [args.string('token'), args.string('access-token'), args.string('secret-key')].filter(
+    (v): v is string => v !== undefined,
+  )
   try {
     const data = await dataOf(args)
-    for (const k of ['token', 'access_token']) if (typeof data[k] === 'string') found.push(data[k])
+    for (const k of ['token', 'access_token', 'secret_key']) if (typeof data[k] === 'string') found.push(data[k])
   } catch {
     // A bad --data is reported by the command itself.
   }

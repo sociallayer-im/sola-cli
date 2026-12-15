@@ -38,6 +38,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/admin/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every withdrawal request, newest first (platform admins) */
+        get: operations["SolaxWeb.Api.PayoutController.admin_index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/admin/withdrawals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One withdrawal request with its bank details (platform admins) */
+        get: operations["SolaxWeb.Api.PayoutController.admin_show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Settle or reject a pending withdrawal request (platform admins)
+         * @description Only a pending request; settling is refused (422) while refunds since the request have left the group short. The requester is told by mail.
+         */
+        patch: operations["SolaxWeb.Api.PayoutController.admin_update"];
+        trace?: never;
+    };
     "/api/v2/auth/email-codes": {
         parameters: {
             query?: never;
@@ -756,6 +794,26 @@ export interface paths {
          * @description The event owner, linked hosts and co-hosts, and group managers; speakers and judges cannot (403).
          */
         patch: operations["SolaxWeb.Api.EventRoleController.update"];
+        trace?: never;
+    };
+    "/api/v2/events/{id}/stripe-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Stripe keys an event's card prices may charge to
+         * @description The event owner's active keys (masked), plus on Soda/Surf a shared live key for one group's managers; to anyone who may edit the event (403 otherwise).
+         */
+        get: operations["SolaxWeb.Api.PaymentSettingController.for_event"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v2/events/{id}/team/{user_id}/check-in": {
@@ -1541,6 +1599,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/groups/{handle}/payouts/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's WeChat Pay balance, explained */
+        get: operations["SolaxWeb.Api.PayoutController.balance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/groups/{handle}/popup-city-review": {
         parameters: {
             query?: never;
@@ -1729,6 +1804,27 @@ export interface paths {
          * @description A parent group's managers may not create venues for a child group. `capacity` > 0; `end_date` after `start_date`; `availabilities` empty = open 7×24.
          */
         post: operations["SolaxWeb.Api.VenueController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every withdrawal request against the group's pool, newest first */
+        get: operations["SolaxWeb.Api.PayoutController.index"];
+        put?: never;
+        /**
+         * Ask for the group's whole available balance to be paid out
+         * @description The amount is computed by the server (422 `fields.amount` "no withdrawable balance" when there is none; on Soda/Surf once a week). Platform admins are told by mail.
+         */
+        post: operations["SolaxWeb.Api.PayoutController.create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2283,6 +2379,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/payment-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which payment rails this deployment has (the payment settings page) */
+        get: operations["SolaxWeb.Api.PaymentSettingController.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/payouts/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The groups the caller owns or manages, each with its WeChat Pay balance */
+        get: operations["SolaxWeb.Api.PayoutController.groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/places": {
         parameters: {
             query?: never;
@@ -2532,6 +2662,74 @@ export interface paths {
         put?: never;
         /** Show a hidden card again (group managers) */
         post: operations["SolaxWeb.Api.SocialProfileController.unhide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stripe-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's Stripe keys, oldest first
+         * @description Masked; `tickets_count` says how many ticket prices charge to each.
+         */
+        get: operations["SolaxWeb.Api.PaymentSettingController.index"];
+        put?: never;
+        /**
+         * Connect a Stripe key
+         * @description Stripe is asked whose key it is (422 "Stripe rejected this API key: …" and nothing saved when it says no; a pk_ key is refused before that); one account connects once per mode. A webhook endpoint is created on the account; when Stripe refuses it the key is still saved with `delayed_confirmation`.
+         */
+        post: operations["SolaxWeb.Api.PaymentSettingController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stripe-settings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a Stripe key
+         * @description Refused (422) while orders pin it (pending, disputed, or paid in the last 90 days); its webhook endpoint is deleted too. Ticket prices charging to it become unbuyable.
+         */
+        delete: operations["SolaxWeb.Api.PaymentSettingController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a Stripe key and/or rotate it in place
+         * @description A rename never asks Stripe and is always allowed. A new key is validated like a new one and refused (422) while the key has pending or disputed orders, or paid ones in the last 90 days.
+         */
+        patch: operations["SolaxWeb.Api.PaymentSettingController.update"];
+        trace?: never;
+    };
+    "/api/v2/stripe-settings/{id}/retry-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn on instant confirmation: create the webhook endpoint a key was saved without
+         * @description A no-op when the key has one; 422 while Stripe still refuses.
+         */
+        post: operations["SolaxWeb.Api.PaymentSettingController.retry_webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4890,6 +5088,27 @@ export interface components {
             grant_ticket_ids?: string[];
             revoke_order_ids?: string[];
         };
+        /**
+         * PaymentOverview
+         * @description The payment settings page: which rails this deployment has
+         */
+        PaymentOverview: {
+            /** @description Crypto: wallets are set per ticket price */
+            crypto: boolean;
+            /** @description Groups the caller manages (WeChat Pay balances: /api/v2/payouts/groups) */
+            managed_groups: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            }[];
+            /** @description Card payments (organizers' Stripe keys) on this deployment */
+            stripe: boolean;
+            /** @description WeChat Pay through the platform merchant */
+            wechat_pay: boolean;
+            /** @description The platform merchant's name */
+            wechat_pay_merchant: string | null;
+        };
         /** PaymentRequest */
         PaymentRequest: {
             /** @enum {string} */
@@ -5010,6 +5229,48 @@ export interface components {
                     id: string;
                 } | null;
             };
+        };
+        /**
+         * PayoutBalance
+         * @description Where a group's WeChat Pay money stands
+         */
+        PayoutBalance: {
+            /** @description Withdrawable now (fen) */
+            available_amount: number;
+            /** @example cny */
+            currency: string;
+            /** @description Platform service fee (fen) */
+            fee_amount: number;
+            fee_percent: number;
+            /** @description Paid WeChat orders not fully refunded (fen) */
+            gross_amount: number;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            };
+            /** @description Frozen until the event ends (or 7 days after payment without an event) (fen) */
+            held_amount: number;
+            hold_days_without_event: number;
+            /** @description Refunds after a withdrawal; later sales make it up first (fen) */
+            overdrawn_amount: number;
+            /** @description Requested, not yet settled (fen) */
+            pending_amount: number;
+            /** @description Refund fees the group bears (fen) */
+            refund_fee_amount: number;
+            /** @enum {string} */
+            refund_fee_mode: "none" | "organizer" | "buyer";
+            /** @description Refunded (fen) */
+            refunded_amount: number;
+            /** @description Refunds on their way to buyers (fen) */
+            refunding_amount: number;
+            /** @description Paid out (fen) */
+            total_withdrawn: number;
+        };
+        /** PayoutBalanceList */
+        PayoutBalanceList: {
+            data: components["schemas"]["PayoutBalance"][];
         };
         /** PendingInvites */
         PendingInvites: {
@@ -5686,6 +5947,60 @@ export interface components {
                 want_to_meet?: string | null;
             };
         };
+        /**
+         * StripeSetting
+         * @description One of the caller's Stripe keys; never the key itself
+         */
+        StripeSetting: {
+            /** @description Stripe acct_… */
+            account_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @example usd */
+            currency: string;
+            /** @description No webhook endpoint: card orders are confirmed by the background sweep */
+            delayed_confirmation: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            /** @description `…` and the key's last 4 characters */
+            masked_key: string;
+            /**
+             * @description From the key prefix
+             * @enum {string}
+             */
+            mode: "live" | "test";
+            name: string;
+            /** @enum {string} */
+            status: "active" | "invalid";
+            /** @description Ticket prices charging to this key (own keys only) */
+            tickets_count?: number;
+        };
+        /** StripeSettingList */
+        StripeSettingList: {
+            data: components["schemas"]["StripeSetting"][];
+        };
+        /**
+         * StripeSettingRequest
+         * @description A new key: validated with Stripe before it is saved
+         */
+        StripeSettingRequest: {
+            /** @description Default usd */
+            currency?: string;
+            /** @description Default "Stripe" / "Stripe (test)" */
+            name?: string | null;
+            /** @description sk_… or rk_… (a pk_ key is refused) */
+            secret_key: string;
+        };
+        /**
+         * StripeSettingUpdate
+         * @description A rename (always allowed) and/or a new key (refused while orders pin the old one)
+         */
+        StripeSettingUpdate: {
+            currency?: string;
+            name?: string;
+            /** @description Rotates the key in place */
+            secret_key?: string;
+        };
         /** Suggestions */
         Suggestions: {
             events: {
@@ -6348,6 +6663,57 @@ export interface components {
             /** @description personal_sign signature, 0x-prefixed hex */
             signature: string;
         };
+        /**
+         * Withdrawal
+         * @description A request to pay out a group's WeChat Pay balance
+         */
+        Withdrawal: {
+            /** @description Fen */
+            amount: number;
+            bank_account_name: string;
+            bank_account_number: string;
+            bank_name: string;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            };
+            /** @description 13-character TSID */
+            id: string;
+            /** @description The platform's note */
+            note: string | null;
+            /** Format: date-time */
+            processed_at: string | null;
+            processed_by: components["schemas"]["UserRef"] | null;
+            requested_by: components["schemas"]["UserRef"];
+            /** @enum {string} */
+            status: "pending" | "completed" | "rejected";
+        };
+        /** WithdrawalList */
+        WithdrawalList: {
+            data: components["schemas"]["Withdrawal"][];
+        };
+        /**
+         * WithdrawalRequest
+         * @description Always the whole available balance; the amount is computed by the server
+         */
+        WithdrawalRequest: {
+            bank_account_name: string;
+            /** @description Spaces and dashes are dropped from a number */
+            bank_account_number: string;
+            bank_name: string;
+        };
+        /** WithdrawalSettle */
+        WithdrawalSettle: {
+            /** @description For the group; blank keeps an existing one */
+            note?: string | null;
+            /** @enum {string} */
+            status: "completed" | "rejected";
+        };
     };
     responses: never;
     parameters: never;
@@ -6527,6 +6893,160 @@ export interface operations {
             };
             /** @description The provider refused */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.admin_index": {
+        parameters: {
+            query?: {
+                status?: "pending" | "completed" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawalList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.admin_show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Withdrawal id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Withdrawal"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.admin_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Withdrawal id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Outcome */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawalSettle"];
+            };
+        };
+        responses: {
+            /** @description Withdrawal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Withdrawal"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9603,6 +10123,56 @@ export interface operations {
             };
             /** @description Invalid fields */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.for_event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSettingList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description May not edit the event */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or no card payments */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13494,6 +14064,56 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.PayoutController.balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle or id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutBalance"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the group (platform admins may read) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no WeChat Pay on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PopupCityController.review": {
         parameters: {
             query?: never;
@@ -14406,6 +15026,120 @@ export interface operations {
                 };
             };
             /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle or id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawalList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the group (platform admins may read) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no WeChat Pay on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Group handle or id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Bank details */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawalRequest"];
+            };
+        };
+        responses: {
+            /** @description Withdrawal */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Withdrawal"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the group (platform admins may read) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no WeChat Pay on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17356,6 +18090,82 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.PaymentSettingController.overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOverview"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PayoutController.groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balances */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutBalanceList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the group (platform admins may read) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no WeChat Pay on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PlaceController.index": {
         parameters: {
             query?: {
@@ -18111,6 +18921,258 @@ export interface operations {
             };
             /** @description The group is frozen (`frozen`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSettingList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No card payments on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Key */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StripeSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSetting"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No card payments on this deployment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused (fields.secret_key says why) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stripe setting id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such key of the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Orders still need the key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stripe setting id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StripeSettingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSetting"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such key of the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PaymentSettingController.retry_webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stripe setting id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeSetting"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such key of the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Stripe still refuses */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
