@@ -12,7 +12,8 @@ command (a unit test checks this against `src/api/schema.d.ts`).
   `user_id`, `--start`/`--end` for `start_time`/`end_time`, `--max` for `max_participant`). Only the flags given are sent,
   so `update` changes just those fields.
 - Values: booleans are `true`/`false` (or `yes`/`no`), lists are comma-separated (`--tags a,b`), objects and arrays are
-  JSON (`--social-links '{"github":"ada"}'`) or `@FILE` to read the JSON from a file.
+  JSON (`--social-links '{"github":"ada"}'`) or `@FILE` to read the JSON from a file. Give a negative number with `=`
+  (`--start-shift=-3600`, `--longitude=-122.4`): `--longitude -122.4` reads `-122.4` as a flag.
 - `--data JSON|@FILE` on every command that sends a JSON body: the request body as a JSON object; flags override its
   fields (a unit test checks every JSON-body operation of the API document). The exception is `upload image|file`,
   which sends the file as multipart form data (`--file PATH`).

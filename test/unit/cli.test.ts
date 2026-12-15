@@ -681,3 +681,26 @@ test('floor plans, partners and the group schedule: data only, flags only, mixed
     [['group', 'deleted-events', 'g'], 'GET', '/api/v2/groups/g/deleted-events', null],
   ])
 })
+
+test('event participants shows an EMAIL column only when emails are asked for', async () => {
+  const user = { id: 'u1', handle: 'ada', nickname: 'Ada', image_url: null }
+  const data = [
+    { id: 'p1', status: 'attending', checked_in_at: null, user, email: 'ada@example.com' },
+    { id: 'p2', status: 'pending', checked_in_at: null, user: { ...user, id: 'u2', handle: 'bo', nickname: 'Bo' }, email: null },
+  ]
+  await withServer(
+    () => ({ status: 200, body: { data, next_cursor: null } }),
+    async (api) => {
+      const plain = await signedIn(api, ['event', 'participants', 'e1'])
+      assert.equal(plain.code, 0, plain.err)
+      assert.doesNotMatch(plain.out, /EMAIL/)
+      const withEmail = await signedIn(api, ['event', 'participants', 'e1', '--include-email', 'true'])
+      assert.equal(withEmail.code, 0, withEmail.err)
+      assert.match(withEmail.out, /EMAIL/)
+      assert.match(withEmail.out, /ada@example\.com/)
+      assert.match(withEmail.out.split('\n').find((l) => l.includes('p2')) ?? '', /-\s*$/)
+      const off = await signedIn(api, ['event', 'participants', 'e1', '--include-email', 'false'])
+      assert.doesNotMatch(off.out, /EMAIL/)
+    },
+  )
+})

@@ -317,7 +317,7 @@ const participants = op({
     oneOf('status', ['all', 'attending', 'pending', 'awaiting_payment', 'waitlisted', 'declined', 'maybe', 'cancelled'], 'Only this status (organizers)'),
     bool('include_email', 'Include emails (organizers)'),
   ],
-  readable: (d: { data: Participant[] }) => participantsTable(d.data),
+  readable: (d: { data: Participant[] }, args) => participantsTable(d.data, /^(true|yes)$/i.test(args.string('include-email') ?? '')),
 })
 
 const checkin: Command<Context> = {

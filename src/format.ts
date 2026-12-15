@@ -64,11 +64,16 @@ export function eventsTable(events: EventSummary[]): string {
   )
 }
 
-export function participantsTable(ps: Participant[]): string {
+// `withEmail`: the caller asked for emails (`--include-email true`), so the table gets an EMAIL column.
+export function participantsTable(ps: Participant[], withEmail = false): string {
   if (ps.length === 0) return 'No participants.'
+  const head = ['ID', 'USER ID', 'NAME', 'STATUS', 'CHECKED IN']
   return table(
-    ['ID', 'USER ID', 'NAME', 'STATUS', 'CHECKED IN'],
-    ps.map((p) => [p.id, p.user.id, userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']),
+    withEmail ? [...head, 'EMAIL'] : head,
+    ps.map((p) => {
+      const row = [p.id, p.user.id, userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']
+      return withEmail ? [...row, p.email ?? '-'] : row
+    }),
   )
 }
 
