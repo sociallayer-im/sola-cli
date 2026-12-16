@@ -357,6 +357,11 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 - `auth signin --code` no longer sends a fresh code before verifying.
 - Output is readable text by default; `--json` gives the raw API response.
 - Config is per profile (`profiles.<name>.{api, token}`); env `SOLA_API` replaces `SOLA_API_URL`.
+- `campaign`, `hackathon`, `hackathon-project`, `project` and `oauth` take ids as arguments (was `--id`, `--review`,
+  `--hackathon`, `--group`); booleans take a value (`--recruiting true`, `oauth app-create --confidential false` for
+  `--public`, `oauth admin-app-review --reviewed false` for `--no-reviewed`); `campaign --cover-url` and `--group`
+  replace `--featured-image-url` and `--group-id`; `oauth apps` is `oauth app-list` (alias kept);
+  `oauth app-create` without `--credentials-out` prints the secret instead of refusing.
 
 ## payment, stripe
 
@@ -503,3 +508,128 @@ off.
 | `sola form mine ID` | `GET /forms/{id}/submissions/mine` | Your submission to a form (None: not yet). |
 | `sola form submissions ID [options]` | `GET /forms/{id}/submissions` | A page of a form's responses, newest first (managers; anyone, names only, with public submissions). |
 | `sola form export ID` | `GET /forms/{id}/submissions.csv` | Every response as CSV, printed as is (the form's managers). |
+
+## Campaigns, hackathons, projects and OAuth
+
+Campaigns (`campaign`), hackathons (`hackathon`, `hackathon-project`: the project is the team), community projects
+(`project`) and the OAuth provider (`oauth`). Campaigns follow the site's model: on Sola the creator `submit`s and
+`decide`s reviews; on Soda/Surf platform admins use `admin-reviews` / `admin-review` (the other model's commands get
+404). Hackathons and community projects answer 404 where the site or the group has them off.
+
+- `hackathon create|update|tracks --tracks`: titles `AI,Web3`, or JSON, the whole list; keep a track (projects name
+  it) by its id: `'[{"id":"TRACK","title":"AI"},{"title":"Web3","color":"#3366ff"}]'`. `--start-at`, `--end-at`,
+  `--submit-open-at` and `--submit-close-at` are times like `--start` (`--timezone` for a local one; `none` clears).
+- `hackathon-project create|update --tracks` takes track ids (from `hackathon get`); `award --award none` clears the
+  award; `hackathon export` prints the CSV as is.
+- `campaign create|update --media` and `project create|update --gallery`: image URLs `U1,U2`, or JSON
+  (`'[{"url":"...","caption":"..."}]'`), the whole list.
+- `project accept-invite|remove-member` take the participant id shown by `project get`; `project leave` is
+  `remove-member` with your own participant id.
+- `oauth discovery|jwks|authorize-info|authorize|token|userinfo|revoke|identity|wifi-admission` call the protocol
+  endpoints at the API's origin (legacy paths, outside `/api/v2`; RFC 6749 errors print as `error: description`).
+  `oauth pkce` makes a verifier and its S256 challenge locally.
+- Client secrets and tokens are shown once. `oauth app-create|app-rotate-secret --credentials-out FILE` and `oauth
+  token --out FILE` write the answer to a new owner-only (`0600`) file and print it without the secret or tokens
+  (without the flag the secret is printed); the file must not exist, and it is removed again if the call fails.
+  `oauth token|revoke` read the client from `--credentials-file FILE` (or `--client-id` with
+  `SOLA_OAUTH_CLIENT_SECRET`; a public client needs only `--client-id`) and send it with HTTP Basic;
+  `oauth userinfo|identity` read `access_token` from `--token-file` (or `SOLA_OAUTH_ACCESS_TOKEN`).
+
+## campaign
+
+| Command | API | Notes |
+|---|---|---|
+| `sola campaign list [options]` | `GET /campaigns` | A page of campaigns, newest first: published ones; --mine (or --owner yourself) also your drafts. |
+| `sola campaign get ID` | `GET /campaigns/{id}` | Show a campaign as you see it. |
+| `sola campaign create --title TEXT [options]` | `POST /campaigns` | Create a campaign (Sola: anyone signed in, a draft; Soda/Surf: managers of --group). |
+| `sola campaign update ID [options]` | `PATCH /campaigns/{id}` | Change a campaign; only the flags given change. Sola: a change while in review opens the next round. |
+| `sola campaign delete ID` | `DELETE /campaigns/{id}` | Delete a campaign with its reviews (the events stay). |
+| `sola campaign submit ID` | `POST /campaigns/{id}/submit` | Sola: submit a draft or changes-requested campaign for review (its creator). |
+| `sola campaign reviews [options]` | `GET /campaign-reviews` | Sola: the reviews of your campaigns, newest first. |
+| `sola campaign decide ID --decision approved\|changes_requested [options]` | `POST /campaign-reviews/{id}/decide` | Sola: decide the pending review of a campaign's current round (its creator); approved publishes it. |
+| `sola campaign admin-reviews [options]` | `GET /admin/campaign-reviews` | Soda/Surf, platform admins: published campaigns by review state (default pending), newest first. |
+| `sola campaign admin-review ID --decision approved\|rejected [options]` | `POST /admin/campaign-reviews/{id}/review` | Soda/Surf, platform admins: approve or reject a published campaign waiting for review (once). |
+
+## hackathon
+
+| Command | API | Notes |
+|---|---|---|
+| `sola hackathon list HANDLE [options]` | `GET /groups/{handle}/hackathons` | A page of a group's hackathons, newest first (drafts and hidden ones for organisers). |
+| `sola hackathon get ID` | `GET /hackathons/{id}` | Show a hackathon as you see it (tracks with ids, window, your project). |
+| `sola hackathon create HANDLE --title TEXT [options]` | `POST /groups/{handle}/hackathons` | Create a draft hackathon in a group (by the group's can_create_hackathon; managers always). |
+| `sola hackathon update ID [options]` | `PATCH /hackathons/{id}` | Change a hackathon (organisers); only the flags given change. --tracks is the full list. |
+| `sola hackathon tracks ID --tracks A,B [options]` | `PUT /hackathons/{id}/tracks` | Replace the tracks (organisers): keep a track by its id (JSON); a track a project still names cannot go. |
+| `sola hackathon publish ID` | `POST /hackathons/{id}/publish` | Publish a hackathon (organisers). |
+| `sola hackathon unpublish ID` | `DELETE /hackathons/{id}/publish` | Take a hackathon back to draft (organisers). |
+| `sola hackathon flag ID [options]` | `POST /hackathons/{id}/flag` | Hide a hackathon from all but its organisers (group managers). |
+| `sola hackathon unflag ID` | `DELETE /hackathons/{id}/flag` | Show a hidden hackathon again (group managers). |
+| `sola hackathon remove ID` (alias delete) | `DELETE /hackathons/{id}` | Delete a hackathon (organisers; group managers may restore it). |
+| `sola hackathon restore ID` | `POST /hackathons/{id}/restore` | Bring back a deleted hackathon (group managers). |
+| `sola hackathon export ID` | `GET /hackathons/{id}/export` | The projects as CSV, printed as is (organisers). |
+| `sola hackathon judges-team ID` | `POST /hackathons/{id}/judges-team` | Sync the registration event's judges into the private group team judges-<id> (organisers). |
+
+## hackathon-project
+
+| Command | API | Notes |
+|---|---|---|
+| `sola hackathon-project list ID [options]` | `GET /hackathons/{id}/projects` | A page of a hackathon's projects you may see. |
+| `sola hackathon-project get ID` | `GET /hackathon-projects/{id}` | Show a project as you see it (tracks, links, members, stars). |
+| `sola hackathon-project create ID --title TEXT [options]` | `POST /hackathons/{id}/projects` | Create a draft project in a hackathon, owned by you (by the hackathon's can_submit_project). |
+| `sola hackathon-project update ID [options]` | `PATCH /hackathon-projects/{id}` | Change a project (the owner; other members while it is a draft); only the flags given change. |
+| `sola hackathon-project remove ID` (alias delete) | `DELETE /hackathon-projects/{id}` | Delete a draft project (its owner). |
+| `sola hackathon-project submit ID` | `POST /hackathon-projects/{id}/submit` | Submit the project (its owner, inside the submission window; recruiting stops, the team locks). |
+| `sola hackathon-project unsubmit ID` | `DELETE /hackathon-projects/{id}/submit` | Withdraw the submission to draft, clearing the review (its owner, inside the window). |
+| `sola hackathon-project review ID --decision approve\|reject [options]` | `POST /hackathon-projects/{id}/review` | Approve or reject a submitted project (organisers). |
+| `sola hackathon-project award ID --award TEXT [options]` | `PUT /hackathon-projects/{id}/award` | Set or clear the award (organisers). |
+| `sola hackathon-project star ID` | `PUT /hackathon-projects/{id}/star` | Star a project (once). |
+| `sola hackathon-project unstar ID` | `DELETE /hackathon-projects/{id}/star` | Take your star back. |
+| `sola hackathon-project add-member ID --user TEXT [options]` | `POST /hackathon-projects/{id}/members` | Add someone to the team (the owner, before submission). |
+| `sola hackathon-project remove-member ID USER_ID` | `DELETE /hackathon-projects/{id}/members/{user_id}` | Remove someone from the team (the owner, before submission; not the owner). |
+| `sola hackathon-project leave ID` | `POST /hackathon-projects/{id}/leave` | Leave the team (members other than the owner, before submission). |
+| `sola hackathon-project transfer ID --user TEXT [options]` | `POST /hackathon-projects/{id}/transfer` | Hand the project to another member of the team (the owner). |
+| `sola hackathon-project flag ID [options]` | `POST /hackathon-projects/{id}/flag` | Hide a project from outsiders (organisers). |
+| `sola hackathon-project unflag ID` | `DELETE /hackathon-projects/{id}/flag` | Show a hidden project again (organisers). |
+
+## project
+
+| Command | API | Notes |
+|---|---|---|
+| `sola project list HANDLE [options]` | `GET /groups/{handle}/community-projects` | A page (20) of a group's community projects: published ones and your own. |
+| `sola project get ID` | `GET /community-projects/{id}` | Show a community project (members with their ids, gallery). |
+| `sola project create HANDLE --title TEXT [options]` | `POST /groups/{handle}/community-projects` | Submit a community project to a group (valid members). |
+| `sola project update ID [options]` | `PATCH /community-projects/{id}` | Change a community project (its submitter, unless hidden); only the flags given change. |
+| `sola project hide ID` | `POST /community-projects/{id}/hide` | Hide a community project for good (group managers). |
+| `sola project invite ID --handle TEXT [options]` | `POST /community-projects/{id}/invites` | Invite someone to a published project by handle (its submitter). |
+| `sola project accept-invite ID MEMBER_ID` | `POST /community-projects/{id}/members/{member_id}/accept` | Accept your invitation to a published project. |
+| `sola project remove-member ID MEMBER_ID` (alias leave) | `DELETE /community-projects/{id}/members/{member_id}` | Remove a participant (the submitter), or leave (the participant). |
+| `sola project comments ID [options]` | `GET /community-projects/{id}/comments` | A page (20) of the comments on a published project, oldest first. |
+| `sola project comment ID --content TEXT [options]` | `POST /community-projects/{id}/comments` | Comment on a published project (valid members of the group). |
+| `sola project remove-comment ID COMMENT_ID` | `DELETE /community-projects/{id}/comments/{comment_id}` | Delete a comment (its author or a group manager). |
+
+## oauth
+
+| Command | API | Notes |
+|---|---|---|
+| `sola oauth discovery` | `GET /.well-known/openid-configuration` | The OpenID discovery document (/.well-known/openid-configuration): issuer, endpoints, scopes. |
+| `sola oauth jwks` | `GET /.well-known/jwks.json` | The keys that sign id_tokens (/.well-known/jwks.json). |
+| `sola oauth pkce` | none (local) | Make a PKCE pair locally (no request): keep code_verifier for `oauth token`, send code_challenge. |
+| `sola oauth authorize-info --client-id ID --redirect-uri URL --scope A,B --code-challenge TEXT [options]` | `GET /api/v1/oauth/authorize` | Check an authorization request and show what the consent page would (app, owner, scopes); session optional. |
+| `sola oauth authorize --client-id ID --redirect-uri URL --scope A,B --code-challenge TEXT [options]` | `POST /api/v1/oauth/authorize` | Answer an authorization request as yourself: allow gives {code, redirect_uri, state} (the code lives 60 s). |
+| `sola oauth token [options]` | `POST /api/v1/oauth/token` | Exchange a code, or refresh a token, at the token endpoint. --out saves the tokens to a new private file. |
+| `sola oauth userinfo [options]` | `GET /api/v1/oauth/userinfo` | UserInfo with an OAuth access token (not your sola session): the granted scopes' claims. |
+| `sola oauth revoke --token-file FILE [options]` | `POST /api/v1/oauth/revoke` | Revoke a token as the client holding it (RFC 7009); the refresh token ends the whole chain. Always ok. |
+| `sola oauth identity [options]` | `GET /api/v1/oauth/identity` | Identity assertion with an OAuth access token (flag oauth_identity): subject, and a group's membership. |
+| `sola oauth wifi-admission --client-id ID --redirect-uri URL --code-challenge TEXT --email EMAIL [options]` | `POST /api/v1/oauth/wifi_admission` | Surf provider (flag wifi_admission): a code for a venue member by email, for a 60-second Wi-Fi token. |
+| `sola oauth app-list` (alias apps) | `GET /oauth/applications` | Your applications, newest first. |
+| `sola oauth app-get ID` | `GET /oauth/applications/{id}` | One of your applications (never its secret). |
+| `sola oauth app-create --name TEXT [options]` | `POST /oauth/applications` | Register an application (at most 10 per owner). A confidential client gets its secret once. |
+| `sola oauth app-update ID [options]` | `PATCH /oauth/applications/{id}` | Change an application; new redirect URIs or scopes end `trusted` (the consent page comes back). |
+| `sola oauth app-rotate-secret ID [options]` | `POST /oauth/applications/{id}/rotate-secret` | Issue a new client secret (confidential clients); the old one stops working. |
+| `sola oauth app-delete ID` | `DELETE /oauth/applications/{id}` | Delete an application with its codes, tokens and grants. |
+| `sola oauth grants` | `GET /oauth/grants` | The applications you granted access to, newest first. |
+| `sola oauth grant-revoke ID` | `DELETE /oauth/grants/{id}` | Withdraw a grant: the app's tokens for you are revoked. |
+| `sola oauth admin-apps [options]` | `GET /admin/oauth/applications` | Every application of this provider, newest first (platform admins). |
+| `sola oauth admin-app-get ID` | `GET /admin/oauth/applications/{id}` | One application, admin view (trusted, token and grant counts; platform admins). |
+| `sola oauth admin-app-review ID [options]` | `POST /admin/oauth/applications/{id}/review` | Mark an application reviewed, shown on the consent page (--reviewed false clears it; platform admins). |
+| `sola oauth admin-app-disable ID` | `POST /admin/oauth/applications/{id}/disable` | Disable an application: live tokens revoked, grants deleted, the owner blocked from re-enabling (platform admins). |
+| `sola oauth admin-app-lift-block ID` | `POST /admin/oauth/applications/{id}/lift-block` | Lift an admin block so the owner may enable the app again; it stays disabled (platform admins). |

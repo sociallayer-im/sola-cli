@@ -246,8 +246,9 @@ const authorize: Command<Context> = {
   },
 }
 
-const TOKEN_KEYS = ['access_token', 'refresh_token', 'id_token']
-const withoutTokens = (data: unknown) => Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([k]) => !TOKEN_KEYS.includes(k)))
+// An answer without its one-time values (they went to a file).
+const omit = (data: unknown, keys: readonly string[]): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(data !== null && typeof data === 'object' ? data : {}).filter(([k]) => !keys.includes(k)))
 
 const token: Command<Context> = {
   group: 'oauth',
@@ -292,7 +293,7 @@ const token: Command<Context> = {
       ctx.print(data, () => auto(data))
       return
     }
-    const safe = { ...withoutTokens(await savePrivately(out, call)), out }
+    const safe = { ...omit(await savePrivately(out, call), ['access_token', 'refresh_token', 'id_token']), out }
     ctx.print(safe, () => `${auto(safe)}\n\nTokens saved to ${out}.`)
   },
 }
@@ -401,8 +402,7 @@ async function withSecret(ctx: Context, args: Args, verb: string, call: () => Pr
     ctx.print(app, () => appLine(verb)(app) + secret)
     return
   }
-  const { client_secret: _secret, ...safe } = (await savePrivately(out, call)) as App
-  const shown = { ...safe, credentials_out: out }
+  const shown = { ...omit(await savePrivately(out, call), ['client_secret']), credentials_out: out }
   ctx.print(shown, () => `${appLine(verb)(shown as App)}\nCredentials saved to ${out}.`)
 }
 
