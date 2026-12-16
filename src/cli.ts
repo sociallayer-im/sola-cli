@@ -18,12 +18,17 @@ import { blockCommands, followCommands, searchCommands, uploadCommands } from '.
 import { couponCommands, orderCommands, passCommands, ticketAdminCommands, ticketCommands, waitlistCommands } from './commands/ticket.ts'
 import { adminPayoutCommands, paymentCommands, stripeCommands, withdrawalCommands } from './commands/payment.ts'
 import { cashierCommands } from './commands/cashier.ts'
+import { boardCommands, commentCommands, eventDiscussionCommands, replyCommands, topicCommands, userTopicCommands } from './commands/discussion.ts'
+import { pollCommands } from './commands/poll.ts'
+import { eventFormCommands, formCommands, myFormCommands } from './commands/form.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
   ...meCommands,
+  ...myFormCommands,
   ...myEventCommands,
   ...userCommands,
+  ...userTopicCommands,
   ...handleCommands,
   ...groupCommands,
   ...groupMapCommands,
@@ -32,7 +37,9 @@ export const commands: Command<Context>[] = [
   ...teamCommands,
   ...cardCommands,
   ...eventCommands,
+  ...eventDiscussionCommands,
   ...eventRoleCommands,
+  ...eventFormCommands,
   ...seriesCommands,
   ...venueCommands,
   ...placeCommands,
@@ -53,6 +60,12 @@ export const commands: Command<Context>[] = [
   ...withdrawalCommands,
   ...adminPayoutCommands,
   ...cashierCommands,
+  ...boardCommands,
+  ...topicCommands,
+  ...replyCommands,
+  ...commentCommands,
+  ...pollCommands,
+  ...formCommands,
 ]
 
 export function formatApiError(err: ApiError): string {

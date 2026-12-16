@@ -36,6 +36,8 @@ export interface Field {
   serverLocal?: boolean
   // The value `none` sends null (clears the field).
   noneIsNull?: boolean
+  // Custom conversion of the flag text (after `none` and `values`), for values with their own shorthand.
+  parse?: (raw: string, flag: string) => unknown
 }
 
 export function flagName(f: Field): string {
@@ -82,6 +84,7 @@ export function convert(f: Field, raw: string, tz: string | undefined): unknown 
   const flag = flagName(f)
   if (f.noneIsNull && raw === 'none') return null
   if (f.values && !f.values.includes(raw)) throw new UsageError(`--${flag} must be one of ${f.values.join(', ')}; got "${raw}".`)
+  if (f.parse) return f.parse(raw, flag)
   switch (f.kind) {
     case 'string':
       return raw
@@ -102,26 +105,30 @@ export function convert(f: Field, raw: string, tz: string | undefined): unknown 
     }
     case 'list':
       return raw.split(',').map((s) => s.trim()).filter((s) => s !== '')
-    case 'json': {
-      let text = raw
-      if (raw.startsWith('@')) {
-        try {
-          text = readFileSync(raw.slice(1), 'utf8')
-        } catch (err) {
-          throw new UsageError(`--${flag}: cannot read ${raw.slice(1)}: ${(err as Error).message}`)
-        }
-      }
-      try {
-        return JSON.parse(text) as unknown
-      } catch {
-        throw new UsageError(`--${flag} must be JSON (or @FILE holding JSON), got "${raw}".`)
-      }
-    }
+    case 'json':
+      return readJson(raw, flag)
     case 'time':
       if (tz === undefined && f.serverLocal && isLocalTime(raw)) return raw.replace(' ', 'T')
       return toUtc(raw, tz, flag)
     case 'tz':
       return assertTimeZone(raw)
+  }
+}
+
+// A JSON flag value: inline JSON, or @FILE holding JSON.
+export function readJson(raw: string, flag: string): unknown {
+  let text = raw
+  if (raw.startsWith('@')) {
+    try {
+      text = readFileSync(raw.slice(1), 'utf8')
+    } catch (err) {
+      throw new UsageError(`--${flag}: cannot read ${raw.slice(1)}: ${(err as Error).message}`)
+    }
+  }
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new UsageError(`--${flag} must be JSON (or @FILE holding JSON), got "${raw}".`)
   }
 }
 
@@ -234,11 +241,15 @@ export interface OpSpec<M extends Method> {
   query?: Field[]
   // Body fields; `body: []` still takes --data. Absent: the operation has no body.
   body?: Field[]
+  // Flags read by the command itself, not sent (e.g. --timezone for the `time` fields).
+  options?: Record<string, OptionSpec>
+  // Checks the built body (flags over --data) before the request, e.g. that exactly one of several fields is given.
+  check?: (body: Record<string, unknown>) => void
   // Sends the saved token when there is one; true: fails locally, before any request, when signed out.
   auth?: boolean
   // multipart upload of the file named by --file.
   upload?: boolean
-  // Response is text (iCalendar, SVG), printed as is (as a JSON string under --json).
+  // Response is text (iCalendar, SVG, CSV), printed as is (as a JSON string under --json).
   text?: boolean
   // Readable output. Default: `auto` for a body, or `done` for an empty answer.
   readable?: (data: never, args: Args) => string
@@ -262,6 +273,7 @@ export function op<M extends Method>(spec: OpSpec<M>): Command<Context> {
   const shadowed = [...(spec.query ?? []), ...(spec.body ?? [])].find((f) => flagName(f) === 'data')
   if (shadowed) throw new Error(`${spec.group} ${spec.name}: field "${shadowed.key}" needs a flag other than --data`)
   if (spec.body) Object.assign(options, fieldOptions(spec.body, true), dataOption)
+  if (spec.options) Object.assign(options, spec.options)
   if (spec.upload) options.file = { type: 'string', required: true, describe: 'Path of the file to upload', placeholder: 'PATH' }
   const positionals: Positional[] = spec.positionals ?? pathParams(spec.path).map((name) => ({ name, describe: name }))
   const command: Command<Context> = {
@@ -280,13 +292,19 @@ export function op<M extends Method>(spec: OpSpec<M>): Command<Context> {
         else pathValues[p.name] = v
       }
       const init: Record<string, unknown> = { params: { path: pathValues, query } }
-      if (spec.body) init.body = await buildBody(spec.body, args)
+      if (spec.body) {
+        const body = await buildBody(spec.body, args)
+        spec.check?.(body)
+        init.body = body
+      }
       if (spec.upload) init.body = await formWithFile(args.need('file'))
-      if (spec.text) init.parseAs = 'text'
+      // Bytes, decoded here: Response.text() would drop a byte order mark (the CSV exports start with one for Excel).
+      if (spec.text) init.parseAs = 'arrayBuffer'
       const client = spec.auth ? ctx.authed() : ctx.client
       const { data } = await ctx.send(callApi(client, spec.method, spec.path, init))
       if (spec.text) {
-        ctx.print(data, () => String(data ?? ''))
+        const text = data instanceof ArrayBuffer ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(data) : ''
+        ctx.print(text, () => text)
         return
       }
       if (data === undefined || data === null) {

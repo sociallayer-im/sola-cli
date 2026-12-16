@@ -13,7 +13,9 @@ export function table(headers: string[], rows: string[][]): string {
   return [line(headers), ...rows.map(line)].join('\n')
 }
 
-export function userLabel(u: UserRef | User): string {
+// The API document allows a null user reference.
+export function userLabel(u: UserRef | User | null): string {
+  if (!u) return '-'
   return u.handle ? `${u.display_name} (@${u.handle})` : u.display_name
 }
 
@@ -71,7 +73,7 @@ export function participantsTable(ps: Participant[], withEmail = false): string 
   return table(
     withEmail ? [...head, 'EMAIL'] : head,
     ps.map((p) => {
-      const row = [p.id, p.user.id, userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']
+      const row = [p.id, p.user?.id ?? '-', userLabel(p.user), p.status, p.checked_in_at ? formatInZone(p.checked_in_at, null) : '-']
       return withEmail ? [...row, p.email ?? '-'] : row
     }),
   )
