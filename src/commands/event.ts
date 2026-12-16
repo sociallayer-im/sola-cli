@@ -405,7 +405,10 @@ const rsvp = op({
   path: '/api/v2/events/{id}/participants/{participant_id}',
   positionals: participantArgs,
   auth: true,
-  body: [oneOf('status', ['attending', 'maybe', 'cancelled'], 'New status', { required: true })],
+  body: [
+    oneOf('status', ['attending', 'maybe', 'cancelled'], 'New status', { required: true }),
+    answersField("Re-joining: answers to the event's application form (omitted: your saved answers must cover every required question)"),
+  ],
   readable: (p: Participant) => `Your registration is ${p.status}.`,
 })
 

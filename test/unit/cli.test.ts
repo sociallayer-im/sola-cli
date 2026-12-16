@@ -571,6 +571,7 @@ test('participation: join, rsvp, review, withdraw, check-in and your registratio
     [['event', 'rsvp', 'e1', 'p1', '--status', 'cancelled'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'cancelled' }],
     [['event', 'rsvp', 'e1', 'p1', '--data', '{"status":"maybe"}'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'maybe' }],
     [['event', 'rsvp', 'e1', 'p1', '--status', 'attending', '--data', '{"status":"maybe"}'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'attending' }],
+    [['event', 'rsvp', 'e1', 'p1', '--status', 'attending', '--answers', '{"f1":"x","f2":["a","b"]}'], 'PATCH', '/api/v2/events/e1/participants/p1', { status: 'attending', answers: [{ field_id: 'f1', value: 'x' }, { field_id: 'f2', value: 'a|b' }] }],
     [['event', 'rsvp', 'e1', 'p1'], /Missing required flag --status \(or "status" in --data\)/],
     [['event', 'participants', 'e1', '--status', 'waitlisted', '--include-email', 'true'], 'GET', '/api/v2/events/e1/participants?status=waitlisted&include_email=true', null],
     [['event', 'approve', 'e1', 'p1'], 'POST', '/api/v2/events/e1/participants/p1/approve', null],

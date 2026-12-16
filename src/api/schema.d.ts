@@ -6112,6 +6112,11 @@ export interface components {
         ParticipantStatus: "attending" | "pending" | "awaiting_payment" | "waitlisted" | "declined" | "maybe" | "cancelled";
         /** ParticipantUpdate */
         ParticipantUpdate: {
+            /** @description Re-joining (attending, maybe): answers to the event's application form, replacing the saved ones. Omitted: the saved answers must cover every required question of the form as it is now. */
+            answers?: {
+                field_id: string;
+                value?: string | null;
+            }[];
             /** @enum {string} */
             status: "attending" | "maybe" | "cancelled";
         };

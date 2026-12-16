@@ -173,7 +173,7 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola event email ID --subject TEXT --content TEXT [options]` | `POST /events/{id}/emails` | Email the event's registrants (organizers). --test true sends only to your own email. |
 | `sola event track ID --track TEXT [options]` | `PUT /events/{id}/track` | Move an event into a program (track), or out of any with --track none. |
 | `sola event join ID [options]` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). `--answers` answers the event's application form (see `event-form`). |
-| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled. |
+| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled; `--answers` when re-joining an event with an application form. |
 | `sola event participants ID [options]` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
 | `sola event approve ID PARTICIPANT_ID` | `POST /events/{id}/participants/{participant_id}/approve` | Approve an application (organizers). |
 | `sola event reject ID PARTICIPANT_ID [options]` | `POST /events/{id}/participants/{participant_id}/reject` | Reject an application or a waitlisted registration (organizers); --reason is mailed to them. |
