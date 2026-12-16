@@ -6,8 +6,9 @@ operation of the v2 API: accounts and profiles, groups, membership and invites, 
 blocks, search, uploads, events (roles, recurring series, registration and review, check-in), venues, places, map
 markers, programs (tracks), floor plans and the schedule, tickets and payments, discussion (forum boards, topics,
 replies, comments, stars), polls and forms, notifications and event review, direct messages, reports and moderation,
-platform admins, and badges (classes, vouchers, remember). Areas the v2 API does not have yet are still only on
-`main`.
+platform admins, badges (classes, vouchers, remember), campaigns, hackathons and community projects, and the OAuth
+provider (developer portal, grants, admin console and the protocol endpoints). Areas the v2 API does not have yet are
+still only on `main`.
 
 Stack (sola-stack defaults): TypeScript strict on Node >= 24 (sources run directly with Node's type stripping,
 no build step), pnpm, `node:util` `parseArgs` for arguments, API types generated from solax's OpenAPI document

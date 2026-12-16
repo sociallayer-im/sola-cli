@@ -25,6 +25,9 @@ import { badgeClassCommands, badgeCommands, rememberCommands, voucherCommands } 
 import { boardCommands, commentCommands, eventDiscussionCommands, replyCommands, topicCommands, userTopicCommands } from './commands/discussion.ts'
 import { pollCommands } from './commands/poll.ts'
 import { eventFormCommands, formCommands, myFormCommands } from './commands/form.ts'
+import { campaignCommands } from './commands/campaign.ts'
+import { communityProjectCommands, hackathonCommands, hackathonProjectCommands } from './commands/hackathon.ts'
+import { oauthCommands } from './commands/oauth.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
@@ -81,6 +84,11 @@ export const commands: Command<Context>[] = [
   ...commentCommands,
   ...pollCommands,
   ...formCommands,
+  ...campaignCommands,
+  ...hackathonCommands,
+  ...hackathonProjectCommands,
+  ...communityProjectCommands,
+  ...oauthCommands,
 ]
 
 export function formatApiError(err: ApiError): string {

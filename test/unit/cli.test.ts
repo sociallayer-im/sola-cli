@@ -1,7 +1,8 @@
 // main() with a fake terminal: exit codes and error output, no server needed.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -870,6 +871,203 @@ test('CSV exports print the text as is (poll export --by, form export)', async (
       assert.equal(JSON.parse((await signedIn(api, ['form', 'export', 'f1', '--json'])).out), csv)
     },
   )
+})
+
+test('campaigns: Sola reviews and the Soda/Surf platform review map flags and --data', async () => {
+  await runCases([
+    [['campaign', 'list', '--group', 'g', '--mine', 'true', '--city', 'Shanghai'], 'GET', '/api/v2/campaigns?group=g&mine=true&city=Shanghai', null],
+    [['campaign', 'create', '--title', 'Weekend', '--event-ids', 'e1,e2', '--media', 'https://x/a.png', '--group', 'g1', '--key', 'retry-key-0001'], 'POST', '/api/v2/campaigns', { title: 'Weekend', event_ids: ['e1', 'e2'], media: [{ type: 'image', url: 'https://x/a.png' }], group_id: 'g1', idempotency_key: 'retry-key-0001' }],
+    [['campaign', 'create', '--data', '{"title":"D"}', '--kicker', 'none'], 'POST', '/api/v2/campaigns', { title: 'D', kicker: null }],
+    [['campaign', 'create', '--kicker', 'x'], /Missing required flag --title/],
+    [['campaign', 'update', 'c1', '--positions', 'e2,e1', '--status', 'published'], 'PATCH', '/api/v2/campaigns/c1', { positions: ['e2', 'e1'], status: 'published' }],
+    [['campaign', 'update', 'c1', '--status', 'live'], /--status must be one of draft, published, archived/],
+    [['campaign', 'submit', 'c1'], 'POST', '/api/v2/campaigns/c1/submit', null],
+    [['campaign', 'delete', 'c1'], 'DELETE', '/api/v2/campaigns/c1', null],
+    [['campaign', 'reviews', '--status', 'superseded'], 'GET', '/api/v2/campaign-reviews?status=superseded', null],
+    [['campaign', 'decide', 'r1', '--decision', 'changes_requested', '--note', 'cover'], 'POST', '/api/v2/campaign-reviews/r1/decide', { decision: 'changes_requested', note: 'cover' }],
+    [['campaign', 'decide', 'r1', '--decision', 'rejected'], /--decision must be one of approved, changes_requested/],
+    [['campaign', 'admin-reviews', '--status', 'rejected', '--limit', '5'], 'GET', '/api/v2/admin/campaign-reviews?status=rejected&limit=5', null],
+    [['campaign', 'admin-review', 'c1', '--decision', 'rejected', '--reason', 'spam'], 'POST', '/api/v2/admin/campaign-reviews/c1/review', { decision: 'rejected', reason: 'spam' }],
+  ])
+})
+
+test('hackathons, hackathon projects and community projects map flags and --data', async () => {
+  await runCases([
+    [['hackathon', 'list', 'g', '--status', 'draft'], 'GET', '/api/v2/groups/g/hackathons?status=draft', null],
+    [['hackathon', 'create', 'g', '--title', 'Hack', '--tracks', 'AI,Web3', '--can-submit-project', 'member', '--submit-close-at', '2026-12-31 18:00', '--timezone', 'Asia/Shanghai'], 'POST', '/api/v2/groups/g/hackathons', { title: 'Hack', tracks: [{ title: 'AI' }, { title: 'Web3' }], can_submit_project: 'member', submit_close_at: '2026-12-31T10:00:00Z' }],
+    [['hackathon', 'create', 'g', '--tagline', 'x'], /Missing required flag --title/],
+    [['hackathon', 'update', 'h1', '--event', 'none', '--projects-visibility', 'always'], 'PATCH', '/api/v2/hackathons/h1', { event_id: null, projects_visibility: 'always' }],
+    [['hackathon', 'tracks', 'h1', '--tracks', '[{"id":"t1","title":"AI"},"Web3"]'], 'PUT', '/api/v2/hackathons/h1/tracks', { tracks: [{ id: 't1', title: 'AI' }, { title: 'Web3' }] }],
+    [['hackathon', 'tracks', 'h1', '--data', '{"tracks":[]}'], 'PUT', '/api/v2/hackathons/h1/tracks', { tracks: [] }],
+    [['hackathon', 'publish', 'h1'], 'POST', '/api/v2/hackathons/h1/publish', null],
+    [['hackathon', 'unpublish', 'h1'], 'DELETE', '/api/v2/hackathons/h1/publish', null],
+    [['hackathon', 'flag', 'h1', '--reason', 'spam'], 'POST', '/api/v2/hackathons/h1/flag', { reason: 'spam' }],
+    [['hackathon', 'unflag', 'h1'], 'DELETE', '/api/v2/hackathons/h1/flag', null],
+    [['hackathon', 'remove', 'h1'], 'DELETE', '/api/v2/hackathons/h1', null],
+    [['hackathon', 'restore', 'h1'], 'POST', '/api/v2/hackathons/h1/restore', null],
+    [['hackathon', 'judges-team', 'h1'], 'POST', '/api/v2/hackathons/h1/judges-team', null],
+    [['hackathon-project', 'list', 'h1', '--sort', 'stars', '--recruiting', 'true', '--page', '2'], 'GET', '/api/v2/hackathons/h1/projects?recruiting=true&sort=stars&page=2', null],
+    [['hackathon-project', 'create', 'h1', '--title', 'P1', '--recruiting', 'yes', '--tracks', 't1', '--tech', 'elixir,ts'], 'POST', '/api/v2/hackathons/h1/projects', { title: 'P1', recruiting: true, track_ids: ['t1'], tech: ['elixir', 'ts'] }],
+    [['hackathon-project', 'update', 'p1', '--repo-links', 'https://git/x', '--tagline', 'none'], 'PATCH', '/api/v2/hackathon-projects/p1', { repo_links: ['https://git/x'], tagline: null }],
+    [['hackathon-project', 'delete', 'p1'], 'DELETE', '/api/v2/hackathon-projects/p1', null],
+    [['hackathon-project', 'submit', 'p1'], 'POST', '/api/v2/hackathon-projects/p1/submit', null],
+    [['hackathon-project', 'unsubmit', 'p1'], 'DELETE', '/api/v2/hackathon-projects/p1/submit', null],
+    [['hackathon-project', 'review', 'p1', '--decision', 'approve', '--note', 'nice'], 'POST', '/api/v2/hackathon-projects/p1/review', { decision: 'approve', note: 'nice' }],
+    [['hackathon-project', 'review', 'p1', '--decision', 'approved'], /--decision must be one of approve, reject/],
+    [['hackathon-project', 'award', 'p1', '--award', 'Best idea'], 'PUT', '/api/v2/hackathon-projects/p1/award', { award: 'Best idea' }],
+    [['hackathon-project', 'award', 'p1', '--award', 'none'], 'PUT', '/api/v2/hackathon-projects/p1/award', { award: null }],
+    [['hackathon-project', 'star', 'p1'], 'PUT', '/api/v2/hackathon-projects/p1/star', null],
+    [['hackathon-project', 'unstar', 'p1'], 'DELETE', '/api/v2/hackathon-projects/p1/star', null],
+    [['hackathon-project', 'add-member', 'p1', '--user', 'u2'], 'POST', '/api/v2/hackathon-projects/p1/members', { user_id: 'u2' }],
+    [['hackathon-project', 'remove-member', 'p1', 'u2'], 'DELETE', '/api/v2/hackathon-projects/p1/members/u2', null],
+    [['hackathon-project', 'leave', 'p1'], 'POST', '/api/v2/hackathon-projects/p1/leave', null],
+    [['hackathon-project', 'transfer', 'p1', '--user', 'u2'], 'POST', '/api/v2/hackathon-projects/p1/transfer', { user_id: 'u2' }],
+    [['hackathon-project', 'flag', 'p1'], 'POST', '/api/v2/hackathon-projects/p1/flag', {}],
+    [['hackathon-project', 'unflag', 'p1'], 'DELETE', '/api/v2/hackathon-projects/p1/flag', null],
+    [['project', 'list', 'g', '--page', '2'], 'GET', '/api/v2/groups/g/community-projects?page=2', null],
+    [['project', 'create', 'g', '--title', 'Tool', '--gallery', 'https://x/1.png,https://x/2.png', '--status', 'draft'], 'POST', '/api/v2/groups/g/community-projects', { title: 'Tool', gallery: [{ url: 'https://x/1.png' }, { url: 'https://x/2.png' }], status: 'draft' }],
+    [['project', 'update', 'cp1', '--gallery', '[{"url":"https://x/1.png","caption":"One"}]', '--website-url', 'none'], 'PATCH', '/api/v2/community-projects/cp1', { gallery: [{ url: 'https://x/1.png', caption: 'One' }], website_url: null }],
+    [['project', 'hide', 'cp1'], 'POST', '/api/v2/community-projects/cp1/hide', null],
+    [['project', 'invite', 'cp1', '--handle', 'ada', '--role', 'design'], 'POST', '/api/v2/community-projects/cp1/invites', { handle: 'ada', role: 'design' }],
+    [['project', 'accept-invite', 'cp1', 'm1'], 'POST', '/api/v2/community-projects/cp1/members/m1/accept', null],
+    [['project', 'leave', 'cp1', 'm1'], 'DELETE', '/api/v2/community-projects/cp1/members/m1', null],
+    [['project', 'comments', 'cp1'], 'GET', '/api/v2/community-projects/cp1/comments', null],
+    [['project', 'comment', 'cp1', '--content', 'Nice'], 'POST', '/api/v2/community-projects/cp1/comments', { content: 'Nice' }],
+    [['project', 'remove-comment', 'cp1', 'k1'], 'DELETE', '/api/v2/community-projects/cp1/comments/k1', null],
+  ])
+})
+
+test('oauth portal, grants and admin console map flags and --data', async () => {
+  await runCases([
+    [['oauth', 'apps'], 'GET', '/api/v2/oauth/applications', null],
+    [['oauth', 'app-get', 'a1'], 'GET', '/api/v2/oauth/applications/a1', null],
+    [['oauth', 'app-update', 'a1', '--status', 'draft', '--redirect-uris', 'https://a/cb,https://b/cb', '--accent-color', 'none'], 'PATCH', '/api/v2/oauth/applications/a1', { status: 'draft', redirect_uris: ['https://a/cb', 'https://b/cb'], accent_color: null }],
+    [['oauth', 'app-delete', 'a1'], 'DELETE', '/api/v2/oauth/applications/a1', null],
+    [['oauth', 'grants'], 'GET', '/api/v2/oauth/grants', null],
+    [['oauth', 'grant-revoke', 'gr1'], 'DELETE', '/api/v2/oauth/grants/gr1', null],
+    [['oauth', 'admin-apps', '--q', 'qa', '--status', 'active', '--page', '2'], 'GET', '/api/v2/admin/oauth/applications?q=qa&status=active&page=2', null],
+    [['oauth', 'admin-app-get', 'a1'], 'GET', '/api/v2/admin/oauth/applications/a1', null],
+    [['oauth', 'admin-app-review', 'a1', '--reviewed', 'false'], 'POST', '/api/v2/admin/oauth/applications/a1/review', { reviewed: false }],
+    [['oauth', 'admin-app-review', 'a1'], 'POST', '/api/v2/admin/oauth/applications/a1/review', {}],
+    [['oauth', 'admin-app-disable', 'a1'], 'POST', '/api/v2/admin/oauth/applications/a1/disable', null],
+    [['oauth', 'admin-app-lift-block', 'a1'], 'POST', '/api/v2/admin/oauth/applications/a1/lift-block', null],
+  ])
+})
+
+test('oauth app-create and app-rotate-secret: the secret goes to a new private file, or is printed once', async () => {
+  const app = { id: 'a1', name: 'QA', client_id: 'sola_x', client_secret: 'shh-secret', status: 'active', confidential: true }
+  await withServer(
+    () => ({ status: 201, body: app }),
+    async (api, seen) => {
+      const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+      const file = join(dir, 'qa.json')
+      const r = await signedIn(api, ['oauth', 'app-create', '--name', 'QA', '--redirect-uris', 'https://e/cb', '--allowed-scopes', 'openid,profile', '--confidential', 'true', '--credentials-out', file, '--json'])
+      assert.equal(r.code, 0, r.err)
+      assert.equal(seen[0]?.url, '/api/v2/oauth/applications')
+      assert.deepEqual(JSON.parse(seen[0]?.body ?? ''), { name: 'QA', redirect_uris: ['https://e/cb'], allowed_scopes: ['openid', 'profile'], confidential: true })
+      assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), app)
+      assert.equal((await stat(file)).mode & 0o777, 0o600)
+      assert.doesNotMatch(r.out, /shh-secret/)
+      assert.equal(JSON.parse(r.out).credentials_out, file)
+
+      const again = await signedIn(api, ['oauth', 'app-rotate-secret', 'a1', '--credentials-out', file])
+      assert.equal(again.code, 2)
+      assert.match(again.err, /it must not exist yet/)
+      assert.equal(seen.length, 1, 'no request when the file exists')
+
+      const shown = await signedIn(api, ['oauth', 'app-rotate-secret', 'a1'])
+      assert.equal(shown.code, 0, shown.err)
+      assert.equal(seen[1]?.url, '/api/v2/oauth/applications/a1/rotate-secret')
+      assert.match(shown.out, /client_secret: shh-secret\nShown once/)
+    },
+  )
+  await withServer(
+    () => ({ status: 422, body: { error: { code: 'invalid', message: 'reserved platform name' } } }),
+    async (api) => {
+      const file = join(await mkdtemp(join(tmpdir(), 'sola-cli-test-')), 'qa.json')
+      const r = await signedIn(api, ['oauth', 'app-create', '--name', 'Sola Login', '--credentials-out', file])
+      assert.equal(r.code, 1)
+      assert.match(r.err, /reserved platform name/)
+      await assert.rejects(stat(file), 'the reserved file is removed when the call fails')
+    },
+  )
+})
+
+test('oauth protocol: discovery, authorize, token, userinfo and revoke use the legacy paths at the API origin', async () => {
+  await withServer(
+    (req) => {
+      if (req.url.startsWith('/api/v1/oauth/token') && req.body.includes('code=bad')) return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code already used or expired' } }
+      if (req.url.startsWith('/api/v1/oauth/token')) return { status: 200, body: { access_token: 'AT-1', refresh_token: 'RT-1', id_token: 'ID-1', token_type: 'Bearer', expires_in: 3600, scope: 'openid' } }
+      return { status: 200, body: { ok: true } }
+    },
+    async (api, seen) => {
+      const dir = await mkdtemp(join(tmpdir(), 'sola-cli-test-'))
+      const creds = join(dir, 'qa.json')
+      await writeFile(creds, JSON.stringify({ client_id: 'sola_c', client_secret: 's:é' }))
+
+      const d = await signedIn(api, ['oauth', 'discovery'])
+      assert.equal(d.code, 0, d.err)
+      assert.equal(seen[0]?.url, '/.well-known/openid-configuration')
+      assert.equal(seen[0]?.headers.authorization, undefined)
+
+      const info = await signedIn(api, ['oauth', 'authorize-info', '--client-id', 'sola_c', '--redirect-uri', 'https://e/cb', '--scope', 'openid,profile', '--code-challenge', 'CH'])
+      assert.equal(info.code, 0, info.err)
+      assert.equal(seen[1]?.method, 'GET')
+      assert.equal(seen[1]?.url, '/api/v1/oauth/authorize?client_id=sola_c&redirect_uri=https%3A%2F%2Fe%2Fcb&response_type=code&scope=openid+profile&code_challenge=CH&code_challenge_method=S256')
+      assert.equal(seen[1]?.headers.authorization, 'Bearer tok-stored')
+
+      const az = await signedIn(api, ['oauth', 'authorize', '--client-id', 'sola_c', '--redirect-uri', 'https://e/cb', '--scope', 'openid', '--code-challenge', 'CH', '--state', 'xyz'])
+      assert.equal(az.code, 0, az.err)
+      assert.equal(seen[2]?.url, '/api/v1/oauth/authorize')
+      assert.deepEqual(JSON.parse(seen[2]?.body ?? ''), { client_id: 'sola_c', redirect_uri: 'https://e/cb', response_type: 'code', scope: 'openid', code_challenge: 'CH', code_challenge_method: 'S256', state: 'xyz', decision: 'allow' })
+
+      const tok = join(dir, 'tok.json')
+      const t = await signedIn(api, ['oauth', 'token', '--credentials-file', creds, '--code', 'C1', '--redirect-uri', 'https://e/cb', '--code-verifier', 'V', '--out', tok, '--json'])
+      assert.equal(t.code, 0, t.err)
+      assert.equal(seen[3]?.headers.authorization, `Basic ${Buffer.from('sola_c:s%3A%C3%A9').toString('base64')}`)
+      assert.equal(seen[3]?.headers['content-type'], 'application/x-www-form-urlencoded')
+      assert.equal(seen[3]?.body, 'grant_type=authorization_code&code=C1&redirect_uri=https%3A%2F%2Fe%2Fcb&code_verifier=V')
+      assert.deepEqual(JSON.parse(t.out), { token_type: 'Bearer', expires_in: 3600, scope: 'openid', out: tok })
+      assert.equal(JSON.parse(await readFile(tok, 'utf8')).refresh_token, 'RT-1')
+
+      const refresh = await signedIn(api, ['oauth', 'token', '--client-id', 'sola_pub', '--grant-type', 'refresh_token', '--token-file', tok, '--scope', 'openid'])
+      assert.equal(refresh.code, 0, refresh.err)
+      assert.equal(seen[4]?.headers.authorization, undefined)
+      assert.equal(seen[4]?.body, 'grant_type=refresh_token&refresh_token=RT-1&scope=openid&client_id=sola_pub')
+
+      const bad = join(dir, 'bad.json')
+      const e = await signedIn(api, ['oauth', 'token', '--credentials-file', creds, '--code', 'bad', '--redirect-uri', 'https://e/cb', '--code-verifier', 'V', '--out', bad])
+      assert.equal(e.code, 1)
+      assert.equal(e.err, 'invalid_grant: Authorization code already used or expired')
+      await assert.rejects(stat(bad))
+      const ej = await signedIn(api, ['oauth', 'token', '--credentials-file', creds, '--code', 'bad', '--redirect-uri', 'https://e/cb', '--code-verifier', 'V', '--json'])
+      assert.deepEqual(JSON.parse(ej.err), { error: 'invalid_grant', error_description: 'Authorization code already used or expired' })
+
+      const u = await signedIn(api, ['oauth', 'userinfo', '--token-file', tok])
+      assert.equal(u.code, 0, u.err)
+      assert.equal(seen.at(-1)?.url, '/api/v1/oauth/userinfo')
+      assert.equal(seen.at(-1)?.headers.authorization, 'Bearer AT-1')
+
+      const rv = await signedIn(api, ['oauth', 'revoke', '--credentials-file', creds, '--token-file', tok, '--which', 'access'])
+      assert.equal(rv.code, 0, rv.err)
+      assert.equal(seen.at(-1)?.url, '/api/v1/oauth/revoke')
+      assert.equal(seen.at(-1)?.body, 'token=AT-1')
+    },
+  )
+})
+
+test('oauth protocol commands check their flags before any request', async () => {
+  assert.match((await cli(['oauth', 'token', '--client-id', 'c'])).err, /authorization_code needs --code, --redirect-uri and --code-verifier/)
+  assert.match((await cli(['oauth', 'token', '--client-id', 'c', '--grant-type', 'refresh_token'])).err, /refresh_token needs --token-file/)
+  assert.match((await cli(['oauth', 'token', '--code', 'c', '--redirect-uri', 'u', '--code-verifier', 'v'])).err, /Give --client-id or --credentials-file/)
+  assert.match((await cli(['oauth', 'userinfo'])).err, /Give --token-file or set SOLA_OAUTH_ACCESS_TOKEN/)
+  const signedOut = await cli(['oauth', 'authorize', '--client-id', 'c', '--redirect-uri', 'u', '--scope', 'openid', '--code-challenge', 'x'])
+  assert.equal(signedOut.code, 1)
+  assert.match(signedOut.err, /^unauthorized: Not signed in/)
+  const p = await cli(['oauth', 'pkce', '--json'])
+  assert.equal(p.code, 0)
+  const pair = JSON.parse(p.out) as { code_verifier: string; code_challenge: string }
+  assert.equal(pair.code_challenge, createHash('sha256').update(pair.code_verifier).digest('base64url'))
 })
 
 test('notifications, event review and platform admins map flags and --data to the API', async () => {
