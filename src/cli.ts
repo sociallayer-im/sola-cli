@@ -22,12 +22,17 @@ import { eventReviewCommands, notificationCommands, platformAdminCommands } from
 import { conversationCommands, messageCommands } from './commands/message.ts'
 import { contentReportCommands, reportCommands } from './commands/report.ts'
 import { badgeClassCommands, badgeCommands, rememberCommands, voucherCommands } from './commands/badge.ts'
+import { boardCommands, commentCommands, eventDiscussionCommands, replyCommands, topicCommands, userTopicCommands } from './commands/discussion.ts'
+import { pollCommands } from './commands/poll.ts'
+import { eventFormCommands, formCommands, myFormCommands } from './commands/form.ts'
 
 export const commands: Command<Context>[] = [
   ...authCommands,
   ...meCommands,
+  ...myFormCommands,
   ...myEventCommands,
   ...userCommands,
+  ...userTopicCommands,
   ...handleCommands,
   ...groupCommands,
   ...groupMapCommands,
@@ -36,7 +41,9 @@ export const commands: Command<Context>[] = [
   ...teamCommands,
   ...cardCommands,
   ...eventCommands,
+  ...eventDiscussionCommands,
   ...eventRoleCommands,
+  ...eventFormCommands,
   ...seriesCommands,
   ...venueCommands,
   ...placeCommands,
@@ -68,6 +75,12 @@ export const commands: Command<Context>[] = [
   ...voucherCommands,
   ...badgeCommands,
   ...rememberCommands,
+  ...boardCommands,
+  ...topicCommands,
+  ...replyCommands,
+  ...commentCommands,
+  ...pollCommands,
+  ...formCommands,
 ]
 
 export function formatApiError(err: ApiError): string {

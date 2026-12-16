@@ -5,6 +5,7 @@ import type { Args, Command } from '../args.ts'
 import type { Context } from '../context.ts'
 import { autoTable } from '../format.ts'
 import { bool, type Field, int, json, list, num, oneOf, op, s } from '../op.ts'
+import { answersField } from './form.ts'
 
 const handleArg = { name: 'handle', describe: 'Group handle (or id)' }
 
@@ -119,7 +120,12 @@ const orderCreate = op({
   path: '/api/v2/events/{id}/tickets/{ticket_id}/orders',
   positionals: [{ name: 'id', describe: 'Event id' }, { name: 'ticket_id', describe: 'Ticket id' }],
   auth: true,
-  body: [s('price_id', 'Price to pay (when the ticket has several)', { flag: 'price' }), s('coupon', 'Coupon code'), s('chain', 'Crypto chain')],
+  body: [
+    s('price_id', 'Price to pay (when the ticket has several)', { flag: 'price' }),
+    s('coupon', 'Coupon code'),
+    s('chain', 'Crypto chain'),
+    answersField("Event tickets: answers to the event's application form"),
+  ],
   readable: (o: { id: string; status: string; amount: number }) => `Order ${o.id}: ${o.status}, amount ${o.amount}.`,
 })
 

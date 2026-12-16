@@ -54,6 +54,7 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola me registrations` | `GET /me/registrations` | Your registrations. |
 | `sola me registration ID` | `GET /me/registrations/{id}` | One of your registrations. |
 | `sola me team-events` | `GET /me/team-events` | Events you are on the team of. |
+| `sola me form-submissions` | `GET /me/form-submissions` | Forms you filled: your submissions, newest first, with each form. |
 
 ## user
 
@@ -67,6 +68,7 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola user groups ID [options]` | `GET /users/{id}/groups` | A user's groups. |
 | `sola user suggestions [options]` | `GET /users/suggestions` | People to follow. |
 | `sola user role-candidates [options]` | `GET /users/role-candidates` | People to pick for an event role (Soda/Surf). |
+| `sola user topics ID [options]` | `GET /users/{id}/topics` | A person's topics, newest first (Soda/Surf profile posts). |
 
 ## handle
 
@@ -170,14 +172,18 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola event email-recipients ID` | `GET /events/{id}/email-recipients` | How many registrants each email audience reaches (organizers). |
 | `sola event email ID --subject TEXT --content TEXT [options]` | `POST /events/{id}/emails` | Email the event's registrants (organizers). --test true sends only to your own email. |
 | `sola event track ID --track TEXT [options]` | `PUT /events/{id}/track` | Move an event into a program (track), or out of any with --track none. |
-| `sola event join ID [options]` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). |
-| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled. |
+| `sola event join ID [options]` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). `--answers` answers the event's application form (see `event-form`). |
+| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled; `--answers` when re-joining an event with an application form. |
 | `sola event participants ID [options]` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
 | `sola event approve ID PARTICIPANT_ID` | `POST /events/{id}/participants/{participant_id}/approve` | Approve an application (organizers). |
 | `sola event reject ID PARTICIPANT_ID [options]` | `POST /events/{id}/participants/{participant_id}/reject` | Reject an application or a waitlisted registration (organizers); --reason is mailed to them. |
 | `sola event withdraw ID PARTICIPANT_ID` (alias remove-participant) | `DELETE /events/{id}/participants/{participant_id}` | Withdraw your registration, or remove anyone's (organizers). It becomes cancelled. |
 | `sola event checkin ID --user USER_ID` (alias check-in) | `POST /events/{id}/participants/{user_id}/check-in` | Check a registered participant in (event organizers; idempotent). |
 | `sola event team-checkin ID USER_ID` | `POST /events/{id}/team/{user_id}/check-in` | Check in an event team member (Soda/Surf; owner or role holders; idempotent). |
+| `sola event star ID` | `PUT /events/{id}/star` | Star an event (idempotent). |
+| `sola event unstar ID` | `DELETE /events/{id}/star` | Unstar an event (idempotent). |
+| `sola event discussion ID [options]` | `GET /events/{id}/discussion` | A page of an event's discussion topics (Soda/Surf). |
+| `sola event discuss ID --content TEXT [options]` | `POST /events/{id}/discussion` | Post in an event's discussion (Soda/Surf); --sync-to-community also lists it in the group's forum. |
 
 ## event-role
 
@@ -287,7 +293,7 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 
 | Command | API | Notes |
 |---|---|---|
-| `sola order create ID TICKET_ID [options]` | `POST /events/{id}/tickets/{ticket_id}/orders` | Order a ticket: free ones succeed at once, paid ones hold a unit for 35 minutes. |
+| `sola order create ID TICKET_ID [options]` | `POST /events/{id}/tickets/{ticket_id}/orders` | Order a ticket: free ones succeed at once, paid ones hold a unit for 35 minutes. `--answers` answers the event's application form. |
 | `sola order get ID` | `GET /orders/{id}` | Show an order with refunds, history and cancellation terms. |
 | `sola order cancel ID` | `POST /orders/{id}/cancel` | Abandon your unpaid order (stock and coupon come back). |
 | `sola order pay ID [options]` | `POST /orders/{id}/payment` | Start paying your order: prints the checkout URL / WeChat or PayHub data. |
@@ -471,3 +477,117 @@ Who may message you: `sola me update --dm-policy everyone|community|following|no
 | `sola remember join ID` / `cancel ID` | `POST /remember/{id}/join`, `/cancel` | Join, or leave before it is minted. |
 | `sola remember mint ID` | `POST /remember/{id}/mint` | Mint: one badge per joiner (its creator, at least 2 joiners). |
 | `sola remember related-groups --users A,B` | `GET /remember/related-groups` | Pop-up cities the users attended events in. |
+## Discussion, polls and forms
+
+Group forums (`board`, `topic`, `reply`), `comment`s, stars (`event|topic|reply star`), the Soda/Surf event
+discussion (`event discussion|discuss`, `user topics`), group `poll`s, and forms (`event-form` for an event's
+application form, `form` for standalone ones). The forum and polls answer 404 where the site or the group has them
+off.
+
+- `poll create|update --options`: titles `A,B,C`, or JSON (`'["A, with a comma","B"]'`, `@FILE`); on update the list
+  is the whole set, so keep an option (and its votes) by its id: `'[{"id":"OPTION","title":"A"},"New"]'`.
+  `--groups`/`--teams` limit who may vote (`none`: back to the group's members). `--close-at` is a time like `--start`
+  (`--timezone` for a local one; `none` clears it).
+- `poll vote`: exactly one of `--option ID` (single choice), `--options ID,ID` (multiple choice: the whole set) and
+  `--value N` (number poll). Option ids are shown by `poll get`.
+- `--fields` (`event-form save`, `form create|update`): the whole list of questions as JSON; a bare string is a text
+  question: `'["Name", {"label":"Size","field_type":"select","options":["S","M"],"required":true}]'`. Keep a question
+  and its answers by its `id`; one left out is deleted with every answer to it.
+- `--answers` (`form submit`, `event-form answer|fill`, `event join`, `order create`): JSON by question id,
+  `'{"FIELD":"text","FIELD2":["choice","choice"]}'` (several choices are sent as `a|b`), or the API's
+  `[{"field_id":"FIELD","value":"text"}]`.
+- `poll export` and `form export` print the CSV as is (with its byte order mark): `sola form export FORM > answers.csv`.
+
+## board
+
+| Command | API | Notes |
+|---|---|---|
+| `sola board list HANDLE [options]` | `GET /groups/{handle}/boards` | The boards of a group's forum you may see. |
+| `sola board create HANDLE --name TEXT [options]` | `POST /groups/{handle}/boards` | Create a board (group managers). |
+| `sola board update ID [options]` | `PATCH /boards/{id}` | Change a board (group managers); --teams replaces its teams. |
+| `sola board delete ID` | `DELETE /boards/{id}` | Delete a board that never had a topic (group managers; archive it otherwise). |
+
+## topic
+
+| Command | API | Notes |
+|---|---|---|
+| `sola topic list HANDLE [options]` | `GET /groups/{handle}/topics` | A page of a group's topics: pinned first, then last active (or --collection newest\|unanswered). |
+| `sola topic create ID --title TEXT [options]` (alias post) | `POST /boards/{id}/topics` | Post a topic in a board. |
+| `sola topic get ID` | `GET /topics/{id}` | Show a topic with its content. |
+| `sola topic update ID [options]` | `PATCH /topics/{id}` | Change a topic: its author the text, a manager the board (--board, within the group). |
+| `sola topic delete ID` | `DELETE /topics/{id}` | Delete a topic (its author or a manager; managers may restore it). |
+| `sola topic restore ID` | `POST /topics/{id}/restore` | Restore a deleted topic (managers). |
+| `sola topic pin ID` | `POST /topics/{id}/pin` | Pin a topic (managers). |
+| `sola topic unpin ID` | `DELETE /topics/{id}/pin` | Unpin a topic (managers). |
+| `sola topic lock ID` | `POST /topics/{id}/lock` | Lock a topic: no more replies (its author or a manager). |
+| `sola topic unlock ID` | `DELETE /topics/{id}/lock` | Unlock a topic (its author or a manager; one a manager locked: managers only). |
+| `sola topic flag ID [options]` | `POST /topics/{id}/flag` | Hide a topic from all but its author and managers (managers). |
+| `sola topic unflag ID` | `DELETE /topics/{id}/flag` | Show a hidden topic again (managers). |
+| `sola topic star ID` | `PUT /topics/{id}/star` | Star a topic (idempotent). |
+| `sola topic unstar ID` | `DELETE /topics/{id}/star` | Unstar a topic (idempotent). |
+
+## reply
+
+| Command | API | Notes |
+|---|---|---|
+| `sola reply list ID [options]` | `GET /topics/{id}/replies` | A page of a topic's replies, oldest first. |
+| `sola reply create ID --content TEXT [options]` (alias post) | `POST /topics/{id}/replies` | Reply to a topic (--reply-to quotes another reply of the same topic). |
+| `sola reply update ID [options]` | `PATCH /replies/{id}` | Change a reply's content (its author, while the topic is not locked). |
+| `sola reply delete ID` | `DELETE /replies/{id}` | Delete a reply (its author or a manager; managers may restore it). |
+| `sola reply restore ID` | `POST /replies/{id}/restore` | Restore a deleted reply (managers). |
+| `sola reply flag ID [options]` | `POST /replies/{id}/flag` | Hide a reply from all but its author and managers (managers). |
+| `sola reply unflag ID` | `DELETE /replies/{id}/flag` | Show a hidden reply again (managers). |
+| `sola reply star ID` | `PUT /replies/{id}/star` | Star a reply (idempotent). |
+| `sola reply unstar ID` | `DELETE /replies/{id}/star` | Unstar a reply (idempotent). |
+
+## comment
+
+| Command | API | Notes |
+|---|---|---|
+| `sola comment list [options]` | `GET /comments` | A page of comments of one kind, newest first (by item and/or author). |
+| `sola comment create --kind TEXT --item-type TEXT --item TEXT [options]` (alias add) | `POST /comments` | Comment on an event, group, topic or reply (a feedback mails the event owner). |
+| `sola comment delete ID` | `DELETE /comments/{id}` | Remove a comment (its author, the item's managers, platform admins). |
+
+## poll
+
+| Command | API | Notes |
+|---|---|---|
+| `sola poll list HANDLE [options]` | `GET /groups/{handle}/polls` | A page of a group's polls, newest first. |
+| `sola poll get ID` | `GET /polls/{id}` | Show a poll as you see it (options with ids, counts if shown, your vote). |
+| `sola poll create HANDLE --title TEXT [options]` | `POST /groups/{handle}/polls` | Create a poll in a group (by the group's can_create_poll; managers always). |
+| `sola poll update ID [options]` | `PATCH /polls/{id}` | Change a poll (its author). --options is the full list: keep an option by its id (JSON), or its votes go. |
+| `sola poll delete ID` | `DELETE /polls/{id}` | Delete a poll (its author or a manager; managers may restore it). |
+| `sola poll vote ID [options]` | `PUT /polls/{id}/vote` | Vote, replacing your previous vote. Option ids are in `sola poll get`. |
+| `sola poll retract ID` (alias unvote) | `DELETE /polls/{id}/vote` | Withdraw your vote. |
+| `sola poll close ID` | `POST /polls/{id}/close` | Close a poll now, no mail (its author or a manager). |
+| `sola poll flag ID [options]` | `POST /polls/{id}/flag` | Hide a poll from all but its author and managers (managers). |
+| `sola poll unflag ID` | `DELETE /polls/{id}/flag` | Show a flagged poll again (managers). |
+| `sola poll restore ID` | `POST /polls/{id}/restore` | Bring back a deleted poll (managers). |
+| `sola poll export ID [options]` | `GET /polls/{id}/export` | The poll as CSV, printed as is (its author or a manager); --by voter needs who-chose-what access. |
+
+## event-form
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event-form get ID` | `GET /events/{id}/form` | An event's application form with its questions (None: no form). |
+| `sola event-form save ID --fields JSON\|@FILE [options]` (alias set) | `PUT /events/{id}/form` | Save an event's application form, created on the first save (operations level). --fields is the whole list. |
+| `sola event-form detach ID` (alias delete) | `DELETE /events/{id}/form` | Detach an event's form; the form and its answers stay (operations level). |
+| `sola event-form submissions ID` | `GET /events/{id}/form/submissions` | Every submission to an event's form, oldest first, with contact details (operations level). |
+| `sola event-form mine ID` | `GET /events/{id}/form/submissions/mine` | Your submission to an event's form (None: not yet). |
+| `sola event-form answer ID --answers JSON\|@FILE [options]` | `PATCH /events/{id}/form/submissions/mine` | Correct your answers to an event's form (replaces them) while the edit window is open. |
+| `sola event-form submission ID USER_ID` | `GET /events/{id}/form/submissions/{user_id}` | One applicant's submission (the applicant or the operations level). |
+| `sola event-form fill ID USER_ID --answers JSON\|@FILE [options]` | `PATCH /events/{id}/form/submissions/{user_id}` | Fill in the admin-only answers of an applicant's submission (operations level). |
+
+## form
+
+| Command | API | Notes |
+|---|---|---|
+| `sola form list` | `GET /forms` | Your forms: standalone ones and the forms of events you run, newest first. |
+| `sola form create [options]` | `POST /forms` | Create a standalone form (a draft unless --published true); share its id as the link. |
+| `sola form get ID` | `GET /forms/{id}` | A form and its questions (public when published). |
+| `sola form update ID [options]` | `PATCH /forms/{id}` | Change a form (its author; an event's form: the event's operations level). --fields is the whole list. |
+| `sola form delete ID` | `DELETE /forms/{id}` | Delete a standalone form with every response (its author). |
+| `sola form submit ID --answers JSON\|@FILE [options]` | `POST /forms/{id}/submissions` | Answer a published standalone form; submitting again replaces your answers. |
+| `sola form mine ID` | `GET /forms/{id}/submissions/mine` | Your submission to a form (None: not yet). |
+| `sola form submissions ID [options]` | `GET /forms/{id}/submissions` | A page of a form's responses, newest first (managers; anyone, names only, with public submissions). |
+| `sola form export ID` | `GET /forms/{id}/submissions.csv` | Every response as CSV, printed as is (the form's managers). |

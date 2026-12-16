@@ -496,6 +496,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/boards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a board that never had a topic (group managers)
+         * @description A board that has (or had: deleted topics count) topics is 422 `fields.board`: archive it instead.
+         */
+        delete: operations["SolaxWeb.Api.BoardController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a board (group managers)
+         * @description Only the fields sent change; `team_ids`, when sent, replaces the board's teams (other groups' teams are ignored). Archive with `archived: true`. 409 `frozen` on a frozen group.
+         */
+        patch: operations["SolaxWeb.Api.BoardController.update"];
+        trace?: never;
+    };
+    "/api/v2/boards/{id}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a topic in a board
+         * @description Posting follows the group's `can_post_topic` (managers always); a manager-only board takes managers' posts only. An invisible board is 404. Non-managers post at most one topic per 30 seconds and 10 an hour (429 `rate_limited`; a refused post does not count). `idempotency_key`: the same key and request replay the first response, another request under the same key is 409 `conflict`.
+         */
+        post: operations["SolaxWeb.Api.TopicController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/cities": {
         parameters: {
             query?: never;
@@ -513,6 +557,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of comments of one kind, newest first (public)
+         * @description Removed comments and comments on items the caller may not see (a private track's events, invisible forum items) are left out; a `recommendation` list also leaves out people the caller blocked or who blocked the caller.
+         */
+        get: operations["SolaxWeb.Api.CommentController.index"];
+        put?: never;
+        /**
+         * Comment on an item
+         * @description The item must exist and be visible to the caller (404; a forum item follows the forum's rules, an event in a private track needs access). A `feedback` comment mails the event's owner; a `comment` or `recommendation` on an event notifies its owner. 409 `frozen` for a frozen group's items.
+         */
+        post: operations["SolaxWeb.Api.CommentController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a comment (its author, the item's managers, platform admins) */
+        delete: operations["SolaxWeb.Api.CommentController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/content-reports": {
         parameters: {
             query?: never;
@@ -524,7 +609,7 @@ export interface paths {
         put?: never;
         /**
          * Report a topic or an event the caller can see (Soda/Surf)
-         * @description 201 `{id, status: "pending"}`; an event's owner is told at once ("活动收到举报"). 422 `举报类型无效` (other types), `暂不支持举报帖子` (topics, until the discussion feature), a blank or long reason; 404 missing or not visible; 409 `你已提交过举报，请等待处理`. 404 where the `content_reports` flag is off.
+         * @description 201 `{id, status: "pending"}`; an event's owner is told at once ("活动收到举报"). 422 `举报类型无效` (other types), a blank or long reason; 404 missing or not visible; 409 `你已提交过举报，请等待处理`. 404 where the `content_reports` flag is off.
          */
         post: operations["SolaxWeb.Api.ReportController.create_content"];
         delete?: never;
@@ -990,6 +1075,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/events/{id}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's discussion (Soda/Surf; public)
+         * @description Topics posted under the event that the caller may read, most recently active first (`sort=newest`: by creation). 404 without the `event_discussion` flag, for an event the caller may not view, or when the group's forum is off.
+         */
+        get: operations["SolaxWeb.Api.TopicController.event_index"];
+        put?: never;
+        /**
+         * Post in the event's discussion (Soda/Surf)
+         * @description Goes to the first listed board the caller may see and post in (422 `fields.board` when none). `sync_to_community` also lists it in the group's forum, for a public, published event only. Rate limited like topics; `idempotency_key` as for topics. The event's organizers are notified.
+         */
+        post: operations["SolaxWeb.Api.TopicController.event_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/events/{id}/email-recipients": {
         parameters: {
             query?: never;
@@ -1028,6 +1137,96 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v2/events/{id}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's application form, or null (public like the event)
+         * @description Every field is listed with its `for_admin` flag (the registration page shows applicants only the others).
+         */
+        get: operations["SolaxWeb.Api.EventFormController.show"];
+        /**
+         * Save the event's application form (operations level)
+         * @description Creates the form on the first save and updates the same form afterwards. It is always published, titled "Application Form" by default; `public_submissions` changes only when sent; `fields` is the whole list. A form does not turn on approval. 422 on a recurring event, a blank label or an option with `|`; 409 `frozen`.
+         */
+        put: operations["SolaxWeb.Api.EventFormController.save"];
+        post?: never;
+        /**
+         * Detach the event's application form (operations level)
+         * @description The form and its answers stay (in the hub, deletable afterwards); idempotent. 409 `frozen`.
+         */
+        delete: operations["SolaxWeb.Api.EventFormController.clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/events/{id}/form/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every submission to the event's form, oldest first (operations level) */
+        get: operations["SolaxWeb.Api.EventFormController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/events/{id}/form/submissions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's submission to the event's form, or null
+         * @description Answers to admin-only fields are not shown.
+         */
+        get: operations["SolaxWeb.Api.EventFormController.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct the caller's answers to the event's form
+         * @description While the application is pending, or attending / waitlisted on an event without approval (the answers stay approved). 422 once reviewed ("your application has already been reviewed and can no longer be edited"), for someone who has not applied, or with a required answer missing. The answers replace the previous ones; admin-only answers are kept.
+         */
+        patch: operations["SolaxWeb.Api.EventFormController.update_mine"];
+        trace?: never;
+    };
+    "/api/v2/events/{id}/form/submissions/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One applicant's submission, or null (the applicant or the operations level) */
+        get: operations["SolaxWeb.Api.EventFormController.show_submission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Fill in the admin-only answers of an applicant's submission (operations level)
+         * @description Only admin-only fields are written; the applicant's answers stay. 404 without a submission.
+         */
+        patch: operations["SolaxWeb.Api.EventFormController.fill_admin"];
         trace?: never;
     };
     "/api/v2/events/{id}/orders": {
@@ -1279,6 +1478,24 @@ export interface paths {
         patch: operations["SolaxWeb.Api.EventRoleController.update"];
         trace?: never;
     };
+    "/api/v2/events/{id}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Star the event (idempotent) */
+        put: operations["SolaxWeb.Api.StarController.star_event"];
+        post?: never;
+        /** Unstar the event (idempotent) */
+        delete: operations["SolaxWeb.Api.StarController.unstar_event"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/events/{id}/stripe-settings": {
         parameters: {
             query?: never;
@@ -1502,6 +1719,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My forms: the caller's standalone forms and the forms of events they run
+         * @description Newest first, with response and question counts; an event's form names its event (`event_id`).
+         */
+        get: operations["SolaxWeb.Api.FormController.index"];
+        put?: never;
+        /**
+         * Create a standalone form (any signed-in user)
+         * @description A draft unless `published: true`. A blank title is "Untitled Form". 422 for a blank label or an option containing `|`.
+         */
+        post: operations["SolaxWeb.Api.FormController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/forms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A form and its questions (public when published)
+         * @description A draft is the author's only; an event's form reads like its event. `can_edit` tells its managers.
+         */
+        get: operations["SolaxWeb.Api.FormController.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a standalone form with its responses (its author)
+         * @description 422 while an event uses it ("this form is in use by an event; detach it there first").
+         */
+        delete: operations["SolaxWeb.Api.FormController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a form (its author; an event's form: the event's operations level)
+         * @description Only the attributes sent change; `fields`, when sent, is the whole list (fields left out are deleted with their answers). An event's form stays published.
+         */
+        patch: operations["SolaxWeb.Api.FormController.update"];
+        trace?: never;
+    };
+    "/api/v2/forms/{id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of a form's responses, newest first
+         * @description The form's managers (with emails and phones), or anyone when it is published with `public_submissions` (names and avatars only); 403 otherwise.
+         */
+        get: operations["SolaxWeb.Api.FormController.submissions"];
+        put?: never;
+        /**
+         * Answer a published standalone form
+         * @description 201 for a first answer; 200 when it replaces the caller's previous one (one per person and form; back to pending). 422: a draft ("this form is not accepting responses"), an event's form ("this form belongs to an event; register there instead"), a missing required answer ("missing required fields: …").
+         */
+        post: operations["SolaxWeb.Api.FormController.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/forms/{id}/submissions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every response as CSV (the form's managers)
+         * @description UTF-8 with a byte order mark; columns: submitted at, name, then one per question. Every cell is quoted.
+         */
+        get: operations["SolaxWeb.Api.FormController.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/forms/{id}/submissions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's submission to a form, or null (to prefill it) */
+        get: operations["SolaxWeb.Api.FormController.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/groups": {
         parameters: {
             query?: never;
@@ -1549,6 +1879,30 @@ export interface paths {
          * @description Only the fields sent change. The handle never changes (422 `fields.handle`). `pin`/`top`/`featured` tags change only for platform admins; others' changes to them are ignored. 403 also when `parent_id` is a group the caller does not manage. 409 `frozen` on a frozen group.
          */
         patch: operations["SolaxWeb.Api.GroupController.update"];
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The boards of the group's forum the caller may see (public)
+         * @description Highest `sort` first, then oldest. Private boards are left out for those who may not see them; archived ones unless `include_archived`.
+         */
+        get: operations["SolaxWeb.Api.BoardController.index"];
+        put?: never;
+        /**
+         * Create a board (group managers)
+         * @description A missing `slug` is made from the name. 409 `frozen` on a frozen group.
+         */
+        post: operations["SolaxWeb.Api.BoardController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v2/groups/{handle}/calendar.ics": {
@@ -2099,6 +2453,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/groups/{handle}/polls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of the group's polls, newest first (public)
+         * @description Flagged polls are listed only for their author and the group's managers.
+         */
+        get: operations["SolaxWeb.Api.PollController.index"];
+        put?: never;
+        /**
+         * Create a poll in the group (by `can_create_poll`; managers always)
+         * @description Single choice by default. Choice polls need 2-20 options, number polls `min_value` < `max_value` and no options. Eligible groups must exist (422 `contains an unknown group`), teams must be this group's (422 `must be teams of this group`).
+         */
+        post: operations["SolaxWeb.Api.PollController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/groups/{handle}/popup-city-review": {
         parameters: {
             query?: never;
@@ -2238,6 +2616,26 @@ export interface paths {
          * @description Group managers. `track_ids` are copied onto passes issued from now on; `import_only` hides the ticket from sale (group-pass-import-only).
          */
         put: operations["SolaxWeb.Api.TicketController.pass_defaults"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/groups/{handle}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of the group's topics (public)
+         * @description Default order: pinned first, then most recently active (a reply bumps a topic under a month old). `collection=newest` orders by creation, `unanswered` keeps topics with no live reply. `tags` matches any (comma-separated); `search` is a literal title match (`%` and `_` are text). Hidden topics show only to their author and managers; event discussions not synced to the community never show.
+         */
+        get: operations["SolaxWeb.Api.TopicController.index"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2542,6 +2940,23 @@ export interface paths {
          * @description With `target_ids` (comma-separated user TSIDs, at most 100; more is 422) only the follows of those users.
          */
         get: operations["SolaxWeb.Api.FollowController.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/form-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forms I filled: the caller's submissions, newest first, with each form's questions */
+        get: operations["SolaxWeb.Api.FormController.filled"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3166,6 +3581,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/polls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A poll as the caller sees it (public)
+         * @description Counts are null while the results are hidden, `voters` null when who voted is hidden (`choice` null when what they chose is); the caller's own vote is always shown. A flagged poll is only for its author and managers, a deleted one for nobody (404).
+         */
+        get: operations["SolaxWeb.Api.PollController.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a poll (its author or a manager)
+         * @description Soft deletion: nobody reads it any more; managers may restore it.
+         */
+        delete: operations["SolaxWeb.Api.PollController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a poll (its author only)
+         * @description Only the fields sent change; `options` is the full list. After the first vote the title, options, type, range and eligibility change for ten minutes (then 422 `poll can no longer be edited after the first vote`) and the visibility not at all (422); content, `close_at` and `results` always change.
+         */
+        patch: operations["SolaxWeb.Api.PollController.update"];
+        trace?: never;
+    };
+    "/api/v2/polls/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a poll now (its author or a manager)
+         * @description No mail (only the deadline sweep mails). Closing a closed poll changes nothing.
+         */
+        post: operations["SolaxWeb.Api.PollController.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/polls/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The poll as CSV (its author or a manager)
+         * @description `by=option` (default): `option,votes,percentage`, or for a number poll `average,median,participants`. `by=voter`: `user_id,name,choice,voted_at`, refused (403, not downgraded) when the caller may not see who chose what.
+         */
+        get: operations["SolaxWeb.Api.PollController.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/polls/{id}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a poll from everyone but its author and managers (managers) */
+        post: operations["SolaxWeb.Api.PollController.flag"];
+        /** Show a flagged poll again (managers) */
+        delete: operations["SolaxWeb.Api.PollController.unflag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/polls/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring back a deleted poll (managers) */
+        post: operations["SolaxWeb.Api.PollController.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/polls/{id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Vote, replacing the caller's previous vote
+         * @description Open polls only (a past deadline counts as closed), never a flagged one, by the eligible: members of the poll's group, or of the listed groups or teams; managers always. The first vote starts the edit grace.
+         */
+        put: operations["SolaxWeb.Api.PollController.vote"];
+        post?: never;
+        /**
+         * Withdraw the caller's vote
+         * @description As voting: open polls the caller may vote on.
+         */
+        delete: operations["SolaxWeb.Api.PollController.retract"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/popup-cities": {
         parameters: {
             query?: never;
@@ -3372,6 +3914,77 @@ export interface paths {
          */
         post: operations["SolaxWeb.Api.RememberController.mint"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/replies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a reply (its author or a manager; managers may restore it) */
+        delete: operations["SolaxWeb.Api.ReplyController.delete"];
+        options?: never;
+        head?: never;
+        /** Change a reply's content (its author, while the topic is not locked) */
+        patch: operations["SolaxWeb.Api.ReplyController.update"];
+        trace?: never;
+    };
+    "/api/v2/replies/{id}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide the reply, with an optional reason (managers) */
+        post: operations["SolaxWeb.Api.ReplyController.flag"];
+        /** Unhide the reply (managers) */
+        delete: operations["SolaxWeb.Api.ReplyController.unflag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/replies/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a deleted reply (managers) */
+        post: operations["SolaxWeb.Api.ReplyController.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/replies/{id}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Star the reply (idempotent) */
+        put: operations["SolaxWeb.Api.StarController.star_reply"];
+        post?: never;
+        /** Unstar the reply (idempotent) */
+        delete: operations["SolaxWeb.Api.StarController.unstar_reply"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3671,6 +4284,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/topics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A topic with its content (public)
+         * @description 404 for a topic in a board the caller may not see, a hidden one (but for its author and managers) and a deleted one (for everyone).
+         */
+        get: operations["SolaxWeb.Api.TopicController.show"];
+        put?: never;
+        post?: never;
+        /** Delete a topic (its author or a manager; managers may restore it) */
+        delete: operations["SolaxWeb.Api.TopicController.delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a topic: its author the text, a manager the board
+         * @description Managers never change others' text (403). `board_id` moves the topic to another board of the group (managers; another group's board is 422 `fields.board_id`).
+         */
+        patch: operations["SolaxWeb.Api.TopicController.update"];
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide the topic, with an optional reason (managers)
+         * @description Its author still sees it, with the reason; nobody else but managers.
+         */
+        post: operations["SolaxWeb.Api.TopicController.flag"];
+        /** Unhide the topic (managers) */
+        delete: operations["SolaxWeb.Api.TopicController.unflag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lock the topic: no more replies (its author or a manager) */
+        post: operations["SolaxWeb.Api.TopicController.lock"];
+        /** Unlock the topic (its author or a manager; one a manager locked: managers only) */
+        delete: operations["SolaxWeb.Api.TopicController.unlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin the topic (managers) */
+        post: operations["SolaxWeb.Api.TopicController.pin"];
+        /** Unpin the topic (managers) */
+        delete: operations["SolaxWeb.Api.TopicController.unpin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of the topic's replies (public)
+         * @description Oldest first (`sort=newest`: newest first). Hidden replies show only to their author (with the reason) and managers; deleted ones to nobody.
+         */
+        get: operations["SolaxWeb.Api.ReplyController.index"];
+        put?: never;
+        /**
+         * Reply to a topic
+         * @description As posting a topic (the group's `can_post_topic`, board), on a topic that is not locked (403). `reply_to_id` quotes a reply of the same topic; another is dropped (Soda/Surf, `reply_quote_strict`: 422 `fields.reply_to_id`, also for a reply the caller cannot see). Non-managers reply at most once per 5 seconds and 60 times an hour (429).
+         */
+        post: operations["SolaxWeb.Api.ReplyController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a deleted topic (managers) */
+        post: operations["SolaxWeb.Api.TopicController.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/topics/{id}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Star the topic (idempotent) */
+        put: operations["SolaxWeb.Api.StarController.star_topic"];
+        post?: never;
+        /** Unstar the topic (idempotent) */
+        delete: operations["SolaxWeb.Api.StarController.unstar_topic"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/tracks/{id}": {
         parameters: {
             query?: never;
@@ -3925,6 +4679,26 @@ export interface paths {
          * @description Valid memberships, in the order the user joined. A frozen group is listed only to its own members. `role` filters, comma-separated.
          */
         get: operations["SolaxWeb.Api.UserController.groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's topics (Soda/Surf profile posts; public)
+         * @description Newest first: topics synced to the community, in boards the caller may see, of active groups with an open forum, not hidden (but for the caller's own). 404 without the `event_discussion` flag.
+         */
+        get: operations["SolaxWeb.Api.TopicController.user_index"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4625,6 +5399,72 @@ export interface components {
             /** @description TSID or handle */
             user_id: string;
         };
+        /** Board */
+        Board: {
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** @description 13-character TSID */
+            group_id: string;
+            /** @description 13-character TSID */
+            id: string;
+            name: string;
+            slug: string;
+            /** @description Higher first */
+            sort: number;
+            summary: string | null;
+            /** @description Teams that see a `team` board (shown to managers only; empty for others) */
+            teams: components["schemas"]["BoardTeam"][];
+            /** @description Live topics (not hidden, not deleted) */
+            topics_count: number;
+            /**
+             * @description public: everyone; member: the group's members; manager: its managers; team: members of `team_ids`
+             * @enum {string}
+             */
+            visibility: "public" | "member" | "manager" | "team";
+        };
+        /** BoardList */
+        BoardList: {
+            data: components["schemas"]["Board"][];
+        };
+        /** BoardRequest */
+        BoardRequest: {
+            archived?: boolean;
+            name: string;
+            /** @description Lowercase letters, digits and hyphens, unique in the group; made from the name when left out */
+            slug?: string;
+            sort?: number;
+            summary?: string | null;
+            /** @description The group's teams that see a `team` board (others are ignored); replaces them when sent */
+            team_ids?: string[];
+            /**
+             * @description public: everyone; member: the group's members; manager: its managers; team: members of `team_ids`
+             * @enum {string}
+             */
+            visibility?: "public" | "member" | "manager" | "team";
+        };
+        /** BoardTeam */
+        BoardTeam: {
+            /** @description 13-character TSID */
+            id: string;
+            name: string;
+        };
+        /** BoardUpdate */
+        BoardUpdate: {
+            archived?: boolean;
+            name?: string;
+            /** @description Lowercase letters, digits and hyphens, unique in the group; made from the name when left out */
+            slug?: string;
+            sort?: number;
+            summary?: string | null;
+            /** @description The group's teams that see a `team` board (others are ignored); replaces them when sent */
+            team_ids?: string[];
+            /**
+             * @description public: everyone; member: the group's members; manager: its managers; team: members of `team_ids`
+             * @enum {string}
+             */
+            visibility?: "public" | "member" | "manager" | "team";
+        };
         /**
          * Cancellation
          * @description Self-service cancellation terms (ticketing-self-service-cancel)
@@ -4645,6 +5485,50 @@ export interface components {
         /** CodeRedeem */
         CodeRedeem: {
             code: string;
+        };
+        /** Comment */
+        Comment: {
+            content: string | null;
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description 13-character TSID */
+            id: string;
+            /** @description 13-character TSID */
+            item_id: string;
+            /** @enum {string} */
+            item_type: "Event" | "Group" | "BadgeClass" | "Topic" | "Reply";
+            /** @enum {string} */
+            kind: "comment" | "feedback" | "recommendation" | "chat" | "checkin";
+            user: components["schemas"]["UserRef"];
+            /** CommentViewer */
+            viewer: {
+                /** @description Its author, the item's managers and platform admins */
+                can_remove: boolean;
+            };
+        };
+        /** CommentList */
+        CommentList: {
+            data: components["schemas"]["Comment"][];
+            /** @description Pass as `cursor` for the next page; null on the last page */
+            next_cursor: string | null;
+        };
+        /** CommentRequest */
+        CommentRequest: {
+            /** @description Required but for a check-in */
+            content?: string | null;
+            content_type?: string;
+            /** @description The item's id (a group also by handle) */
+            item_id: string;
+            /** @enum {string} */
+            item_type: "Event" | "Group" | "BadgeClass" | "Topic" | "Reply";
+            /** @enum {string} */
+            kind: "comment" | "feedback" | "recommendation" | "chat" | "checkin";
+        };
+        /** CommentViewer */
+        CommentViewer: {
+            /** @description Its author, the item's managers and platform admins */
+            can_remove: boolean;
         };
         /**
          * ContentReport
@@ -5354,6 +6238,17 @@ export interface components {
             /** @description Local dates (in `timezone`) with events, ascending */
             days: string[];
         };
+        /** EventDiscussionRequest */
+        EventDiscussionRequest: {
+            content: string;
+            /** @description 12–100 of `[A-Za-z0-9_-]`: the same key and request replay the first response; another request under the same key is 409 `conflict` */
+            idempotency_key?: string;
+            image_url?: string | null;
+            /** @description Also list it in the group's forum (a public, published event only) */
+            sync_to_community?: boolean;
+            /** @description Defaults to the content's first 40 characters */
+            title?: string | null;
+        };
         /**
          * EventEmailRecipients
          * @description How many addresses each audience reaches
@@ -5372,6 +6267,17 @@ export interface components {
             subject: string;
             /** @description Send only to the caller's own verified email (a preview) */
             test?: boolean;
+        };
+        /** EventFormRequest */
+        EventFormRequest: {
+            description?: string | null;
+            /** @description The whole list: fields left out are deleted with their answers */
+            fields: components["schemas"]["FormFieldRequest"][];
+            /** @description Unchanged when not sent */
+            public_submissions?: boolean;
+            submission_message?: string | null;
+            /** @description Blank: "Application Form" */
+            title?: string;
         };
         /**
          * EventImportDraft
@@ -5771,6 +6677,45 @@ export interface components {
             /** Format: binary */
             file: string;
         };
+        /** FilledForm */
+        FilledForm: {
+            answers: {
+                /** @description 13-character TSID */
+                field_id: string;
+                value: string | null;
+            }[];
+            form: {
+                description: string | null;
+                event_id: string | null;
+                fields: components["schemas"]["FormField"][];
+                /** @description 13-character TSID */
+                id: string;
+                submission_message: string | null;
+                title: string;
+            };
+            /** @description 13-character TSID */
+            form_id: string;
+            /** @description 13-character TSID */
+            id: string;
+            /**
+             * @description Event forms follow the application's review; standalone submissions stay pending
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["FormUser"];
+        };
+        /** FilledFormList */
+        FilledFormList: {
+            data: components["schemas"]["FilledForm"][];
+        };
+        /** FlagRequest */
+        FlagRequest: {
+            reason?: string | null;
+        };
         /** FloorPlan */
         FloorPlan: {
             /** @description The static layer as SVG (cacheable for good: the URL names its digest) */
@@ -5812,6 +6757,184 @@ export interface components {
             target_id: string;
             /** @enum {string} */
             target_type: "user" | "group" | "User" | "Group";
+        };
+        /** Form */
+        Form: {
+            /** @description The caller manages the form (edits it, reads and exports every response) */
+            can_edit: boolean;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
+            /** @description The event this form is the application form of (edited and answered there) */
+            event_id: string | null;
+            fields: components["schemas"]["FormField"][];
+            /** @description 13-character TSID */
+            id: string;
+            /** @description Everyone may read the answers (without contact details) while published */
+            public_submissions: boolean;
+            /** @description Unpublished = a draft (author only) */
+            published: boolean;
+            submission_message: string | null;
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** FormAnswersRequest */
+        FormAnswersRequest: {
+            /** @description Answers to the form's questions: unknown fields are dropped, a repeated field keeps its last value, blank values are not stored. A multi_select answer is its choices joined by `|`. */
+            answers: {
+                field_id: string;
+                value?: string | null;
+            }[];
+        };
+        /** FormField */
+        FormField: {
+            /** @enum {string} */
+            field_type: "text" | "textarea" | "select" | "multi_select" | "date" | "url" | "image" | "file";
+            for_admin: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            label: string;
+            options: string[];
+            position: number;
+            required: boolean;
+        };
+        /** FormFieldRequest */
+        FormFieldRequest: {
+            /** @description text, textarea, select, multi_select, date, url, image or file; anything else becomes text */
+            field_type?: string;
+            /** @description Filled in by the organizers; applicants neither answer nor need it */
+            for_admin?: boolean;
+            /** @description An existing field's id updates it; without one the field is new */
+            id?: string | null;
+            /** @description Required, not blank */
+            label: string;
+            /** @description select / multi_select only (dropped otherwise); an option may not contain `|` */
+            options?: string[];
+            /** @description Defaults to the index in the list */
+            position?: number;
+            required?: boolean;
+        };
+        /** FormList */
+        FormList: {
+            data: components["schemas"]["FormListItem"][];
+        };
+        /** FormListItem */
+        FormListItem: {
+            /** Format: date-time */
+            created_at: string;
+            event_id: string | null;
+            event_title: string | null;
+            field_count: number;
+            /** @description 13-character TSID */
+            id: string;
+            public_submissions: boolean;
+            published: boolean;
+            submission_count: number;
+            title: string;
+        };
+        /** FormOrNull */
+        FormOrNull: {
+            /** @description The caller manages the form (edits it, reads and exports every response) */
+            can_edit: boolean;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
+            /** @description The event this form is the application form of (edited and answered there) */
+            event_id: string | null;
+            fields: components["schemas"]["FormField"][];
+            /** @description 13-character TSID */
+            id: string;
+            /** @description Everyone may read the answers (without contact details) while published */
+            public_submissions: boolean;
+            /** @description Unpublished = a draft (author only) */
+            published: boolean;
+            submission_message: string | null;
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+        } | null;
+        /** FormRequest */
+        FormRequest: {
+            description?: string | null;
+            /** @description The whole list: fields left out are deleted with their answers */
+            fields?: components["schemas"]["FormFieldRequest"][];
+            /** @description Default false */
+            public_submissions?: boolean;
+            /** @description Default false (a draft) */
+            published?: boolean;
+            /** @description Shown on the receipt after submitting */
+            submission_message?: string | null;
+            /** @description Blank: "Untitled Form" */
+            title?: string;
+        };
+        /** FormSubmission */
+        FormSubmission: {
+            answers: {
+                /** @description 13-character TSID */
+                field_id: string;
+                value: string | null;
+            }[];
+            /** @description 13-character TSID */
+            form_id: string;
+            /** @description 13-character TSID */
+            id: string;
+            /**
+             * @description Event forms follow the application's review; standalone submissions stay pending
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["FormUser"];
+        };
+        /** FormSubmissionList */
+        FormSubmissionList: {
+            data: components["schemas"]["FormSubmission"][];
+        };
+        /** FormSubmissionOrNull */
+        FormSubmissionOrNull: {
+            answers: {
+                /** @description 13-character TSID */
+                field_id: string;
+                value: string | null;
+            }[];
+            /** @description 13-character TSID */
+            form_id: string;
+            /** @description 13-character TSID */
+            id: string;
+            /**
+             * @description Event forms follow the application's review; standalone submissions stay pending
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["FormUser"];
+        } | null;
+        /** FormSubmissionPage */
+        FormSubmissionPage: {
+            data: components["schemas"]["FormSubmission"][];
+            /** @description Pass as `cursor` for the next page */
+            next_cursor: string | null;
+            /** @description Every response to the form */
+            total: number;
+        };
+        /** FormUser */
+        FormUser: {
+            display_name: string;
+            /** @description The form's managers only (never on public responses) */
+            email?: string | null;
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            /** @description The form's managers only */
+            phone?: string | null;
         };
         /** GoogleSessionRequest */
         GoogleSessionRequest: {
@@ -6802,6 +7925,11 @@ export interface components {
         };
         /** OrderRequest */
         OrderRequest: {
+            /** @description Answers to the form's questions: unknown fields are dropped, a repeated field keeps its last value, blank values are not stored. A multi_select answer is its choices joined by `|`. */
+            answers?: {
+                field_id: string;
+                value?: string | null;
+            }[];
             /** @description Crypto prices on several chains */
             chain?: string;
             /** @description A coupon code of the event */
@@ -6875,6 +8003,11 @@ export interface components {
         ParticipantStatus: "attending" | "pending" | "awaiting_payment" | "waitlisted" | "declined" | "maybe" | "cancelled";
         /** ParticipantUpdate */
         ParticipantUpdate: {
+            /** @description Re-joining (attending, maybe): answers to the event's application form, replacing the saved ones. Omitted: the saved answers must cover every required question of the form as it is now. */
+            answers?: {
+                field_id: string;
+                value?: string | null;
+            }[];
             /** @enum {string} */
             status: "attending" | "maybe" | "cancelled";
         };
@@ -7257,6 +8390,250 @@ export interface components {
             data: components["schemas"]["Profile"][];
             total: number;
         };
+        /** Poll */
+        Poll: {
+            /** @description Open, and the caller is its author or a manager */
+            can_close: boolean;
+            /** @description Its author or a manager */
+            can_delete: boolean;
+            /** @description The author (only the author edits a poll) */
+            can_edit: boolean;
+            /** @description Its author or a manager (by option) */
+            can_export: boolean;
+            /** @description May export by voter (sees who chose what) */
+            can_export_voters: boolean;
+            /** @description A group manager: flag, unflag, restore */
+            can_manage: boolean;
+            /** @description The counts are shown */
+            can_see_results: boolean;
+            /** @description Open, not flagged, and the caller is eligible */
+            can_vote: boolean;
+            /**
+             * Format: date-time
+             * @description Deadline; once past, the poll reads as closed
+             */
+            close_at: string | null;
+            /** @description Stamped, or past its deadline */
+            closed: boolean;
+            /**
+             * Format: date-time
+             * @description Stamped by a manual close or the deadline sweep
+             */
+            closed_at: string | null;
+            content: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Title, options, type, range and eligibility still change */
+            editable: boolean;
+            eligible_groups: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+                nickname: string | null;
+            }[];
+            eligible_teams: {
+                /** @description 13-character TSID */
+                id: string;
+                name: string;
+            }[];
+            /**
+             * Format: date-time
+             * @description The first vote; never cleared by a retraction
+             */
+            first_voted_at: string | null;
+            /** @description Shown to its author and managers */
+            flag_reason: string | null;
+            /** @description Hidden by a manager (seen by its author and managers) */
+            flagged: boolean;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+            };
+            /** @description 13-character TSID */
+            id: string;
+            max_value: number | null;
+            min_value: number | null;
+            /** @description The caller's vote */
+            my_vote: {
+                option_ids: string[];
+                value: number | null;
+            } | null;
+            options: {
+                /** @description 13-character TSID */
+                id: string;
+                position: number;
+                title: string;
+                /** @description null when the caller may not see the results */
+                votes_count: number | null;
+            }[];
+            /** @enum {string} */
+            poll_type: "single" | "multiple" | "number";
+            /** @enum {string} */
+            results: "always" | "on_vote" | "on_close" | "manager_only";
+            /** @description Number polls whose results the caller may see */
+            stats: {
+                average: number | null;
+                count: number;
+                distribution: {
+                    count: number;
+                    value: number;
+                }[];
+                median: number | null;
+            } | null;
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            /** @enum {string} */
+            visibility: "public" | "participants" | "secret";
+            /** @description null when the caller may not see who voted */
+            voters: {
+                /** @description null when the caller may not see what people chose */
+                choice: {
+                    option_ids: string[];
+                    value: number | null;
+                } | null;
+                user: components["schemas"]["UserRef"];
+                /** Format: date-time */
+                voted_at: string;
+            }[] | null;
+            /** @description People who voted (not votes) */
+            votes_count: number;
+        };
+        /** PollFlagRequest */
+        PollFlagRequest: {
+            /** @description Shown to the author */
+            reason?: string | null;
+        };
+        /** PollList */
+        PollList: {
+            data: components["schemas"]["PollSummary"][];
+            next_cursor: string | null;
+        };
+        /** PollRequest */
+        PollRequest: {
+            /**
+             * Format: date-time
+             * @description Deadline (RFC 3339)
+             */
+            close_at?: string | null;
+            /** @description Description, at most 64 KB */
+            content?: string | null;
+            /** @description Members of these groups may vote (instead of this group's members) */
+            eligible_group_ids?: string[];
+            /** @description Members of these teams of this group may vote (instead of all its members) */
+            eligible_team_ids?: string[];
+            /** @description Number polls; greater than `min_value` */
+            max_value?: number | null;
+            /** @description Number polls */
+            min_value?: number | null;
+            /** @description Choice polls: 2-20 options, titles at most 200 characters. On update the full list: an `id` keeps (and renames) an option, missing ones are deleted with their votes, new titles are added */
+            options?: {
+                /** @description 13-character TSID */
+                id?: string;
+                title: string;
+            }[];
+            /**
+             * @default single
+             * @enum {string}
+             */
+            poll_type: "single" | "multiple" | "number";
+            /**
+             * @description When the counts show
+             * @enum {string}
+             */
+            results?: "always" | "on_vote" | "on_close" | "manager_only";
+            title: string;
+            /**
+             * @description Who voted and what: public (both), participants (who), secret (neither)
+             * @enum {string}
+             */
+            visibility?: "public" | "participants" | "secret";
+        };
+        /** PollSummary */
+        PollSummary: {
+            /**
+             * Format: date-time
+             * @description Deadline; once past, the poll reads as closed
+             */
+            close_at: string | null;
+            /** @description Stamped, or past its deadline */
+            closed: boolean;
+            /**
+             * Format: date-time
+             * @description Stamped by a manual close or the deadline sweep
+             */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Hidden by a manager (seen by its author and managers) */
+            flagged: boolean;
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+            };
+            /** @description 13-character TSID */
+            id: string;
+            max_value: number | null;
+            min_value: number | null;
+            /** @enum {string} */
+            poll_type: "single" | "multiple" | "number";
+            /** @enum {string} */
+            results: "always" | "on_vote" | "on_close" | "manager_only";
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            /** @enum {string} */
+            visibility: "public" | "participants" | "secret";
+            /** @description People who voted (not votes) */
+            votes_count: number;
+        };
+        /**
+         * PollUpdate
+         * @description Only the fields sent change. After the first vote title, options, type, range and eligibility change for ten minutes, visibility not at all
+         */
+        PollUpdate: {
+            /**
+             * Format: date-time
+             * @description Deadline (RFC 3339)
+             */
+            close_at?: string | null;
+            /** @description Description, at most 64 KB */
+            content?: string | null;
+            /** @description Members of these groups may vote (instead of this group's members) */
+            eligible_group_ids?: string[];
+            /** @description Members of these teams of this group may vote (instead of all its members) */
+            eligible_team_ids?: string[];
+            /** @description Number polls; greater than `min_value` */
+            max_value?: number | null;
+            /** @description Number polls */
+            min_value?: number | null;
+            /** @description Choice polls: 2-20 options, titles at most 200 characters. On update the full list: an `id` keeps (and renames) an option, missing ones are deleted with their votes, new titles are added */
+            options?: {
+                /** @description 13-character TSID */
+                id?: string;
+                title: string;
+            }[];
+            /**
+             * @default single
+             * @enum {string}
+             */
+            poll_type: "single" | "multiple" | "number";
+            /**
+             * @description When the counts show
+             * @enum {string}
+             */
+            results?: "always" | "on_vote" | "on_close" | "manager_only";
+            title?: string;
+            /**
+             * @description Who voted and what: public (both), participants (who), secret (neither)
+             * @enum {string}
+             */
+            visibility?: "public" | "participants" | "secret";
+        };
         /** PopupCityReview */
         PopupCityReview: {
             /** @enum {string} */
@@ -7478,6 +8855,11 @@ export interface components {
         };
         /** RegistrationRequest */
         RegistrationRequest: {
+            /** @description Answers to the form's questions: unknown fields are dropped, a repeated field keeps its last value, blank values are not stored. A multi_select answer is its choices joined by `|`. */
+            answers?: {
+                field_id: string;
+                value?: string | null;
+            }[];
             /** @description A note to the organizers */
             message?: string;
             /**
@@ -7958,6 +9340,63 @@ export interface components {
             message?: string | null;
             start_time?: string | null;
             value?: number | null;
+        };
+        /** Reply */
+        Reply: {
+            content: string;
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            flag_reason: string | null;
+            flagged: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            /** @description The quoted reply */
+            reply_to_id: string | null;
+            /** UserRef */
+            reply_to_user: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            stars_count: number;
+            /** @description 13-character TSID */
+            topic_id: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            /** ReplyViewer */
+            viewer: {
+                /** @description The author, while the topic is open */
+                can_edit: boolean;
+                can_manage: boolean;
+                starred: boolean;
+            };
+        };
+        /** ReplyList */
+        ReplyList: {
+            data: components["schemas"]["Reply"][];
+            next_page: number | null;
+        };
+        /** ReplyRequest */
+        ReplyRequest: {
+            content: string;
+            content_type?: string;
+            /** @description A reply of the same topic */
+            reply_to_id?: string | null;
+        };
+        /** ReplyUpdate */
+        ReplyUpdate: {
+            content?: string;
+            content_type?: string;
+        };
+        /** ReplyViewer */
+        ReplyViewer: {
+            /** @description The author, while the topic is open */
+            can_edit: boolean;
+            can_manage: boolean;
+            starred: boolean;
         };
         /**
          * Report
@@ -8458,6 +9897,11 @@ export interface components {
                 want_to_meet?: string | null;
             };
         };
+        /** StarState */
+        StarState: {
+            starred: boolean;
+            stars_count: number;
+        };
         /**
          * StripeSetting
          * @description One of the caller's Stripe keys; never the key itself
@@ -8913,6 +10357,125 @@ export interface components {
             /** @description 13-character TSID */
             id: string;
         } | null;
+        /** Topic */
+        Topic: {
+            /** TopicBoard */
+            board: {
+                /** @description 13-character TSID */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            /** @description Locked: no more replies */
+            closed: boolean;
+            /** @description Single topic responses only */
+            content?: string | null;
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Soda/Surf event discussion */
+            event_id: string | null;
+            /** @description At most 600 characters of the text */
+            excerpt: string;
+            flag_reason: string | null;
+            /** @description Hidden by a manager (seen by its author and managers) */
+            flagged: boolean;
+            /** TopicGroup */
+            group: {
+                handle: string;
+                /** @description 13-character TSID */
+                id: string;
+            };
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            /** @description Cover image and attached images, at most 9 */
+            images: string[];
+            /** Format: date-time */
+            last_active_at: string;
+            last_reply: {
+                /** Format: date-time */
+                created_at: string;
+                user: components["schemas"]["UserRef"];
+            } | null;
+            pinned: boolean;
+            /** @description Live replies */
+            replies_count: number;
+            stars_count: number;
+            /** @description false: an event discussion kept out of the group's and the author's lists */
+            sync_to_community: boolean;
+            tags: string[];
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            user: components["schemas"]["UserRef"];
+            /** TopicViewer */
+            viewer: {
+                /** @description May PATCH it (its author the text, a manager the board) */
+                can_edit: boolean;
+                /** @description May change the text (the author) */
+                can_edit_content: boolean;
+                can_lock: boolean;
+                /** @description Pin, hide, restore, move (managers) */
+                can_manage: boolean;
+                can_reply: boolean;
+                starred: boolean;
+            };
+        };
+        /** TopicBoard */
+        TopicBoard: {
+            /** @description 13-character TSID */
+            id: string;
+            name: string;
+            slug: string;
+        };
+        /** TopicGroup */
+        TopicGroup: {
+            handle: string;
+            /** @description 13-character TSID */
+            id: string;
+        };
+        /** TopicList */
+        TopicList: {
+            data: components["schemas"]["Topic"][];
+            next_page: number | null;
+        };
+        /** TopicRequest */
+        TopicRequest: {
+            /** @description At most 64 KB */
+            content?: string | null;
+            /** @description Default `text` */
+            content_type?: string;
+            /** @description 12–100 of `[A-Za-z0-9_-]`: the same key and request replay the first response; another request under the same key is 409 `conflict` */
+            idempotency_key?: string;
+            image_url?: string | null;
+            tags?: string[];
+            title: string;
+        };
+        /** TopicUpdate */
+        TopicUpdate: {
+            /** @description Move to another board of the group (managers) */
+            board_id?: string;
+            /** @description At most 64 KB */
+            content?: string | null;
+            /** @description Default `text` */
+            content_type?: string;
+            image_url?: string | null;
+            tags?: string[];
+            title?: string;
+        };
+        /** TopicViewer */
+        TopicViewer: {
+            /** @description May PATCH it (its author the text, a manager the board) */
+            can_edit: boolean;
+            /** @description May change the text (the author) */
+            can_edit_content: boolean;
+            can_lock: boolean;
+            /** @description Pin, hide, restore, move (managers) */
+            can_manage: boolean;
+            can_reply: boolean;
+            starred: boolean;
+        };
         /** Track */
         Track: {
             /** Format: date-time */
@@ -9046,7 +10609,7 @@ export interface components {
             handle: string | null;
             /** @description 13-character TSID */
             id: string;
-        };
+        } | null;
         /** UserSuggestion */
         UserSuggestion: {
             /** Format: date-time */
@@ -9162,6 +10725,16 @@ export interface components {
         /** VerifyRequest */
         VerifyRequest: {
             txhash?: string;
+        };
+        /**
+         * VoteRequest
+         * @description Single polls `option_id`, multiple polls `option_ids` (the full set), number polls `value`
+         */
+        VoteRequest: {
+            /** @description 13-character TSID */
+            option_id?: string;
+            option_ids?: string[];
+            value?: number;
         };
         /** Voucher */
         Voucher: {
@@ -12089,6 +13662,227 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.BoardController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Board id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such board */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The board has topics */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BoardController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Board id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Board */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Board */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such board */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Board id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Topic */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicRequest"];
+            };
+        };
+        responses: {
+            /** @description Topic */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description May not post here */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such board, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen, or the key was used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Posting too quickly */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.LookupController.cities": {
         parameters: {
             query?: never;
@@ -12105,6 +13899,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CityList"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.CommentController.index": {
+        parameters: {
+            query: {
+                kind: "comment" | "feedback" | "recommendation" | "chat" | "checkin";
+                item_type?: "Event" | "Group" | "BadgeClass" | "Topic" | "Reply";
+                item_id?: string;
+                /** @description User id or handle */
+                author?: string;
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentList"];
+                };
+            };
+            /** @description Invalid parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.CommentController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Comment */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.CommentController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Comment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such comment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -14139,6 +16098,133 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.TopicController.event_index": {
+        parameters: {
+            query?: {
+                sort?: "active" | "newest";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicList"];
+                };
+            };
+            /** @description No such event, or no discussion */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.event_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Discussion */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventDiscussionRequest"];
+            };
+        };
+        responses: {
+            /** @description Topic */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description May not post */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or no discussion */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen, or the key was used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Posting too quickly */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.EventEmailController.recipients": {
         parameters: {
             query?: never;
@@ -14261,6 +16347,441 @@ export interface operations {
                 };
             };
             /** @description Invalid fields, or nobody to reach */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Form or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormOrNull"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Form */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Form */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the event's operations level */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detached */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the event's operations level */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submissions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the event's operations level */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submission or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionOrNull"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.update_mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Answers */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormAnswersRequest"];
+            };
+        };
+        responses: {
+            /** @description Submission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or it has no form */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not editable, or invalid answers */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.show_submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+                /** @description The applicant's id */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submission or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionOrNull"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Neither the applicant nor the operations level */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventFormController.fill_admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+                /** @description The applicant's id */
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Answers */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormAnswersRequest"];
+            };
+        };
+        responses: {
+            /** @description Submission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the event's operations level */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event, form or submission */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid answers */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -15513,6 +18034,124 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.StarController.star_event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.StarController.unstar_event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PaymentSettingController.for_event": {
         parameters: {
             query?: never;
@@ -16259,6 +18898,11 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    /** @description Answers to the form's questions: unknown fields are dropped, a repeated field keeps its last value, blank values are not stored. A multi_select answer is its choices joined by `|`. */
+                    answers?: {
+                        field_id: string;
+                        value?: string | null;
+                    }[];
                     /** @description Crypto prices on several chains */
                     chain?: string;
                     /** @description A coupon code of the event */
@@ -16964,6 +19608,458 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.FormController.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Form */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormRequest"];
+            };
+        };
+        responses: {
+            /** @description Form */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Form */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The event's group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description In use by an event */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Form */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormRequest"];
+            };
+        };
+        responses: {
+            /** @description Form */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Form"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The event's group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.submissions": {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Responses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionPage"];
+                };
+            };
+            /** @description Private responses */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid `limit` or `cursor` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Answers */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormAnswersRequest"];
+            };
+        };
+        responses: {
+            /** @description Replaced submission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            /** @description New submission */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmission"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not accepting, or invalid answers */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the form's manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Form id (its link) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submission or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionOrNull"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such form, or a draft that is not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.GroupController.index": {
         parameters: {
             query?: {
@@ -17198,6 +20294,113 @@ export interface operations {
                 };
             };
             /** @description No such group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BoardController.index": {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Boards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardList"];
+                };
+            };
+            /** @description No such group, or its forum is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BoardController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Board */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardRequest"];
+            };
+        };
+        responses: {
+            /** @description Board */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager of the group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or its forum is off */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -19499,6 +22702,126 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.PollController.index": {
+        parameters: {
+            query?: {
+                /** @description Open (not closed, deadline ahead) or closed (stamped or past the deadline) */
+                status?: "open" | "closed";
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Polls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollList"];
+                };
+            };
+            /** @description No such group, or no polls in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid `limit` or `cursor` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** @description Poll */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollRequest"];
+            };
+        };
+        responses: {
+            /** @description Poll */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `can_create_poll` does not admit the caller */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no polls in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PopupCityController.review": {
         parameters: {
             query?: never;
@@ -20199,6 +23522,61 @@ export interface operations {
             };
             /** @description The provider refused */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.index": {
+        parameters: {
+            query?: {
+                /** @description Board id */
+                board?: string;
+                board_slug?: string;
+                /** @description Comma-separated; any of them */
+                tags?: string;
+                search?: string;
+                /** @description User id or handle */
+                author?: string;
+                /** @description User id or handle */
+                starred_by?: string;
+                collection?: "newest" | "unanswered";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Handle, TSID or legacy id */
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicList"];
+                };
+            };
+            /** @description No such group, or its forum is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid parameters */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21279,6 +24657,35 @@ export interface operations {
             };
             /** @description Bad parameter */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.FormController.filled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submissions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilledFormList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24258,6 +27665,602 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.PollController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author or a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Changes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollUpdate"];
+            };
+        };
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author or a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.export": {
+        parameters: {
+            query?: {
+                by?: "option" | "voter";
+            };
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the author or a manager, or choices are hidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reason */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PollFlagRequest"];
+            };
+        };
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Reason too long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.unflag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Vote */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Closed, flagged, or the caller is not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an option of the poll, or out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PollController.retract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Poll id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Closed, flagged, or the caller is not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such poll, or no polls in its group or on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PopupCityController.index": {
         parameters: {
             query?: never;
@@ -25541,6 +29544,436 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.ReplyController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such reply, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reply */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such reply, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reason */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FlagRequest"];
+            };
+        };
+        responses: {
+            /** @description Reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such reply, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.unflag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such reply, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such reply, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.StarController.star_reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.StarController.unstar_reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reply id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.ReportController.index": {
         parameters: {
             query?: {
@@ -26634,6 +31067,831 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.TopicController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Topic */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicUpdate"];
+            };
+        };
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reason */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FlagRequest"];
+            };
+        };
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.unflag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.unpin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.index": {
+        parameters: {
+            query?: {
+                sort?: "oldest" | "newest";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Replies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyList"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReplyController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reply */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Reply */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Locked, or may not post */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Replying too quickly */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such topic, or not readable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.StarController.star_topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.StarController.unstar_topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Topic id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Star state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such item, or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The group is frozen (topics and replies) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.TrackController.show": {
         parameters: {
             query?: never;
@@ -27376,6 +32634,50 @@ export interface operations {
                 };
             };
             /** @description Unknown role */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.TopicController.user_index": {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description User id or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicList"];
+                };
+            };
+            /** @description No such person, or not on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid parameters */
             422: {
                 headers: {
                     [name: string]: unknown;
