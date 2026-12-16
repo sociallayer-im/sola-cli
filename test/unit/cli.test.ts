@@ -1069,3 +1069,119 @@ test('oauth protocol commands check their flags before any request', async () =>
   const pair = JSON.parse(p.out) as { code_verifier: string; code_challenge: string }
   assert.equal(pair.code_challenge, createHash('sha256').update(pair.code_verifier).digest('base64url'))
 })
+
+test('notifications, event review and platform admins map flags and --data to the API', async () => {
+  await runCases([
+    [['notification', 'list', '--limit', '50', '--cursor', 'c1'], 'GET', '/api/v2/notifications?limit=50&before=c1', null],
+    [['notification', 'summary'], 'GET', '/api/v2/notifications/summary', null],
+    [['notification', 'tasks', '--page', '2'], 'GET', '/api/v2/notifications/tasks?page=2', null],
+    [['notification', 'read', '--ids', 'n1,n2'], 'POST', '/api/v2/notifications/mark-read', { ids: ['n1', 'n2'] }],
+    [['notification', 'read', '--all', 'true'], 'POST', '/api/v2/notifications/mark-read', { all: true }],
+    [['notification', 'read-all'], 'POST', '/api/v2/notifications/mark-all-read', null],
+    [['notification', 'review', 'n1'], 'GET', '/api/v2/notifications/n1/review', null],
+    [['event-review', 'list', '--group', 'g1'], 'GET', '/api/v2/event-reviews?group_id=g1', null],
+    [['event-review', 'approve', 'e1'], 'POST', '/api/v2/events/e1/approve', null],
+    [['event-review', 'reject', 'e1', '--reason', 'Off topic'], 'POST', '/api/v2/events/e1/reject', { reason: 'Off topic' }],
+    [['event-review', 'reject', 'e1'], 'POST', '/api/v2/events/e1/reject', {}],
+    [['platform-admin', 'list', '--limit', '10', '--offset', '20'], 'GET', '/api/v2/platform-admins?limit=10&offset=20', null],
+    [['platform-admin', 'add', '--user', 'ada'], 'POST', '/api/v2/platform-admins', { user_id: 'ada' }],
+    [['platform-admin', 'add', '--data', '{"user_id":"u1"}'], 'POST', '/api/v2/platform-admins', { user_id: 'u1' }],
+    [['platform-admin', 'add'], /Missing required flag --user/],
+    [['platform-admin', 'remove', 'ada'], 'DELETE', '/api/v2/platform-admins/ada', null],
+  ])
+})
+
+test('direct messages and reports map flags and --data to the API', async () => {
+  await runCases([
+    [['conversation', 'list', '--box', 'requests', '--page', '2'], 'GET', '/api/v2/conversations?box=requests&page=2', null],
+    [['conversation', 'list', '--box', 'spam'], /--box must be one of inbox, requests/],
+    [['conversation', 'unread'], 'GET', '/api/v2/conversations/unread-count', null],
+    [['conversation', 'start', '--to', 'ada', '--body', 'Hi'], 'POST', '/api/v2/conversations', { to: 'ada', body: 'Hi' }],
+    [['conversation', 'start', '--to', 'ada'], /Missing required flag --body/],
+    [['conversation', 'get', 'c1'], 'GET', '/api/v2/conversations/c1', null],
+    [['conversation', 'delete', 'c1'], 'DELETE', '/api/v2/conversations/c1', null],
+    [['conversation', 'messages', 'c1', '--before', 'm9'], 'GET', '/api/v2/conversations/c1/messages?before=m9', null],
+    [['conversation', 'send', 'c1', '--body', 'Hello'], 'POST', '/api/v2/conversations/c1/messages', { body: 'Hello' }],
+    [['conversation', 'read', 'c1'], 'POST', '/api/v2/conversations/c1/read', null],
+    [['conversation', 'accept', 'c1'], 'POST', '/api/v2/conversations/c1/accept', null],
+    [['conversation', 'mute', 'c1'], 'POST', '/api/v2/conversations/c1/mute', null],
+    [['conversation', 'unmute', 'c1'], 'DELETE', '/api/v2/conversations/c1/mute', null],
+    [['conversation', 'permission', 'ada'], 'GET', '/api/v2/users/ada/dm-permission', null],
+    [['message', 'report', 'm1', '--reason', 'spam'], 'POST', '/api/v2/messages/m1/reports', { reason: 'spam' }],
+    [['message', 'context', 'm1'], 'GET', '/api/v2/messages/m1/context', null],
+    [['report', 'create', '--target-type', 'User', '--target-id', 'u1', '--reason', 'spam'], 'POST', '/api/v2/reports', { target_type: 'User', target_id: 'u1', reason: 'spam' }],
+    [['report', 'create', '--target-type', 'User'], /Missing required flag --reason/],
+    [['report', 'list', '--status', 'open', '--page', '1', '--limit', '5'], 'GET', '/api/v2/reports?status=open&page=1&limit=5', null],
+    [['report', 'resolve', 'r1', '--status', 'dismissed', '--note', 'ok'], 'POST', '/api/v2/reports/r1/resolve', { status: 'dismissed', note: 'ok' }],
+    [['report', 'resolve', 'r1', '--status', 'open'], /--status must be one of resolved, dismissed/],
+    [['content-report', 'create', '--target-type', 'Event', '--target-id', 'e1', '--reason', 'fake'], 'POST', '/api/v2/content-reports', { target_type: 'Event', target_id: 'e1', reason: 'fake' }],
+    [['content-report', 'create', '--target-type', 'User', '--target-id', 'u1', '--reason', 'x'], /--target-type must be one of Event, Topic/],
+    [['content-report', 'admin-list', '--status', 'reviewed', '--page', '2'], 'GET', '/api/v2/admin/content-reports?status=reviewed&page=2', null],
+    [['content-report', 'review', 'r1', '--decision', 'hide', '--note', 'scam'], 'POST', '/api/v2/admin/content-reports/r1/review', { decision: 'hide', note: 'scam' }],
+    [['content-report', 'review', 'r1', '--decision', 'hide'], /Missing required flag --note/],
+    [['content-report', 'restore', 'r1', '--note', 'mistake'], 'POST', '/api/v2/admin/content-reports/r1/restore', { note: 'mistake' }],
+  ])
+})
+
+test('badges: classes, vouchers, badges and remember map flags and --data to the API', async () => {
+  await runCases([
+    [['badge-class', 'list', '--group', 'g', '--type', 'badge', '--creator', 'ada', '--page', '2'], 'GET', '/api/v2/badge-classes?group_handle=g&badge_type=badge&creator_handle=ada&page=2', null],
+    [['badge-class', 'get', 'c1'], 'GET', '/api/v2/badge-classes/c1', null],
+    [['badge-class', 'create', '--title', 'Speaker', '--group-id', 'g1', '--transferable', 'true', '--permissions', 'group_member_pass'], 'POST', '/api/v2/badge-classes', { title: 'Speaker', group_id: 'g1', transferable: true, permissions: ['group_member_pass'] }],
+    [['badge-class', 'create', '--data', '{"title":"T","weighted":true}', '--type', 'private'], 'POST', '/api/v2/badge-classes', { title: 'T', weighted: true, badge_type: 'private' }],
+    [['badge-class', 'create', '--name', 'x'], /Missing required flag --title/],
+    [['badge-class', 'for-user', 'ada', '--limit', '5'], 'GET', '/api/v2/users/ada/badge-classes?limit=5', null],
+    [['badge-class', 'invites', 'c1'], 'GET', '/api/v2/badge-classes/c1/invites', null],
+    [['badge-class', 'send', 'c1', '--counter', '50'], 'POST', '/api/v2/badge-classes/c1/vouchers', { counter: 50 }],
+    [['badge-class', 'send', 'c1', '--receiver-type', 'user', '--receivers', 'ada,bob', '--message', 'Thanks', '--expires', '2027-01-01T00:00:00Z'], 'POST', '/api/v2/badge-classes/c1/vouchers', { receiver_type: 'user', receivers: ['ada', 'bob'], message: 'Thanks', expires_at: '2027-01-01T00:00:00Z' }],
+    [['voucher', 'list', '--sender', 'ada', '--group', 'g'], 'GET', '/api/v2/vouchers?sender_handle=ada&group_handle=g', null],
+    [['voucher', 'get', 'v1'], 'GET', '/api/v2/vouchers/v1', null],
+    [['voucher', 'code', 'v1'], 'GET', '/api/v2/vouchers/v1/code', null],
+    [['voucher', 'revoke', 'v1'], 'POST', '/api/v2/vouchers/v1/revoke', null],
+    [['voucher', 'reject', 'v1'], 'POST', '/api/v2/vouchers/v1/reject', null],
+    [['voucher', 'use', 'v1', '--code', '123456'], 'POST', '/api/v2/vouchers/v1/use', { code: '123456' }],
+    [['voucher', 'redeem', 'v1'], 'POST', '/api/v2/vouchers/v1/use', {}],
+    [['badge', 'list', '--user', 'u1', '--owned', 'true', '--class', 'c1'], 'GET', '/api/v2/badges?user_id=u1&owned=true&badge_class_id=c1', null],
+    [['badge', 'get', 'b1'], 'GET', '/api/v2/badges/b1', null],
+    [['badge', 'update', 'b1', '--display', 'pinned'], 'PATCH', '/api/v2/badges/b1', { display: 'pinned' }],
+    [['badge', 'update', 'b1', '--display', 'top'], /--display must be one of normal, hidden, pinned/],
+    [['badge', 'transfer', 'b1', '--to', 'bob'], 'POST', '/api/v2/badges/b1/transfer', { target: 'bob' }],
+    [['badge', 'burn', 'b1'], 'POST', '/api/v2/badges/b1/burn', null],
+    [['badge', 'swap-code', 'b1'], 'POST', '/api/v2/badges/b1/swap-code', null],
+    [['badge', 'swap', 'b1', '--swap-token', 'tk'], 'POST', '/api/v2/badges/b1/swap', { swap_token: 'tk' }],
+    [['badge', 'swap', 'b1'], /Missing required flag --swap-token/],
+    [['remember', 'meta'], 'GET', '/api/v2/remember/meta', null],
+    [['remember', 'create', '--class', 'c9', '--message', 'Dinner'], 'POST', '/api/v2/remember', { badge_class_id: 'c9', message: 'Dinner' }],
+    [['remember', 'get', 'r1'], 'GET', '/api/v2/remember/r1', null],
+    [['remember', 'join', 'r1'], 'POST', '/api/v2/remember/r1/join', null],
+    [['remember', 'cancel', 'r1'], 'POST', '/api/v2/remember/r1/cancel', null],
+    [['remember', 'mint', 'r1'], 'POST', '/api/v2/remember/r1/mint', null],
+    [['remember', 'related-groups', '--users', 'u1,u2'], 'GET', '/api/v2/remember/related-groups?user_ids=u1%2Cu2', null],
+  ])
+})
+
+const m = (id: string) => ({ id, body: `text ${id}`, mine: id === 'm2', sender_id: 'u9', conversation_id: 'c1', created_at: '2026-12-20T02:00:00Z' })
+
+test('notification list and conversation messages print the flag for the next page', async () => {
+  const answers = [
+    { status: 200, body: { data: [{ id: 'n1', action: 'event/approved', title: 'Approved', read: false, created_at: '2026-12-20T02:00:00Z' }], next_cursor: 'cur2' } },
+    { status: 200, body: { data: [m('m1'), m('m2')], has_more: true } },
+    { status: 200, body: { data: [m('m3'), m('m4')], has_more: true } },
+  ]
+  await withServer(
+    () => answers.shift() ?? { status: 500 },
+    async (api) => {
+      const n = await signedIn(api, ['notification', 'list'])
+      assert.equal(n.code, 0, n.err)
+      assert.match(n.out, /event\/approved/)
+      assert.match(n.out, /More: --cursor cur2/)
+      const earlier = await signedIn(api, ['conversation', 'messages', 'c1'])
+      assert.equal(earlier.code, 0, earlier.err)
+      assert.match(earlier.out, /text m1/)
+      assert.match(earlier.out, /\byou\b/)
+      assert.match(earlier.out, /Earlier: --before m1/)
+      const later = await signedIn(api, ['conversation', 'messages', 'c1', '--after', 'm2'])
+      assert.match(later.out, /More: --after m4/)
+    },
+  )
+})

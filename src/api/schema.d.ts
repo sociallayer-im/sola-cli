@@ -41,6 +41,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/admin/content-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Content reports by status, newest first, 20 a page (platform admins; Soda/Surf) */
+        get: operations["SolaxWeb.Api.ReportController.admin_index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/admin/content-reports/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore what a hide took down, once (platform admins; Soda/Surf)
+         * @description 422 `只有已下架内容可以恢复`, `请填写恢复说明`, `内容已不存在`; 409 `内容已恢复`, `内容状态已变化，请刷新后处理` (the take-down is no longer this report's).
+         */
+        post: operations["SolaxWeb.Api.ReportController.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/admin/content-reports/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review a pending content report once: dismiss or hide (platform admins; Soda/Surf)
+         * @description 422 `请选择处理方式`, `请填写处理说明` (1–1000 characters), `内容已不存在，请选择忽略`; 409 `该举报已处理`, `内容已下架，请选择不予处理`. Hiding an event: only its owner sees it, lists leave it out, registration stops, registrations and orders are kept; the owner is told ("活动已下架", with the note).
+         */
+        post: operations["SolaxWeb.Api.ReportController.review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/admin/groups/{id}/refund-fee-rule": {
         parameters: {
             query?: never;
@@ -318,6 +375,214 @@ export interface paths {
          * @description The message's domain must be an allowed frontend host and its nonce one from `GET /auth/siwe-nonce`; the account is the one holding the address, created on first sign-in.
          */
         post: operations["SolaxWeb.Api.AuthController.create_wallet_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badge-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Badge classes, newest first (badges-class-list)
+         * @description Public. Filters: `group_id`, `group_handle`, `badge_type`, `creator_handle` (an unknown handle matches nothing). Surf shows only its groups' and personal classes.
+         */
+        get: operations["SolaxWeb.Api.BadgeClassController.index"];
+        put?: never;
+        /**
+         * Create a badge class (badges-class-create)
+         * @description Signed in. With `group_id` the caller must manage that group (403 otherwise). `badge_type` `badge` or `private` (`remember`: platform admins, A24). `permissions` may hold `group_member_pass` on a group class.
+         */
+        post: operations["SolaxWeb.Api.BadgeClassController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badge-classes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A badge class (badges-class-detail)
+         * @description Public; a private class's details only for its creator and holders (A23, `redacted`). `viewer.can_send`: may send it (creator; group managers; members with `group_member_send`).
+         */
+        get: operations["SolaxWeb.Api.BadgeClassController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badge-classes/{id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The open invites of a class's group (badges-class-invites)
+         * @description The group's managers (403 for anyone else, 401 signed out); with the invited emails. A personal class has none.
+         */
+        get: operations["SolaxWeb.Api.BadgeClassController.invites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badge-classes/{id}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a badge: a code voucher or directed vouchers (badges-voucher-code-create, badges-send-*)
+         * @description Who may send the class (creator; group managers; members with `group_member_send`, not for `group_member_pass` classes). `receiver_type` `code` (default): one code voucher, `counter` redemptions (65535). `user` / `address` / `email`: one single-use voucher per receiver, all or none (422 `invalid receiver` / `invalid address` / `invalid address or email`); account receivers are notified. A `value` only on weighted classes. Expires in 90 days unless `expires_at`.
+         */
+        post: operations["SolaxWeb.Api.VoucherController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Minted badges, newest first (badges-list)
+         * @description Public; burned badges are left out. Filters: `owner_handle` (id or handle; unknown matches nothing), `user_id` with `owned=true` / `created=true`, `badge_class_id`.
+         */
+        get: operations["SolaxWeb.Api.BadgeController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A badge (badges-detail)
+         * @description Public, any status; a private badge's details only for its holder and the class's creator.
+         */
+        get: operations["SolaxWeb.Api.BadgeController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * How the holder shows a badge (badges-display)
+         * @description The holder only (A25). `display`: normal, hidden or pinned (422 `invalid display`).
+         */
+        patch: operations["SolaxWeb.Api.BadgeController.update"];
+        trace?: never;
+    };
+    "/api/v2/badges/{id}/burn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Burn a badge (badges-burn)
+         * @description The holder; a minted badge (422 `badge is not minted`). Final.
+         */
+        post: operations["SolaxWeb.Api.BadgeController.burn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badges/{id}/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Swap your badge with the one a swap token names (badges-swap)
+         * @description The holder of this badge; both transferable and minted. 422 `invalid swap token`, `target badge is not transferable`, `target badge is not owned/accepted`. Returns this badge (now the other holder's).
+         */
+        post: operations["SolaxWeb.Api.BadgeController.swap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badges/{id}/swap-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A swap token for your badge (badges-swap)
+         * @description The holder; transferable and minted. The token (legacy format, valid 30 days) lets another holder swap.
+         */
+        post: operations["SolaxWeb.Api.BadgeController.swap_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/badges/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a badge to someone (badges-transfer)
+         * @description The holder; a transferable class and a minted badge. 422 `target not found`, `cannot transfer to self`, `badge is not transferable`, `badge is not owned/accepted`. The new owner is notified.
+         */
+        post: operations["SolaxWeb.Api.BadgeController.transfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -703,6 +968,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/content-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a topic or an event the caller can see (Soda/Surf)
+         * @description 201 `{id, status: "pending"}`; an event's owner is told at once ("活动收到举报"). 422 `举报类型无效` (other types), a blank or long reason; 404 missing or not visible; 409 `你已提交过举报，请等待处理`. 404 where the `content_reports` flag is off.
+         */
+        post: operations["SolaxWeb.Api.ReportController.create_content"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's conversations
+         * @description One box at a time, latest message first, 20 a page. Only conversations with a message the caller can still see (not cleared); the requests box leaves out conversations with a blocked pair.
+         */
+        get: operations["SolaxWeb.Api.ConversationController.index"];
+        put?: never;
+        /**
+         * Message someone (starts or continues the conversation)
+         * @description 403 with the reason as the code: `unavailable` (deactivated, or a block either way), `policy` (their setting), `new_account` (under a day old or no email/phone: reply only), `awaiting_reply` (3 messages in their requests). 422 yourself or a blank/long body, 429 `rate_limited` (30 a minute, 20 new conversations a day).
+         */
+        post: operations["SolaxWeb.Api.ConversationController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The envelope badge: unread inbox messages and request conversations */
+        get: operations["SolaxWeb.Api.ConversationController.unread_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the caller's conversations, with whether the caller may send */
+        get: operations["SolaxWeb.Api.ConversationController.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear the conversation for the caller only
+         * @description The other side keeps its history; a new message brings the conversation back.
+         */
+        delete: operations["SolaxWeb.Api.ConversationController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a request into the inbox */
+        post: operations["SolaxWeb.Api.ConversationController.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages, oldest first, 30 a page
+         * @description Without anchors the latest page; `before` (a message id) the page before it (`has_more`: earlier ones exist); `after` the messages after it, oldest first (polling; `has_more`: more later ones). Messages cleared by the caller are not shown.
+         */
+        get: operations["SolaxWeb.Api.ConversationController.messages"];
+        put?: never;
+        /**
+         * Send a message in the conversation
+         * @description Refusals as for `POST /conversations`.
+         */
+        post: operations["SolaxWeb.Api.ConversationController.create_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/{id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mute: out of the unread badge and the digest */
+        post: operations["SolaxWeb.Api.ConversationController.mute"];
+        /** Unmute */
+        delete: operations["SolaxWeb.Api.ConversationController.unmute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the conversation read (the other side never sees it) */
+        post: operations["SolaxWeb.Api.ConversationController.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/coupons/{id}": {
         parameters: {
             query?: never;
@@ -756,6 +1179,26 @@ export interface paths {
          * @description Nothing is saved. 422 for a link that is not a Luma event or that cannot be read.
          */
         post: operations["SolaxWeb.Api.EventController.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/event-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events waiting for the caller's review
+         * @description Pending and not ended, in groups the caller owns or manages, soonest first; `group_id` narrows to one group.
+         */
+        get: operations["SolaxWeb.Api.EventReviewController.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -898,6 +1341,26 @@ export interface paths {
         get: operations["SolaxWeb.Api.EventController.activities"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/events/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an event waiting for review
+         * @description The owner is told (`event/approved`) and mailed.
+         */
+        post: operations["SolaxWeb.Api.EventReviewController.approve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1308,9 +1771,29 @@ export interface paths {
         put?: never;
         /**
          * Register the caller for the event
-         * @description Idempotent: an existing registration (not cancelled or declined) is returned with 200. The registration is `pending` when the event requires approval and the caller does not manage the group. `status: maybe` marks the caller as maybe attending (no seat, not public); a later plain registration confirms it; a paid attending registration cannot become maybe (422 `refund_required`). Re-registering after withdrawing or being declined reuses the registration.
+         * @description Idempotent: an existing registration (not cancelled or declined) is returned with 200. The registration is `pending` when the event requires approval and the caller does not manage the group. `status: maybe` marks the caller as maybe attending (no seat, not public); a later plain registration confirms it; a paid attending registration cannot become maybe (422 `refund_required`). Re-registering after withdrawing or being declined reuses the registration. An event with tickets is registered for by buying one (422 `ticket_required`).
          */
         post: operations["SolaxWeb.Api.ParticipantController.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/events/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down an event waiting for review: it is cancelled
+         * @description The owner is told (`event/rejected`, with the reason) and mailed.
+         */
+        post: operations["SolaxWeb.Api.EventReviewController.reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3392,6 +3875,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/messages/{id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A reported message, the 20 before it and both participants (platform admins)
+         * @description 403 for anyone else; 404 for a message nobody reported.
+         */
+        get: operations["SolaxWeb.Api.ConversationController.context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/messages/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report the other side's message in one of the caller's conversations */
+        post: operations["SolaxWeb.Api.ConversationController.report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's notifications, newest first
+         * @description Only notifications addressed to the caller (receiver-only; audit records are in no one's list). `target` is decided now from the caller's rights (nil when the caller may no longer see what it is about).
+         */
+        get: operations["SolaxWeb.Api.NotificationController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications/mark-all-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification of the caller read */
+        post: operations["SolaxWeb.Api.NotificationController.mark_all_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications/mark-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark notifications read
+         * @description `ids`: the caller's notifications (the whole batch is refused with 403 when one belongs to someone else; unknown ids and an empty list are fine). `all: true`: every notification of the caller.
+         */
+        post: operations["SolaxWeb.Api.NotificationController.mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's unread count and open tasks
+         * @description `tasks`: open to-dos (Soda/Surf, `GET /notifications/tasks`) plus the caller's pending group invites.
+         */
+        get: operations["SolaxWeb.Api.NotificationController.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's to-do list, oldest first (Soda/Surf)
+         * @description Computed now from the current state and the caller's rights: never stored, unaffected by reading notices.
+         */
+        get: operations["SolaxWeb.Api.NotificationController.tasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/notifications/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A review receipt's detail (Soda/Surf)
+         * @description Only its receiver (another user's id or an ordinary notification is 404); a deactivated account 403.
+         */
+        get: operations["SolaxWeb.Api.NotificationController.review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/oauth/applications": {
         parameters: {
             query?: never;
@@ -3782,6 +4419,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/platform-admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every platform admin, oldest first (platform admins)
+         * @description Public profiles; deactivated admins are listed too.
+         */
+        get: operations["SolaxWeb.Api.PlatformAdminController.index"];
+        put?: never;
+        /** Make an account a platform admin (platform admins; idempotent) */
+        post: operations["SolaxWeb.Api.PlatformAdminController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/platform-admins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take platform admin rights from an account (platform admins)
+         * @description 204 also when it was no admin. 422 "cannot remove your own admin access" for the caller, "cannot remove the last admin" for the last active one.
+         */
+        delete: operations["SolaxWeb.Api.PlatformAdminController.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/polls/{id}": {
         parameters: {
             query?: never;
@@ -3980,6 +4658,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/remember": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a remember (badges-remember-create)
+         * @description Signed in with a bound email (C63). The caller is the first joiner. 422 `remember badge class not found`.
+         */
+        post: operations["SolaxWeb.Api.RememberController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The remember class and how many joiners a mint needs (badges-remember-meta)
+         * @description Public. The system's remember class (A24).
+         */
+        get: operations["SolaxWeb.Api.RememberController.meta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/related-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pop-up cities the users attended events in (badges-remember-related-groups)
+         * @description `user_ids` comma-separated (at most 50). A26: only the caller's own groups are revealed; every other user is listed with none.
+         */
+        get: operations["SolaxWeb.Api.RememberController.related_groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A remember: who joined, whether it is minted (badges-remember-status)
+         * @description Public; the page polls it.
+         */
+        get: operations["SolaxWeb.Api.RememberController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a remember (badges-remember-cancel)
+         * @description Before it is minted (C64: 422 `remember is no longer active` after).
+         */
+        post: operations["SolaxWeb.Api.RememberController.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a remember (badges-remember-join)
+         * @description Idempotent. 422 `remember is no longer active` once minted or expired.
+         */
+        post: operations["SolaxWeb.Api.RememberController.join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/remember/{id}/mint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint the remember: one badge per joiner (badges-remember-mint)
+         * @description The creator only (403 `only the creator can mint`), once (422 `remember voucher already used`), with at least 2 joiners (422 `not enough members joined`).
+         */
+        post: operations["SolaxWeb.Api.RememberController.mint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/replies/{id}": {
         parameters: {
             query?: never;
@@ -4046,6 +4864,47 @@ export interface paths {
         post?: never;
         /** Unstar the reply (idempotent) */
         delete: operations["SolaxWeb.Api.StarController.unstar_reply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports, newest first (platform admins) */
+        get: operations["SolaxWeb.Api.ReportController.index"];
+        put?: never;
+        /**
+         * Report something (any signed-in user)
+         * @description `target_type` (User, Event, Group, …) and `reason` are required, `target_id` optional; the new report is `open`. Direct messages are reported with `POST /messages/{id}/reports` (a `Message` here is 422).
+         */
+        post: operations["SolaxWeb.Api.ReportController.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reports/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a report resolved or dismissed (platform admins)
+         * @description Any number of times; the admin and the note are recorded. Other statuses: 422.
+         */
+        post: operations["SolaxWeb.Api.ReportController.resolve"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4593,6 +5452,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/users/{id}/badge-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The badge classes of a user's groups (badges-class-by-user)
+         * @description Public. Every group the user is a valid member of, newest class first; paged (E21).
+         */
+        get: operations["SolaxWeb.Api.BadgeClassController.by_member"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/users/{id}/dm-permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * May the caller message this person?
+         * @description The standing rules only (not the rate limits), and the conversation they already have.
+         */
+        get: operations["SolaxWeb.Api.ConversationController.permission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/users/{id}/follow-counts": {
         parameters: {
             query?: never;
@@ -4749,6 +5648,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active vouchers, newest first (badges-voucher-list)
+         * @description Public: redemptions left and not expired. `sender_handle` (404 if unknown) or `group_handle`.
+         */
+        get: operations["SolaxWeb.Api.VoucherController.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/vouchers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A voucher with the badges it gave (badges-voucher-detail)
+         * @description Public; `receiver_address` only for the sender and the group's managers (A22).
+         */
+        get: operations["SolaxWeb.Api.VoucherController.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/vouchers/{id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A code voucher's code (badges-voucher-reveal-code)
+         * @description The sender, or a manager of the class's group (C60).
+         */
+        get: operations["SolaxWeb.Api.VoucherController.code"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/vouchers/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down a voucher sent to you (badges-voucher-reject)
+         * @description The receiver of an account, event, address or email voucher (C61); anything else 422 `voucher is not for this user`.
+         */
+        post: operations["SolaxWeb.Api.VoucherController.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/vouchers/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a voucher (badges-voucher-revoke)
+         * @description The sender, or a manager of the class's group (C60): no redemptions left.
+         */
+        post: operations["SolaxWeb.Api.VoucherController.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/vouchers/{id}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem a voucher (badges-voucher-accept)
+         * @description Code vouchers need `code`; account/event vouchers the named account; address vouchers the caller's wallet; email vouchers the caller's verified email. Once per account. 422 `invalid voucher` (used up, expired), `voucher code is empty or incorrect`, `voucher is not for this user`, `voucher cannot be redeemed` (remember), `user has already claimed voucher`. A `group_member_pass` class makes the caller a member of its group.
+         */
+        post: operations["SolaxWeb.Api.VoucherController.redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/wechat-cashier/prepay": {
         parameters: {
             query?: never;
@@ -4786,6 +5805,446 @@ export interface components {
                 name: string;
             }[];
         };
+        /** Badge */
+        Badge: {
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            content: string | null;
+            /** Format: date-time */
+            created_at: string;
+            creator: components["schemas"]["UserRef"];
+            /** @enum {string} */
+            display: "normal" | "hidden" | "pinned";
+            /** Format: date-time */
+            end_time: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            index: number | null;
+            owner: components["schemas"]["UserRef"];
+            /** @description A private badge the caller may not see the details of */
+            redacted: boolean;
+            /** Format: date-time */
+            start_time: string | null;
+            /** @enum {string} */
+            status: "minted" | "burned";
+            title: string | null;
+            value: number;
+            /** @description 13-character TSID */
+            voucher_id: string | null;
+        };
+        /** BadgeClass */
+        BadgeClass: {
+            /** @enum {string} */
+            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+            /** @enum {string} */
+            can_send_badge: "owner" | "group_member_send";
+            content: string | null;
+            /** @description The next badge's index */
+            counter: number;
+            /** Format: date-time */
+            created_at: string;
+            /** BadgeUser */
+            creator: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @enum {string|null} */
+            display: "normal" | "hidden" | "pinned" | null;
+            encrypted: boolean;
+            /** BadgeGroup */
+            group: {
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                nickname: string | null;
+            } | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            metadata: string | null;
+            /** @description null when redacted */
+            name: string | null;
+            permissions: string[];
+            /** @description Details only for the creator and holders (A23) */
+            private: boolean;
+            /** @description The caller may not see this private class's details */
+            redacted: boolean;
+            revocable: boolean;
+            /** @description null when redacted */
+            title: string | null;
+            transferable: boolean;
+            weighted: boolean;
+        };
+        /** BadgeClassDetail */
+        BadgeClassDetail: {
+            /** @enum {string} */
+            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+            /** @enum {string} */
+            can_send_badge: "owner" | "group_member_send";
+            content: string | null;
+            /** @description The next badge's index */
+            counter: number;
+            /** Format: date-time */
+            created_at: string;
+            /** BadgeUser */
+            creator: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @enum {string|null} */
+            display: "normal" | "hidden" | "pinned" | null;
+            encrypted: boolean;
+            /** BadgeGroup */
+            group: {
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                nickname: string | null;
+            } | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            metadata: string | null;
+            /** @description null when redacted */
+            name: string | null;
+            permissions: string[];
+            /** @description Details only for the creator and holders (A23) */
+            private: boolean;
+            /** @description The caller may not see this private class's details */
+            redacted: boolean;
+            revocable: boolean;
+            /** @description null when redacted */
+            title: string | null;
+            transferable: boolean;
+            /** BadgeClassViewer */
+            viewer: {
+                /** @description May send this class's badges (vouchers of any kind) */
+                can_send: boolean;
+            };
+            weighted: boolean;
+        };
+        /** BadgeClassInvite */
+        BadgeClassInvite: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            /** BadgeUser */
+            receiver: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @description The invited email (managers only) */
+            receiver_address: string | null;
+            receiver_kind: string;
+            role: string;
+            status: string;
+        };
+        /** BadgeClassInvites */
+        BadgeClassInvites: {
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            invites: {
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                expires_at: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                /** BadgeUser */
+                receiver: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @description The invited email (managers only) */
+                receiver_address: string | null;
+                receiver_kind: string;
+                role: string;
+                status: string;
+            }[];
+        };
+        /** BadgeClassList */
+        BadgeClassList: {
+            data: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            }[];
+            next_page: number | null;
+        };
+        /** BadgeClassRequest */
+        BadgeClassRequest: {
+            /**
+             * @description remember: platform admins
+             * @enum {string}
+             */
+            badge_type?: "badge" | "private" | "remember";
+            /** @enum {string} */
+            can_send_badge?: "owner" | "group_member_send";
+            content?: string | null;
+            /** @enum {string} */
+            display?: "normal" | "hidden" | "pinned";
+            /** @description 13-character TSID */
+            group_id?: string | null;
+            image_url?: string | null;
+            metadata?: string | null;
+            /** @description Defaults to the title */
+            name?: string;
+            permissions?: "group_member_pass"[];
+            title: string;
+            transferable?: boolean;
+            weighted?: boolean;
+        };
+        /** BadgeClassViewer */
+        BadgeClassViewer: {
+            /** @description May send this class's badges (vouchers of any kind) */
+            can_send: boolean;
+        };
+        /** BadgeDisplay */
+        BadgeDisplay: {
+            /** @enum {string} */
+            display: "normal" | "hidden" | "pinned";
+        };
+        /** BadgeGroup */
+        BadgeGroup: {
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            nickname: string | null;
+        } | null;
+        /** BadgeList */
+        BadgeList: {
+            data: {
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                content: string | null;
+                /** Format: date-time */
+                created_at: string;
+                creator: components["schemas"]["UserRef"];
+                /** @enum {string} */
+                display: "normal" | "hidden" | "pinned";
+                /** Format: date-time */
+                end_time: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                index: number | null;
+                owner: components["schemas"]["UserRef"];
+                /** @description A private badge the caller may not see the details of */
+                redacted: boolean;
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                status: "minted" | "burned";
+                title: string | null;
+                value: number;
+                /** @description 13-character TSID */
+                voucher_id: string | null;
+            }[];
+            next_page: number | null;
+        };
+        /** BadgeSwap */
+        BadgeSwap: {
+            swap_token: string;
+        };
+        /** BadgeTransfer */
+        BadgeTransfer: {
+            /** @description Handle or id */
+            target: string;
+        };
+        /** BadgeUser */
+        BadgeUser: {
+            display_name: string;
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+        } | null;
         /** BindEmailRequest */
         BindEmailRequest: {
             code: string;
@@ -5263,6 +6722,143 @@ export interface components {
             title?: string;
             website_url?: string | null;
         };
+        /**
+         * ContentReport
+         * @description A content report (Soda/Surf), as platform admins see it
+         */
+        ContentReport: {
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string|null} */
+            decision: null | "dismiss" | "hide";
+            /** @description 13-character TSID */
+            id: string;
+            reason: string;
+            restore_note: string | null;
+            /** Format: date-time */
+            restored_at: string | null;
+            review_note: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            /** @enum {string} */
+            status: "pending" | "reviewed";
+            /** @description 13-character TSID */
+            target_id: string;
+            /** @enum {string} */
+            target_type: "Topic" | "Event";
+            /** @description The content's title; "内容已删除" when it is gone */
+            title: string;
+        };
+        /** ContentReportCreated */
+        ContentReportCreated: {
+            /** @description 13-character TSID */
+            id: string;
+            /** @enum {string} */
+            status: "pending";
+        };
+        /**
+         * ContentReportList
+         * @description 20 a page, newest first
+         */
+        ContentReportList: {
+            data: components["schemas"]["ContentReport"][];
+            meta: {
+                next_page: number | null;
+            };
+        };
+        /** ContentReportRequest */
+        ContentReportRequest: {
+            /** @description 1–500 characters */
+            reason?: string | null;
+            target_id?: string;
+            /** @description Event or Topic */
+            target_type?: string | null;
+        };
+        /**
+         * Conversation
+         * @description One of the caller's conversations, as the caller sees it
+         */
+        Conversation: {
+            /** @description The caller blocked the other participant */
+            blocked: boolean;
+            /** @description GET /conversations/{id} only */
+            can_send?: boolean;
+            /** @description 13-character TSID */
+            id: string;
+            /**
+             * DirectMessage
+             * @description A direct message (plain text, never edited)
+             */
+            last_message: {
+                /** @description In lists, the first 140 characters */
+                body: string;
+                /** @description 13-character TSID */
+                conversation_id: string;
+                /** Format: date-time */
+                created_at: string;
+                /** @description 13-character TSID */
+                id: string;
+                /** @description Sent by the caller */
+                mine: boolean;
+                /** @description 13-character TSID */
+                sender_id: string | null;
+            } | null;
+            /** Format: date-time */
+            last_message_at: string | null;
+            /** Format: date-time */
+            last_read_at: string | null;
+            muted: boolean;
+            /**
+             * ConversationPartner
+             * @description The other participant (public profile reference); `deleted` when the account is deactivated: shown as "Deleted account", their messages stay
+             */
+            other_user: {
+                deleted: boolean;
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                nickname: string | null;
+            } | null;
+            /**
+             * @description Why the caller may not send (GET /conversations/{id} only)
+             * @enum {string|null}
+             */
+            reason?: null | "self" | "unavailable" | "policy" | "new_account" | "awaiting_reply";
+            /**
+             * @description The caller's box
+             * @enum {string}
+             */
+            status: "inbox" | "request";
+            unread_count: number;
+        };
+        /**
+         * ConversationList
+         * @description A page of the caller's conversations, latest message first (20 a page)
+         */
+        ConversationList: {
+            data: components["schemas"]["Conversation"][];
+            meta: {
+                limit: number;
+                next_page: number | null;
+                page: number;
+                total: number;
+            };
+        };
+        /**
+         * ConversationPartner
+         * @description The other participant (public profile reference); `deleted` when the account is deactivated: shown as "Deleted account", their messages stay
+         */
+        ConversationPartner: {
+            deleted: boolean;
+            display_name: string;
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            nickname: string | null;
+        } | null;
         /** Coupon */
         Coupon: {
             amount_off: number | null;
@@ -5465,6 +7061,172 @@ export interface components {
                 } | null;
             }[];
         };
+        /** CreatedVoucher */
+        CreatedVoucher: {
+            /** @description Redemptions left and not expired */
+            active: boolean;
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            badge_content: string | null;
+            badge_image: string | null;
+            badge_title: string | null;
+            /** @description Code vouchers: the code */
+            code: string | null;
+            /** @description Redemptions left (0: used up, revoked or rejected) */
+            counter: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            end_time: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            message: string | null;
+            /** BadgeUser */
+            receiver: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+            receiver_address: string | null;
+            sender: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            start_time: string | null;
+            /** @enum {string} */
+            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+            value: number | null;
+        };
+        /** CreatedVouchers */
+        CreatedVouchers: {
+            data: {
+                /** @description Redemptions left and not expired */
+                active: boolean;
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                badge_content: string | null;
+                badge_image: string | null;
+                badge_title: string | null;
+                /** @description Code vouchers: the code */
+                code: string | null;
+                /** @description Redemptions left (0: used up, revoked or rejected) */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                end_time: string | null;
+                /** Format: date-time */
+                expires_at: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                message: string | null;
+                /** BadgeUser */
+                receiver: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                receiver_address: string | null;
+                sender: components["schemas"]["UserRef"];
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                value: number | null;
+            }[];
+        };
         /** DeletedEventList */
         DeletedEventList: {
             data: {
@@ -5475,6 +7237,59 @@ export interface components {
                 title: string | null;
             }[];
             next_cursor: string | null;
+        };
+        /**
+         * DirectMessage
+         * @description A direct message (plain text, never edited)
+         */
+        DirectMessage: {
+            /** @description In lists, the first 140 characters */
+            body: string;
+            /** @description 13-character TSID */
+            conversation_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description 13-character TSID */
+            id: string;
+            /** @description Sent by the caller */
+            mine: boolean;
+            /** @description 13-character TSID */
+            sender_id: string | null;
+        } | null;
+        /** DirectMessageBody */
+        DirectMessageBody: {
+            /** @description Plain text, trimmed, 1–2000 characters */
+            body: string;
+        };
+        /**
+         * DirectMessageContext
+         * @description A reported message, the 20 before it and both participants
+         */
+        DirectMessageContext: {
+            earlier: components["schemas"]["DirectMessage"][];
+            message: components["schemas"]["DirectMessage"];
+            users: components["schemas"]["Person"][];
+        };
+        /**
+         * DirectMessagePermission
+         * @description May the caller message this person?
+         */
+        DirectMessagePermission: {
+            can_send: boolean;
+            /** @description 13-character TSID */
+            conversation_id: string | null;
+            /** @enum {string|null} */
+            reason: null | "self" | "unavailable" | "policy" | "new_account" | "awaiting_reply";
+        };
+        /**
+         * DirectMessageUnread
+         * @description The envelope badge
+         */
+        DirectMessageUnread: {
+            /** @description Unread inbox messages, muted conversations left out */
+            inbox: number;
+            /** @description Request conversations with an unread message */
+            requests: number;
         };
         /** Discover */
         Discover: {
@@ -5502,7 +7317,7 @@ export interface components {
                  * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
                  * @enum {string}
                  */
-                code: "already_processed" | "already_reviewed" | "awaiting_approval" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "insufficient_scope" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                code: "already_processed" | "already_reviewed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "insufficient_scope" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "ticket_required" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -5745,6 +7560,15 @@ export interface components {
              * @enum {string}
              */
             visibility?: "normal" | "open_registration" | "unlisted";
+        };
+        /** EventReviewDecision */
+        EventReviewDecision: {
+            /** @description reject: told to the owner */
+            reason?: string | null;
+        };
+        /** EventReviewQueue */
+        EventReviewQueue: {
+            data: components["schemas"]["EventSummary"][];
         };
         /** EventRole */
         EventRole: {
@@ -7234,6 +9058,15 @@ export interface components {
                 role?: "member" | "manager" | "owner";
             }[];
         };
+        /**
+         * MarkRead
+         * @description Either `ids` (the whole batch is refused with 403 when one is another user's; unknown ids are ignored) or `all: true`
+         */
+        MarkRead: {
+            /** @description true: every notification of the caller */
+            all?: boolean;
+            ids?: string[];
+        };
         /** Marker */
         Marker: {
             about: string | null;
@@ -7390,10 +9223,63 @@ export interface components {
              */
             role?: "member" | "manager" | "owner";
         };
+        /**
+         * MessagePage
+         * @description Messages oldest first (30 a page)
+         */
+        MessagePage: {
+            data: components["schemas"]["DirectMessage"][];
+            /** @description More beyond this page (earlier; with `after`, later) */
+            has_more: boolean;
+        };
         /** Nonce */
         Nonce: {
             /** @description Single use, valid 15 minutes */
             nonce: string;
+        };
+        /** Notification */
+        Notification: {
+            /**
+             * @description Legacy action name: the catalog (`group_invite/send`, `registration/confirmed`, `event/rejected`, …) and Soda/Surf `surf/<kind>`
+             * @example group_invite/send
+             */
+            action: string;
+            /** @description `surf/*` notices: their text */
+            body: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description 13-character TSID */
+            id: string;
+            initiator: components["schemas"]["UserRef"] | null;
+            item_id: string | null;
+            /** @example Event */
+            item_type: string | null;
+            /** @description What the list shows: group_name, group_display_name, event_id, title, message, reason, … */
+            payload: {
+                [key: string]: unknown;
+            };
+            read: boolean;
+            /** @description Where it leads, decided when read from the viewer's current rights (nil when the viewer may not see it): `page` event-detail | group-detail | orders | withdrawals | admin-withdrawals | review-detail, and `id` */
+            target: {
+                id?: string;
+                /** @description orders: the viewer's own order */
+                mine?: boolean;
+                page?: string;
+            } | null;
+            /** @description `surf/*` notices: their title */
+            title: string | null;
+        };
+        /** NotificationList */
+        NotificationList: {
+            data: components["schemas"]["Notification"][];
+            /** @description Pass as `before` for the next page */
+            next_cursor: string | null;
+        };
+        /** NotificationSummary */
+        NotificationSummary: {
+            /** @description Open tasks (Soda/Surf) plus the caller's pending group invites */
+            tasks: number;
+            unread: number;
         };
         /** OAuthAdminApplication */
         OAuthAdminApplication: {
@@ -7582,6 +9468,11 @@ export interface components {
         OfflineRefundRequest: {
             /** @description How and when it was refunded (at most 1000 characters) */
             note?: string;
+        };
+        /** Ok */
+        Ok: {
+            /** @enum {string} */
+            result: "ok";
         };
         /** Order */
         Order: {
@@ -8276,6 +10167,21 @@ export interface components {
             longitude?: number | null;
             name: string;
         };
+        /** PlatformAdmin */
+        PlatformAdmin: components["schemas"]["Profile"] & {
+            /** @enum {boolean} */
+            admin: true;
+        };
+        /** PlatformAdminGrant */
+        PlatformAdminGrant: {
+            /** @description The account's id or handle */
+            user_id: string;
+        };
+        /** PlatformAdminList */
+        PlatformAdminList: {
+            data: components["schemas"]["Profile"][];
+            total: number;
+        };
         /** Poll */
         Poll: {
             /** @description Open, and the caller is its author or a manager */
@@ -8759,6 +10665,474 @@ export interface components {
             /** @description Mailed to the registrant */
             reason?: string;
         };
+        /** RelatedGroup */
+        RelatedGroup: {
+            /** Format: date */
+            end_date: string | null;
+            handle: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            image_url: string | null;
+            location: string | null;
+            nickname: string | null;
+            /** Format: date */
+            start_date: string | null;
+        };
+        /** RelatedGroups */
+        RelatedGroups: {
+            /** @description By user id: name and the pop-up cities whose events they attended (A26: the caller's only) */
+            data: {
+                [key: string]: {
+                    groups: {
+                        /** Format: date */
+                        end_date: string | null;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        location: string | null;
+                        nickname: string | null;
+                        /** Format: date */
+                        start_date: string | null;
+                    }[];
+                    name: string | null;
+                };
+            };
+        };
+        /** RelatedGroupsOfUser */
+        RelatedGroupsOfUser: {
+            groups: {
+                /** Format: date */
+                end_date: string | null;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                location: string | null;
+                nickname: string | null;
+                /** Format: date */
+                start_date: string | null;
+            }[];
+            name: string | null;
+        };
+        /** Remember */
+        Remember: {
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            /** @description Joiners a mint needs */
+            count: number;
+            joined: {
+                image_url: string | null;
+                /** Format: date-time */
+                joined_at: string;
+                user: components["schemas"]["UserRef"];
+            }[];
+            /** @description Minted (the voucher is used up) */
+            minted: boolean;
+            /** Voucher */
+            voucher: {
+                /** @description Redemptions left and not expired */
+                active: boolean;
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                badge_content: string | null;
+                badge_image: string | null;
+                badge_title: string | null;
+                /** @description Redemptions left (0: used up, revoked or rejected) */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                end_time: string | null;
+                /** Format: date-time */
+                expires_at: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                message: string | null;
+                /** BadgeUser */
+                receiver: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                receiver_address: string | null;
+                sender: components["schemas"]["UserRef"];
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                value: number | null;
+            };
+        };
+        /** RememberJoiner */
+        RememberJoiner: {
+            image_url: string | null;
+            /** Format: date-time */
+            joined_at: string;
+            user: components["schemas"]["UserRef"];
+        };
+        /** RememberMeta */
+        RememberMeta: {
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            /** @description 13-character TSID */
+            badge_class_id: string;
+            /** @description Joiners a mint needs (creator included) */
+            count: number;
+        };
+        /** RememberMinted */
+        RememberMinted: {
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            badges: {
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                content: string | null;
+                /** Format: date-time */
+                created_at: string;
+                creator: components["schemas"]["UserRef"];
+                /** @enum {string} */
+                display: "normal" | "hidden" | "pinned";
+                /** Format: date-time */
+                end_time: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                index: number | null;
+                owner: components["schemas"]["UserRef"];
+                /** @description A private badge the caller may not see the details of */
+                redacted: boolean;
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                status: "minted" | "burned";
+                title: string | null;
+                value: number;
+                /** @description 13-character TSID */
+                voucher_id: string | null;
+            }[];
+            /** @description Joiners a mint needs */
+            count: number;
+            joined: {
+                image_url: string | null;
+                /** Format: date-time */
+                joined_at: string;
+                user: components["schemas"]["UserRef"];
+            }[];
+            /** @description Minted (the voucher is used up) */
+            minted: boolean;
+            /** Voucher */
+            voucher: {
+                /** @description Redemptions left and not expired */
+                active: boolean;
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                badge_content: string | null;
+                badge_image: string | null;
+                badge_title: string | null;
+                /** @description Redemptions left (0: used up, revoked or rejected) */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                end_time: string | null;
+                /** Format: date-time */
+                expires_at: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                message: string | null;
+                /** BadgeUser */
+                receiver: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                receiver_address: string | null;
+                sender: components["schemas"]["UserRef"];
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                value: number | null;
+            };
+        };
+        /** RememberRequest */
+        RememberRequest: {
+            badge_class_id: string;
+            end_time?: string | null;
+            expires_at?: string | null;
+            message?: string | null;
+            start_time?: string | null;
+            value?: number | null;
+        };
         /** Reply */
         Reply: {
             content: string;
@@ -8815,6 +11189,107 @@ export interface components {
             can_edit: boolean;
             can_manage: boolean;
             starred: boolean;
+        };
+        /**
+         * Report
+         * @description A generic report
+         */
+        Report: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description 13-character TSID */
+            id: string;
+            note: string | null;
+            reason: string;
+            /** @description 13-character TSID */
+            resolved_by_id: string | null;
+            /** @enum {string} */
+            status: "open" | "resolved" | "dismissed";
+            target_id: string | null;
+            target_type: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description 13-character TSID */
+            user_id: string | null;
+        };
+        /** ReportDirectMessage */
+        ReportDirectMessage: {
+            /** @description Default "direct message" */
+            reason?: string;
+        };
+        /**
+         * ReportList
+         * @description Reports newest first
+         */
+        ReportList: {
+            data: components["schemas"]["Report"][];
+            meta: {
+                limit: number;
+                next_page: number | null;
+                page: number;
+                total: number;
+            };
+        };
+        /** ReportRequest */
+        ReportRequest: {
+            reason: string;
+            target_id?: string | null;
+            /** @description User, Event, Group, Comment, … (not Message) */
+            target_type: string;
+        };
+        /** ResolveReport */
+        ResolveReport: {
+            note?: string | null;
+            /** @enum {string} */
+            status: "resolved" | "dismissed";
+        };
+        /** RestoreContentReport */
+        RestoreContentReport: {
+            /** @description 1–1000 characters */
+            note?: string | null;
+        };
+        /** ReviewContentReport */
+        ReviewContentReport: {
+            /** @description dismiss or hide */
+            decision?: string | null;
+            /** @description 1–1000 characters */
+            note?: string | null;
+        };
+        /** ReviewReceipt */
+        ReviewReceipt: {
+            amount?: number | null;
+            application_reason?: string | null;
+            content: string;
+            currency?: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            /**
+             * @description Event, Participant, GroupInvite, RefundRequest, Withdrawal (Group, Campaign imported)
+             * @example Participant
+             */
+            kind: string;
+            /** @example 报名申请 */
+            kind_label: string;
+            /** @description A newer receipt of the same record */
+            latest_review_id: string | null;
+            /** @description Exit requests: their current status */
+            process_status?: string | null;
+            reason?: string | null;
+            reviewed_at?: string | null;
+            reviewer_name?: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "superseded" | "expired";
+            /** @example 待审核 */
+            status_label: string;
+            submitted_at: string;
+            /** @description Where it leads, decided when read from the viewer's current rights (nil when the viewer may not see it): `page` event-detail | group-detail | orders | withdrawals | admin-withdrawals | review-detail, and `id` */
+            target: {
+                id?: string;
+                /** @description orders: the viewer's own order */
+                mine?: boolean;
+                page?: string;
+            } | null;
+            title: string;
         };
         /** ScheduleEvents */
         ScheduleEvents: {
@@ -9097,6 +11572,22 @@ export interface components {
             /** @description Signed in with WeChat (no identifiers are returned) */
             wechat: boolean;
         };
+        /**
+         * SendDirectMessage
+         * @description A message to someone (starts or continues the conversation)
+         */
+        SendDirectMessage: {
+            /** @description Plain text, trimmed, 1–2000 characters */
+            body: string;
+            /** @description TSID or handle of the recipient */
+            to: string;
+        };
+        /** SentDirectMessage */
+        SentDirectMessage: {
+            /** @description 13-character TSID */
+            conversation_id: string;
+            message: components["schemas"]["DirectMessage"];
+        };
         /** Session */
         Session: {
             /** @description Send as `Authorization: Bearer <token>` */
@@ -9299,9 +11790,47 @@ export interface components {
                 title: string;
             }[];
         };
+        /** SwapCode */
+        SwapCode: {
+            /** @description 13-character TSID */
+            badge_id: string;
+            token: string;
+        };
         /** TagList */
         TagList: {
             data: string[];
+        };
+        /** Task */
+        Task: {
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            event_id: string | null;
+            group_id: string | null;
+            /** @example participant_review:3n4jxln35gvoo */
+            id: string;
+            /** @enum {string} */
+            kind: "event_review" | "participant_review" | "group_request" | "refund_request" | "withdrawal_request" | "group_review";
+            /** @description 13-character TSID */
+            resource_id: string;
+            /** @description Where it leads, decided when read from the viewer's current rights (nil when the viewer may not see it): `page` event-detail | group-detail | orders | withdrawals | admin-withdrawals | review-detail, and `id` */
+            target: {
+                id?: string;
+                /** @description orders: the viewer's own order */
+                mine?: boolean;
+                page?: string;
+            } | null;
+            title: string;
+        };
+        /** TaskList */
+        TaskList: {
+            data: components["schemas"]["Task"][];
+            meta: {
+                next_page: number | null;
+                page: number;
+                total: number;
+                total_pages: number;
+            };
         };
         /** Team */
         Team: {
@@ -9523,6 +12052,8 @@ export interface components {
         };
         /** TicketRequest */
         TicketRequest: {
+            /** @description 13-character TSID */
+            check_badge_class_id?: string | null;
             check_group_ids?: string[];
             content?: string | null;
             days_allowed?: string[];
@@ -9567,6 +12098,8 @@ export interface components {
         };
         /** TicketUpdate */
         TicketUpdate: {
+            /** @description 13-character TSID */
+            check_badge_class_id?: string | null;
             check_group_ids?: string[];
             content?: string | null;
             days_allowed?: string[];
@@ -9995,6 +12528,367 @@ export interface components {
             option_ids?: string[];
             value?: number;
         };
+        /** Voucher */
+        Voucher: {
+            /** @description Redemptions left and not expired */
+            active: boolean;
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            badge_content: string | null;
+            badge_image: string | null;
+            badge_title: string | null;
+            /** @description Redemptions left (0: used up, revoked or rejected) */
+            counter: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            end_time: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            message: string | null;
+            /** BadgeUser */
+            receiver: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+            receiver_address: string | null;
+            sender: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            start_time: string | null;
+            /** @enum {string} */
+            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+            value: number | null;
+        };
+        /** VoucherCode */
+        VoucherCode: {
+            code: string | null;
+            /** @description 13-character TSID */
+            voucher_id: string;
+        };
+        /** VoucherDetail */
+        VoucherDetail: {
+            /** @description Redemptions left and not expired */
+            active: boolean;
+            /** BadgeClass */
+            badge_class: {
+                /** @enum {string} */
+                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                /** @enum {string} */
+                can_send_badge: "owner" | "group_member_send";
+                content: string | null;
+                /** @description The next badge's index */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** BadgeUser */
+                creator: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @enum {string|null} */
+                display: "normal" | "hidden" | "pinned" | null;
+                encrypted: boolean;
+                /** BadgeGroup */
+                group: {
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    nickname: string | null;
+                } | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                metadata: string | null;
+                /** @description null when redacted */
+                name: string | null;
+                permissions: string[];
+                /** @description Details only for the creator and holders (A23) */
+                private: boolean;
+                /** @description The caller may not see this private class's details */
+                redacted: boolean;
+                revocable: boolean;
+                /** @description null when redacted */
+                title: string | null;
+                transferable: boolean;
+                weighted: boolean;
+            };
+            badge_content: string | null;
+            badge_image: string | null;
+            badge_title: string | null;
+            badges: {
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                content: string | null;
+                /** Format: date-time */
+                created_at: string;
+                creator: components["schemas"]["UserRef"];
+                /** @enum {string} */
+                display: "normal" | "hidden" | "pinned";
+                /** Format: date-time */
+                end_time: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                image_url: string | null;
+                index: number | null;
+                owner: components["schemas"]["UserRef"];
+                /** @description A private badge the caller may not see the details of */
+                redacted: boolean;
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                status: "minted" | "burned";
+                title: string | null;
+                value: number;
+                /** @description 13-character TSID */
+                voucher_id: string | null;
+            }[];
+            /** @description Redemptions left (0: used up, revoked or rejected) */
+            counter: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            end_time: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** @description 13-character TSID */
+            id: string;
+            message: string | null;
+            /** BadgeUser */
+            receiver: {
+                display_name: string;
+                handle: string | null;
+                /** @description 13-character TSID */
+                id: string;
+            } | null;
+            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+            receiver_address: string | null;
+            sender: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            start_time: string | null;
+            /** @enum {string} */
+            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+            value: number | null;
+            /** VoucherViewer */
+            viewer: {
+                /** @description The caller holds a badge from it */
+                accepted: boolean;
+                /** @description May read the code and revoke */
+                can_manage: boolean;
+            };
+        };
+        /** VoucherList */
+        VoucherList: {
+            data: {
+                /** @description Redemptions left and not expired */
+                active: boolean;
+                /** BadgeClass */
+                badge_class: {
+                    /** @enum {string} */
+                    badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                    /** @enum {string} */
+                    can_send_badge: "owner" | "group_member_send";
+                    content: string | null;
+                    /** @description The next badge's index */
+                    counter: number;
+                    /** Format: date-time */
+                    created_at: string;
+                    /** BadgeUser */
+                    creator: {
+                        display_name: string;
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                    } | null;
+                    /** @enum {string|null} */
+                    display: "normal" | "hidden" | "pinned" | null;
+                    encrypted: boolean;
+                    /** BadgeGroup */
+                    group: {
+                        handle: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        nickname: string | null;
+                    } | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                    image_url: string | null;
+                    metadata: string | null;
+                    /** @description null when redacted */
+                    name: string | null;
+                    permissions: string[];
+                    /** @description Details only for the creator and holders (A23) */
+                    private: boolean;
+                    /** @description The caller may not see this private class's details */
+                    redacted: boolean;
+                    revocable: boolean;
+                    /** @description null when redacted */
+                    title: string | null;
+                    transferable: boolean;
+                    weighted: boolean;
+                };
+                badge_content: string | null;
+                badge_image: string | null;
+                badge_title: string | null;
+                /** @description Redemptions left (0: used up, revoked or rejected) */
+                counter: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                end_time: string | null;
+                /** Format: date-time */
+                expires_at: string | null;
+                /** @description 13-character TSID */
+                id: string;
+                message: string | null;
+                /** BadgeUser */
+                receiver: {
+                    display_name: string;
+                    handle: string | null;
+                    /** @description 13-character TSID */
+                    id: string;
+                } | null;
+                /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                receiver_address: string | null;
+                sender: components["schemas"]["UserRef"];
+                /** Format: date-time */
+                start_time: string | null;
+                /** @enum {string} */
+                strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                value: number | null;
+            }[];
+            next_page: number | null;
+        };
+        /** VoucherRequest */
+        VoucherRequest: {
+            badge_content?: string | null;
+            badge_image?: string | null;
+            badge_title?: string | null;
+            /** @description Code vouchers: redemptions (default 65535) */
+            counter?: number;
+            /** @description RFC 3339, after start_time */
+            end_time?: string | null;
+            /** @description RFC 3339; default in 90 days */
+            expires_at?: string | null;
+            message?: string | null;
+            /**
+             * @description code (default): one code voucher; user: handles, wallets or emails of registered accounts; address: 0x wallet addresses; email: email addresses
+             * @enum {string}
+             */
+            receiver_type?: "code" | "user" | "address" | "email";
+            receivers?: string[];
+            /** @description RFC 3339 */
+            start_time?: string | null;
+            /** @description Weighted classes only */
+            value?: number | null;
+        };
+        /** VoucherUse */
+        VoucherUse: {
+            code?: string | null;
+        };
+        /** VoucherViewer */
+        VoucherViewer: {
+            /** @description The caller holds a badge from it */
+            accepted: boolean;
+            /** @description May read the code and revoke */
+            can_manage: boolean;
+        };
         /** WaitlistEntry */
         WaitlistEntry: {
             /** Format: date-time */
@@ -10055,7 +12949,7 @@ export interface components {
                  * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
                  * @enum {string}
                  */
-                code: "already_processed" | "already_reviewed" | "awaiting_approval" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "insufficient_scope" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                code: "already_processed" | "already_reviewed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "insufficient_scope" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "ticket_required" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -10263,6 +13157,223 @@ export interface operations {
                 };
             };
             /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.admin_index": {
+        parameters: {
+            query?: {
+                /** @description Default pending */
+                status?: "pending" | "reviewed";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentReport"][];
+                        meta: {
+                            next_page: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 仅平台管理员可处理举报 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 无效状态 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Note */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 1–1000 characters */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentReport"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 仅平台管理员可处理举报 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such report, or switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Already handled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid input (review: decision or note; restore: note) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Decision */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description dismiss or hide */
+                    decision?: string | null;
+                    /** @description 1–1000 characters */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentReport"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 仅平台管理员可处理举报 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such report, or switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Already handled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid input (review: decision or note; restore: note) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11116,6 +14227,1457 @@ export interface operations {
                 };
             };
             /** @description Malformed request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeClassController.index": {
+        parameters: {
+            query?: {
+                /** @description Group TSID */
+                group_id?: string;
+                /** @description Group handle */
+                group_handle?: string;
+                /** @description badge, private, remember, … */
+                badge_type?: string;
+                /** @description Creator's handle or id */
+                creator_handle?: string;
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Classes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        }[];
+                        next_page: number | null;
+                    };
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeClassController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Class */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description remember: platform admins
+                     * @enum {string}
+                     */
+                    badge_type?: "badge" | "private" | "remember";
+                    /** @enum {string} */
+                    can_send_badge?: "owner" | "group_member_send";
+                    content?: string | null;
+                    /** @enum {string} */
+                    display?: "normal" | "hidden" | "pinned";
+                    /** @description 13-character TSID */
+                    group_id?: string | null;
+                    image_url?: string | null;
+                    metadata?: string | null;
+                    /** @description Defaults to the title */
+                    name?: string;
+                    permissions?: "group_member_pass"[];
+                    title: string;
+                    transferable?: boolean;
+                    weighted?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Class */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                        /** @enum {string} */
+                        can_send_badge: "owner" | "group_member_send";
+                        content: string | null;
+                        /** @description The next badge's index */
+                        counter: number;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** BadgeUser */
+                        creator: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                        /** @enum {string|null} */
+                        display: "normal" | "hidden" | "pinned" | null;
+                        encrypted: boolean;
+                        /** BadgeGroup */
+                        group: {
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            nickname: string | null;
+                        } | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        metadata: string | null;
+                        /** @description null when redacted */
+                        name: string | null;
+                        permissions: string[];
+                        /** @description Details only for the creator and holders (A23) */
+                        private: boolean;
+                        /** @description The caller may not see this private class's details */
+                        redacted: boolean;
+                        revocable: boolean;
+                        /** @description null when redacted */
+                        title: string | null;
+                        transferable: boolean;
+                        /** BadgeClassViewer */
+                        viewer: {
+                            /** @description May send this class's badges (vouchers of any kind) */
+                            can_send: boolean;
+                        };
+                        weighted: boolean;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeClassController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Class TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Class */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                        /** @enum {string} */
+                        can_send_badge: "owner" | "group_member_send";
+                        content: string | null;
+                        /** @description The next badge's index */
+                        counter: number;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** BadgeUser */
+                        creator: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                        /** @enum {string|null} */
+                        display: "normal" | "hidden" | "pinned" | null;
+                        encrypted: boolean;
+                        /** BadgeGroup */
+                        group: {
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            nickname: string | null;
+                        } | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        metadata: string | null;
+                        /** @description null when redacted */
+                        name: string | null;
+                        permissions: string[];
+                        /** @description Details only for the creator and holders (A23) */
+                        private: boolean;
+                        /** @description The caller may not see this private class's details */
+                        redacted: boolean;
+                        revocable: boolean;
+                        /** @description null when redacted */
+                        title: string | null;
+                        transferable: boolean;
+                        /** BadgeClassViewer */
+                        viewer: {
+                            /** @description May send this class's badges (vouchers of any kind) */
+                            can_send: boolean;
+                        };
+                        weighted: boolean;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeClassController.invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Class TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invites */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        invites: {
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description The invited email (managers only) */
+                            receiver_address: string | null;
+                            receiver_kind: string;
+                            role: string;
+                            status: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Class TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Vouchers */
+        requestBody: {
+            content: {
+                "application/json": {
+                    badge_content?: string | null;
+                    badge_image?: string | null;
+                    badge_title?: string | null;
+                    /** @description Code vouchers: redemptions (default 65535) */
+                    counter?: number;
+                    /** @description RFC 3339, after start_time */
+                    end_time?: string | null;
+                    /** @description RFC 3339; default in 90 days */
+                    expires_at?: string | null;
+                    message?: string | null;
+                    /**
+                     * @description code (default): one code voucher; user: handles, wallets or emails of registered accounts; address: 0x wallet addresses; email: email addresses
+                     * @enum {string}
+                     */
+                    receiver_type?: "code" | "user" | "address" | "email";
+                    receivers?: string[];
+                    /** @description RFC 3339 */
+                    start_time?: string | null;
+                    /** @description Weighted classes only */
+                    value?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Vouchers */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Code vouchers: the code */
+                            code: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.index": {
+        parameters: {
+            query?: {
+                /** @description Holder's id or handle */
+                owner_handle?: string;
+                /** @description With owned / created */
+                user_id?: string;
+                /** @description Held by user_id */
+                owned?: boolean;
+                /** @description Sent by user_id */
+                created?: boolean;
+                /** @description Class TSID */
+                badge_class_id?: string;
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Badges */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            content: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: components["schemas"]["UserRef"];
+                            /** @enum {string} */
+                            display: "normal" | "hidden" | "pinned";
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            index: number | null;
+                            owner: components["schemas"]["UserRef"];
+                            /** @description A private badge the caller may not see the details of */
+                            redacted: boolean;
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            status: "minted" | "burned";
+                            title: string | null;
+                            value: number;
+                            /** @description 13-character TSID */
+                            voucher_id: string | null;
+                        }[];
+                        next_page: number | null;
+                    };
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Display */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    display: "normal" | "hidden" | "pinned";
+                };
+            };
+        };
+        responses: {
+            /** @description Badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.burn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Token */
+        requestBody: {
+            content: {
+                "application/json": {
+                    swap_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.swap_code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 13-character TSID */
+                        badge_id: string;
+                        token: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.BadgeController.transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Badge TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Target */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Handle or id */
+                    target: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -12660,6 +17222,623 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.ReportController.create_content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Report */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 1–500 characters */
+                    reason?: string | null;
+                    target_id?: string;
+                    /** @description Event or Topic */
+                    target_type?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Pending report */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 13-character TSID */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Already reported */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad type or reason */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.index": {
+        parameters: {
+            query?: {
+                box?: "inbox" | "requests";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Conversation"][];
+                        meta: {
+                            limit: number;
+                            next_page: number | null;
+                            page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Recipient and text */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Plain text, trimmed, 1–2000 characters */
+                    body: string;
+                    /** @description TSID or handle of the recipient */
+                    to: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 13-character TSID */
+                        conversation_id: string;
+                        message: components["schemas"]["DirectMessage"];
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Yourself or bad body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.unread_count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Unread inbox messages, muted conversations left out */
+                        inbox: number;
+                        /** @description Request conversations with an unread message */
+                        requests: number;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "ok";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.messages": {
+        parameters: {
+            query?: {
+                /** @description A message id */
+                before?: string;
+                /** @description A message id */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DirectMessage"][];
+                        /** @description More beyond this page (earlier; with `after`, later) */
+                        has_more: boolean;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.create_message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Text */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Plain text, trimmed, 1–2000 characters */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectMessage"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "ok";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.unmute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "ok";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "ok";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.CouponController.show": {
         parameters: {
             query?: never;
@@ -13101,6 +18280,37 @@ export interface operations {
             };
             /** @description Not a Luma link, or unreadable */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventReviewController.index": {
+        parameters: {
+            query?: {
+                group_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReviewQueue"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13579,6 +18789,64 @@ export interface operations {
                 };
             };
             /** @description Bad parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventReviewController.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the event's group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not waiting for review */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -15319,7 +20587,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Invalid status, or a paid registration (`refund_required`) */
+            /** @description Invalid status, a paid registration (`refund_required`), or attending on an event with tickets without holding a registration (`ticket_required`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -15607,7 +20875,70 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Invalid status or message, or a paid registration asking for maybe (`refund_required`) */
+            /** @description Invalid status or message, a paid registration asking for maybe (`refund_required`), or an event with tickets (`ticket_required`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.EventReviewController.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reason */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EventReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not an owner or manager of the event's group */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not waiting for review */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -16229,6 +21560,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description 13-character TSID */
+                    check_badge_class_id?: string | null;
                     check_group_ids?: string[];
                     content?: string | null;
                     days_allowed?: string[];
@@ -16541,6 +21874,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description 13-character TSID */
+                    check_badge_class_id?: string | null;
                     check_group_ids?: string[];
                     content?: string | null;
                     days_allowed?: string[];
@@ -25001,6 +30336,343 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.ConversationController.context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Context */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        earlier: components["schemas"]["DirectMessage"][];
+                        message: components["schemas"]["DirectMessage"];
+                        users: components["schemas"]["Person"][];
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Reason */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Default "direct message" */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Report */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Your own message */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.index": {
+        parameters: {
+            query?: {
+                /** @description Default 20, at most 100 */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.mark_all_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.mark_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRead"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description An id is someone else's */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSummary"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.tasks": {
+        parameters: {
+            query?: {
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 50, at most 100 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tasks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.NotificationController.review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewReceipt"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Deactivated account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such receipt of the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.OAuthAppController.index": {
         parameters: {
             query?: never;
@@ -27291,6 +32963,157 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.PlatformAdminController.index": {
+        parameters: {
+            query?: {
+                /** @description Default 50, at most 100 */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Admins */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAdminList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PlatformAdminController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformAdminGrant"];
+            };
+        };
+        responses: {
+            /** @description The account, admin */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAdmin"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.PlatformAdminController.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.PollController.show": {
         parameters: {
             query?: never;
@@ -28136,6 +33959,1040 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.RememberController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Remember */
+        requestBody: {
+            content: {
+                "application/json": {
+                    badge_class_id: string;
+                    end_time?: string | null;
+                    expires_at?: string | null;
+                    message?: string | null;
+                    start_time?: string | null;
+                    value?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Remember */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        /** @description Joiners a mint needs */
+                        count: number;
+                        joined: {
+                            image_url: string | null;
+                            /** Format: date-time */
+                            joined_at: string;
+                            user: components["schemas"]["UserRef"];
+                        }[];
+                        /** @description Minted (the voucher is used up) */
+                        minted: boolean;
+                        /** Voucher */
+                        voucher: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Meta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        /** @description 13-character TSID */
+                        badge_class_id: string;
+                        /** @description Joiners a mint needs (creator included) */
+                        count: number;
+                    };
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.related_groups": {
+        parameters: {
+            query: {
+                /** @description Comma-separated TSIDs */
+                user_ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description By user id: name and the pop-up cities whose events they attended (A26: the caller's only) */
+                        data: {
+                            [key: string]: {
+                                groups: {
+                                    /** Format: date */
+                                    end_date: string | null;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    location: string | null;
+                                    nickname: string | null;
+                                    /** Format: date */
+                                    start_date: string | null;
+                                }[];
+                                name: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Remember voucher TSID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remember */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        /** @description Joiners a mint needs */
+                        count: number;
+                        joined: {
+                            image_url: string | null;
+                            /** Format: date-time */
+                            joined_at: string;
+                            user: components["schemas"]["UserRef"];
+                        }[];
+                        /** @description Minted (the voucher is used up) */
+                        minted: boolean;
+                        /** Voucher */
+                        voucher: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Remember voucher TSID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Remember voucher TSID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remember */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        /** @description Joiners a mint needs */
+                        count: number;
+                        joined: {
+                            image_url: string | null;
+                            /** Format: date-time */
+                            joined_at: string;
+                            user: components["schemas"]["UserRef"];
+                        }[];
+                        /** @description Minted (the voucher is used up) */
+                        minted: boolean;
+                        /** Voucher */
+                        voucher: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.RememberController.mint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Remember voucher TSID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Minted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        badges: {
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            content: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: components["schemas"]["UserRef"];
+                            /** @enum {string} */
+                            display: "normal" | "hidden" | "pinned";
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            index: number | null;
+                            owner: components["schemas"]["UserRef"];
+                            /** @description A private badge the caller may not see the details of */
+                            redacted: boolean;
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            status: "minted" | "burned";
+                            title: string | null;
+                            value: number;
+                            /** @description 13-character TSID */
+                            voucher_id: string | null;
+                        }[];
+                        /** @description Joiners a mint needs */
+                        count: number;
+                        joined: {
+                            image_url: string | null;
+                            /** Format: date-time */
+                            joined_at: string;
+                            user: components["schemas"]["UserRef"];
+                        }[];
+                        /** @description Minted (the voucher is used up) */
+                        minted: boolean;
+                        /** Voucher */
+                        voucher: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.ReplyController.delete": {
         parameters: {
             query?: never;
@@ -28557,6 +35414,171 @@ export interface operations {
             };
             /** @description The group is frozen (topics and replies) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.index": {
+        parameters: {
+            query?: {
+                status?: "open" | "resolved" | "dismissed";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Report"][];
+                        meta: {
+                            limit: number;
+                            next_page: number | null;
+                            page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Report */
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    target_id?: string | null;
+                    /** @description User, Event, Group, Comment, … (not Message) */
+                    target_type: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Report */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Type or reason missing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ReportController.resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Outcome */
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                    /** @enum {string} */
+                    status: "resolved" | "dismissed";
+                };
+            };
+        };
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a platform admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such report */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Bad status */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30747,6 +37769,164 @@ export interface operations {
             };
         };
     };
+    "SolaxWeb.Api.BadgeClassController.by_member": {
+        parameters: {
+            query?: {
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description User TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Classes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        }[];
+                        next_page: number | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.ConversationController.permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description TSID or handle */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Permission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_send: boolean;
+                        /** @description 13-character TSID */
+                        conversation_id: string | null;
+                        /** @enum {string|null} */
+                        reason: null | "self" | "unavailable" | "policy" | "new_account" | "awaiting_reply";
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Switched off (`messages` flag), or not the caller's */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "SolaxWeb.Api.FollowController.counts": {
         parameters: {
             query?: never;
@@ -31231,6 +38411,996 @@ export interface operations {
                 };
             };
             /** @description Invalid times */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.index": {
+        parameters: {
+            query?: {
+                /** @description Sender's handle or id */
+                sender_handle?: string;
+                /** @description Group handle */
+                group_handle?: string;
+                /** @description From 1 */
+                page?: number;
+                /** @description Default 20 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vouchers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Redemptions left and not expired */
+                            active: boolean;
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            badge_content: string | null;
+                            badge_image: string | null;
+                            badge_title: string | null;
+                            /** @description Redemptions left (0: used up, revoked or rejected) */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            message: string | null;
+                            /** BadgeUser */
+                            receiver: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                            receiver_address: string | null;
+                            sender: components["schemas"]["UserRef"];
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                            value: number | null;
+                        }[];
+                        next_page: number | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Voucher TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Voucher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Redemptions left and not expired */
+                        active: boolean;
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        badge_content: string | null;
+                        badge_image: string | null;
+                        badge_title: string | null;
+                        badges: {
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            content: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: components["schemas"]["UserRef"];
+                            /** @enum {string} */
+                            display: "normal" | "hidden" | "pinned";
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            index: number | null;
+                            owner: components["schemas"]["UserRef"];
+                            /** @description A private badge the caller may not see the details of */
+                            redacted: boolean;
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            status: "minted" | "burned";
+                            title: string | null;
+                            value: number;
+                            /** @description 13-character TSID */
+                            voucher_id: string | null;
+                        }[];
+                        /** @description Redemptions left (0: used up, revoked or rejected) */
+                        counter: number;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        message: string | null;
+                        /** BadgeUser */
+                        receiver: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                        /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                        receiver_address: string | null;
+                        sender: components["schemas"]["UserRef"];
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                        value: number | null;
+                        /** VoucherViewer */
+                        viewer: {
+                            /** @description The caller holds a badge from it */
+                            accepted: boolean;
+                            /** @description May read the code and revoke */
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Voucher TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string | null;
+                        /** @description 13-character TSID */
+                        voucher_id: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Voucher TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Voucher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Redemptions left and not expired */
+                        active: boolean;
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        badge_content: string | null;
+                        badge_image: string | null;
+                        badge_title: string | null;
+                        badges: {
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            content: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: components["schemas"]["UserRef"];
+                            /** @enum {string} */
+                            display: "normal" | "hidden" | "pinned";
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            index: number | null;
+                            owner: components["schemas"]["UserRef"];
+                            /** @description A private badge the caller may not see the details of */
+                            redacted: boolean;
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            status: "minted" | "burned";
+                            title: string | null;
+                            value: number;
+                            /** @description 13-character TSID */
+                            voucher_id: string | null;
+                        }[];
+                        /** @description Redemptions left (0: used up, revoked or rejected) */
+                        counter: number;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        message: string | null;
+                        /** BadgeUser */
+                        receiver: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                        /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                        receiver_address: string | null;
+                        sender: components["schemas"]["UserRef"];
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                        value: number | null;
+                        /** VoucherViewer */
+                        viewer: {
+                            /** @description The caller holds a badge from it */
+                            accepted: boolean;
+                            /** @description May read the code and revoke */
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Voucher TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Voucher */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Redemptions left and not expired */
+                        active: boolean;
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        badge_content: string | null;
+                        badge_image: string | null;
+                        badge_title: string | null;
+                        badges: {
+                            /** BadgeClass */
+                            badge_class: {
+                                /** @enum {string} */
+                                badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                                /** @enum {string} */
+                                can_send_badge: "owner" | "group_member_send";
+                                content: string | null;
+                                /** @description The next badge's index */
+                                counter: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** BadgeUser */
+                                creator: {
+                                    display_name: string;
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                } | null;
+                                /** @enum {string|null} */
+                                display: "normal" | "hidden" | "pinned" | null;
+                                encrypted: boolean;
+                                /** BadgeGroup */
+                                group: {
+                                    handle: string | null;
+                                    /** @description 13-character TSID */
+                                    id: string;
+                                    image_url: string | null;
+                                    nickname: string | null;
+                                } | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                metadata: string | null;
+                                /** @description null when redacted */
+                                name: string | null;
+                                permissions: string[];
+                                /** @description Details only for the creator and holders (A23) */
+                                private: boolean;
+                                /** @description The caller may not see this private class's details */
+                                redacted: boolean;
+                                revocable: boolean;
+                                /** @description null when redacted */
+                                title: string | null;
+                                transferable: boolean;
+                                weighted: boolean;
+                            };
+                            content: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: components["schemas"]["UserRef"];
+                            /** @enum {string} */
+                            display: "normal" | "hidden" | "pinned";
+                            /** Format: date-time */
+                            end_time: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            index: number | null;
+                            owner: components["schemas"]["UserRef"];
+                            /** @description A private badge the caller may not see the details of */
+                            redacted: boolean;
+                            /** Format: date-time */
+                            start_time: string | null;
+                            /** @enum {string} */
+                            status: "minted" | "burned";
+                            title: string | null;
+                            value: number;
+                            /** @description 13-character TSID */
+                            voucher_id: string | null;
+                        }[];
+                        /** @description Redemptions left (0: used up, revoked or rejected) */
+                        counter: number;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        message: string | null;
+                        /** BadgeUser */
+                        receiver: {
+                            display_name: string;
+                            handle: string | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                        } | null;
+                        /** @description Wallet or email; only for the sender and the group's managers (A22) */
+                        receiver_address: string | null;
+                        sender: components["schemas"]["UserRef"];
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        strategy: "code" | "account" | "address" | "email" | "event" | "remember";
+                        value: number | null;
+                        /** VoucherViewer */
+                        viewer: {
+                            /** @description The caller holds a badge from it */
+                            accepted: boolean;
+                            /** @description May read the code and revoke */
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "SolaxWeb.Api.VoucherController.redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Voucher TSID or legacy id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Code */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    code?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Badge */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** BadgeClass */
+                        badge_class: {
+                            /** @enum {string} */
+                            badge_type: "badge" | "private" | "privacy" | "gift" | "nftpass" | "remember";
+                            /** @enum {string} */
+                            can_send_badge: "owner" | "group_member_send";
+                            content: string | null;
+                            /** @description The next badge's index */
+                            counter: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** BadgeUser */
+                            creator: {
+                                display_name: string;
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                            } | null;
+                            /** @enum {string|null} */
+                            display: "normal" | "hidden" | "pinned" | null;
+                            encrypted: boolean;
+                            /** BadgeGroup */
+                            group: {
+                                handle: string | null;
+                                /** @description 13-character TSID */
+                                id: string;
+                                image_url: string | null;
+                                nickname: string | null;
+                            } | null;
+                            /** @description 13-character TSID */
+                            id: string;
+                            image_url: string | null;
+                            metadata: string | null;
+                            /** @description null when redacted */
+                            name: string | null;
+                            permissions: string[];
+                            /** @description Details only for the creator and holders (A23) */
+                            private: boolean;
+                            /** @description The caller may not see this private class's details */
+                            redacted: boolean;
+                            revocable: boolean;
+                            /** @description null when redacted */
+                            title: string | null;
+                            transferable: boolean;
+                            weighted: boolean;
+                        };
+                        content: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        creator: components["schemas"]["UserRef"];
+                        /** @enum {string} */
+                        display: "normal" | "hidden" | "pinned";
+                        /** Format: date-time */
+                        end_time: string | null;
+                        /** @description 13-character TSID */
+                        id: string;
+                        image_url: string | null;
+                        index: number | null;
+                        owner: components["schemas"]["UserRef"];
+                        /** @description A private badge the caller may not see the details of */
+                        redacted: boolean;
+                        /** Format: date-time */
+                        start_time: string | null;
+                        /** @enum {string} */
+                        status: "minted" | "burned";
+                        title: string | null;
+                        value: number;
+                        /** @description 13-character TSID */
+                        voucher_id: string | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found or not shown on this site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid; `message` carries the legacy reason (e.g. `invalid voucher`) */
             422: {
                 headers: {
                     [name: string]: unknown;
