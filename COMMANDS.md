@@ -389,6 +389,94 @@ is shown in (default: the group's). `event update`, `series create` and `venue c
 | `sola ticket wechat-cashier ID` | `POST /orders/{id}/payment` (`mode: cashier`) | A signed link (10 minutes) to pay your WeChat order in WeChat; outside WeChat the page shows it as a QR code. |
 | `sola ticket wechat-cashier-prepay --token T --code C` | `POST /wechat-cashier/prepay` | The cashier page's call: the JSAPI prepay for the WeChat user of an authorize code. |
 
+## notification
+
+| Command | API | Notes |
+|---|---|---|
+| `sola notification list [--limit N] [--cursor TEXT]` | `GET /notifications` | Your notifications, newest first (`--cursor` is the `before` of the API). |
+| `sola notification summary` | `GET /notifications/summary` | Your unread count and open tasks. |
+| `sola notification tasks [--page N] [--limit N]` | `GET /notifications/tasks` | Your to-do list, oldest first (Soda/Surf). |
+| `sola notification read [--ids A,B] [--all true]` | `POST /notifications/mark-read` | Mark notifications read. |
+| `sola notification read-all` | `POST /notifications/mark-all-read` | Mark every notification of yours read. |
+| `sola notification review ID` | `GET /notifications/{id}/review` | A review receipt's detail (Soda/Surf). |
+
+## event-review
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event-review list [--group ID]` | `GET /event-reviews` | Events waiting for your review (groups you own or manage), soonest first. |
+| `sola event-review approve ID` | `POST /events/{id}/approve` | Publish an event waiting for review; the owner is told and mailed. |
+| `sola event-review reject ID [--reason TEXT]` | `POST /events/{id}/reject` | Turn it down: it is cancelled; the reason is told to the owner. |
+
+## platform-admin
+
+| Command | API | Notes |
+|---|---|---|
+| `sola platform-admin list [--limit N] [--offset N]` | `GET /platform-admins` | Every platform admin, oldest first (platform admins). |
+| `sola platform-admin add --user TEXT` | `POST /platform-admins` | Make an account (id or handle) a platform admin (idempotent). |
+| `sola platform-admin remove ID` | `DELETE /platform-admins/{id}` | Take platform admin rights away (not your own, not the last admin's). |
+
+## conversation, message
+
+Who may message you: `sola me update --dm-policy everyone|community|following|nobody --dm-email true|false`.
+
+| Command | API | Notes |
+|---|---|---|
+| `sola conversation list [--box inbox\|requests] [--page N]` | `GET /conversations` | Your conversations, latest message first, 20 a page. |
+| `sola conversation unread` | `GET /conversations/unread-count` | Unread inbox messages and request conversations. |
+| `sola conversation start --to TEXT --body TEXT` | `POST /conversations` | Message someone (starts or continues the conversation). |
+| `sola conversation get ID` | `GET /conversations/{id}` | One of your conversations, with whether you may send. |
+| `sola conversation delete ID` | `DELETE /conversations/{id}` | Clear the conversation for you only. |
+| `sola conversation messages ID [--before ID] [--after ID]` | `GET /conversations/{id}/messages` | Messages, oldest first, 30 a page. |
+| `sola conversation send ID --body TEXT` | `POST /conversations/{id}/messages` | Send a message in the conversation. |
+| `sola conversation read ID` | `POST /conversations/{id}/read` | Mark it read (the other side never sees it). |
+| `sola conversation accept ID` | `POST /conversations/{id}/accept` | Move a request into your inbox. |
+| `sola conversation mute ID` / `unmute ID` | `POST` / `DELETE /conversations/{id}/mute` | Mute (out of the unread count and the digest) or unmute. |
+| `sola conversation permission USER` | `GET /users/{id}/dm-permission` | May you message this person (id or handle)? |
+| `sola message report ID [--reason TEXT]` | `POST /messages/{id}/reports` | Report the other side's message in one of your conversations. |
+| `sola message context ID` | `GET /messages/{id}/context` | A reported message, the 20 before it and both participants (platform admins). |
+
+## report, content-report
+
+| Command | API | Notes |
+|---|---|---|
+| `sola report create --target-type TEXT --reason TEXT [--target-id TEXT]` | `POST /reports` | Report a user, event, group, comment, ... (not a message: `message report`). |
+| `sola report list [--status open\|resolved\|dismissed] [--page N] [--limit N]` | `GET /reports` | Reports, newest first (platform admins). |
+| `sola report resolve ID --status resolved\|dismissed [--note TEXT]` | `POST /reports/{id}/resolve` | Mark a report resolved or dismissed (platform admins). |
+| `sola content-report create --target-type Event\|Topic --target-id TEXT --reason TEXT` | `POST /content-reports` | Report an event (or topic) you can see (Soda/Surf). |
+| `sola content-report admin-list [--status pending\|reviewed] [--page N]` | `GET /admin/content-reports` | Content reports, newest first (platform admins). |
+| `sola content-report review ID --decision dismiss\|hide --note TEXT` | `POST /admin/content-reports/{id}/review` | Review a pending report once: dismiss it or hide the content. |
+| `sola content-report restore ID --note TEXT` | `POST /admin/content-reports/{id}/restore` | Restore what a hide took down, once. |
+
+## badge-class, voucher, badge, remember
+
+| Command | API | Notes |
+|---|---|---|
+| `sola badge-class list [options]` | `GET /badge-classes` | Badge classes, newest first (`--group`, `--group-id`, `--type`, `--creator`). |
+| `sola badge-class get ID` | `GET /badge-classes/{id}` | A badge class. |
+| `sola badge-class create --title TEXT [options]` | `POST /badge-classes` | Create a personal class, or a group one with `--group-id` (group managers). |
+| `sola badge-class for-user USER [options]` | `GET /users/{id}/badge-classes` | The badge classes of a user's groups. |
+| `sola badge-class invites ID` | `GET /badge-classes/{id}/invites` | The open invites of a class's group (group managers). |
+| `sola badge-class send ID [options]` | `POST /badge-classes/{id}/vouchers` | Send a badge: one code voucher (default), or one voucher per `--receivers` entry (`--receiver-type user\|address\|email`). |
+| `sola voucher list [--sender TEXT] [--group TEXT] [options]` | `GET /vouchers` | Active vouchers, newest first. |
+| `sola voucher get ID` | `GET /vouchers/{id}` | A voucher with the badges it gave. |
+| `sola voucher code ID` | `GET /vouchers/{id}/code` | A code voucher's code (the sender or a group manager). |
+| `sola voucher revoke ID` | `POST /vouchers/{id}/revoke` | Revoke a voucher. |
+| `sola voucher reject ID` | `POST /vouchers/{id}/reject` | Turn down a voucher sent to you. |
+| `sola voucher use ID [--code TEXT]` (alias `redeem`) | `POST /vouchers/{id}/use` | Redeem a voucher; you get the badge. |
+| `sola badge list [options]` | `GET /badges` | Minted badges, newest first (`--owner`, `--user` with `--owned`/`--created`, `--class`). |
+| `sola badge get ID` | `GET /badges/{id}` | A badge. |
+| `sola badge update ID --display normal\|hidden\|pinned` | `PATCH /badges/{id}` | How you show a badge you hold. |
+| `sola badge transfer ID --to TEXT` | `POST /badges/{id}/transfer` | Give a badge you hold to someone (transferable classes). |
+| `sola badge burn ID` | `POST /badges/{id}/burn` | Burn a badge you hold. Final. |
+| `sola badge swap-code ID` | `POST /badges/{id}/swap-code` | A swap token for a badge you hold (valid 30 days). |
+| `sola badge swap ID --swap-token TEXT` | `POST /badges/{id}/swap` | Swap your badge with the one the token names. |
+| `sola remember meta` | `GET /remember/meta` | The remember class and how many joiners a mint needs. |
+| `sola remember create --class TEXT [options]` | `POST /remember` | Start a remember (you are its first joiner). |
+| `sola remember get ID` | `GET /remember/{id}` | Who joined, whether it is minted. |
+| `sola remember join ID` / `cancel ID` | `POST /remember/{id}/join`, `/cancel` | Join, or leave before it is minted. |
+| `sola remember mint ID` | `POST /remember/{id}/mint` | Mint: one badge per joiner (its creator, at least 2 joiners). |
+| `sola remember related-groups --users A,B` | `GET /remember/related-groups` | Pop-up cities the users attended events in. |
 ## Discussion, polls and forms
 
 Group forums (`board`, `topic`, `reply`), `comment`s, stars (`event|topic|reply star`), the Soda/Surf event

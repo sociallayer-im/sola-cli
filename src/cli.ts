@@ -18,6 +18,10 @@ import { blockCommands, followCommands, searchCommands, uploadCommands } from '.
 import { couponCommands, orderCommands, passCommands, ticketAdminCommands, ticketCommands, waitlistCommands } from './commands/ticket.ts'
 import { adminPayoutCommands, paymentCommands, stripeCommands, withdrawalCommands } from './commands/payment.ts'
 import { cashierCommands } from './commands/cashier.ts'
+import { eventReviewCommands, notificationCommands, platformAdminCommands } from './commands/notification.ts'
+import { conversationCommands, messageCommands } from './commands/message.ts'
+import { contentReportCommands, reportCommands } from './commands/report.ts'
+import { badgeClassCommands, badgeCommands, rememberCommands, voucherCommands } from './commands/badge.ts'
 import { boardCommands, commentCommands, eventDiscussionCommands, replyCommands, topicCommands, userTopicCommands } from './commands/discussion.ts'
 import { pollCommands } from './commands/poll.ts'
 import { eventFormCommands, formCommands, myFormCommands } from './commands/form.ts'
@@ -60,6 +64,17 @@ export const commands: Command<Context>[] = [
   ...withdrawalCommands,
   ...adminPayoutCommands,
   ...cashierCommands,
+  ...notificationCommands,
+  ...eventReviewCommands,
+  ...platformAdminCommands,
+  ...conversationCommands,
+  ...messageCommands,
+  ...reportCommands,
+  ...contentReportCommands,
+  ...badgeClassCommands,
+  ...voucherCommands,
+  ...badgeCommands,
+  ...rememberCommands,
   ...boardCommands,
   ...topicCommands,
   ...replyCommands,
