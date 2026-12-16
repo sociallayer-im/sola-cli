@@ -4,8 +4,9 @@ Command-line client for the Sola API v2, served by [solax](https://github.com/so
 This branch is the rewrite that will replace `main` (the JS CLI for the legacy `/api/v1`). It has a command for every
 operation of the v2 API: accounts and profiles, groups, membership and invites, teams, community cards, follows and
 blocks, search, uploads, events (roles, recurring series, registration and review, check-in), venues, places, map
-markers, programs (tracks), floor plans and the schedule. Areas the v2 API does not have yet (tickets, polls, ...)
-are still only on `main`.
+markers, programs (tracks), floor plans and the schedule, ticketing and payments, notifications and event review,
+direct messages, reports and moderation, platform admins, and badges (classes, vouchers, remember). Areas the v2 API
+does not have yet (polls, ...) are still only on `main`.
 
 Stack (sola-stack defaults): TypeScript strict on Node >= 24 (sources run directly with Node's type stripping,
 no build step), pnpm, `node:util` `parseArgs` for arguments, API types generated from solax's OpenAPI document
