@@ -5577,10 +5577,10 @@ export interface components {
         /** ContentReportRequest */
         ContentReportRequest: {
             /** @description 1–500 characters */
-            reason: string;
-            target_id: string;
-            /** @enum {string} */
-            target_type: "Event" | "Topic";
+            reason?: string;
+            target_id?: string;
+            /** @description Event or Topic */
+            target_type?: string;
         };
         /**
          * Conversation
@@ -9454,14 +9454,14 @@ export interface components {
         /** RestoreContentReport */
         RestoreContentReport: {
             /** @description 1–1000 characters */
-            note: string;
+            note?: string;
         };
         /** ReviewContentReport */
         ReviewContentReport: {
-            /** @enum {string} */
-            decision: "dismiss" | "hide";
+            /** @description dismiss or hide */
+            decision?: string;
             /** @description 1–1000 characters */
-            note: string;
+            note?: string;
         };
         /** ReviewReceipt */
         ReviewReceipt: {
@@ -11319,7 +11319,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description 1–1000 characters */
-                    note: string;
+                    note?: string;
                 };
             };
         };
@@ -11393,10 +11393,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    decision: "dismiss" | "hide";
+                    /** @description dismiss or hide */
+                    decision?: string;
                     /** @description 1–1000 characters */
-                    note: string;
+                    note?: string;
                 };
             };
         };
@@ -14080,10 +14080,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description 1–500 characters */
-                    reason: string;
-                    target_id: string;
-                    /** @enum {string} */
-                    target_type: "Event" | "Topic";
+                    reason?: string;
+                    target_id?: string;
+                    /** @description Event or Topic */
+                    target_type?: string;
                 };
             };
         };
