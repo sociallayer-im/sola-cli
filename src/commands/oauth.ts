@@ -68,14 +68,15 @@ interface Request {
   query?: Record<string, string | undefined>
   json?: Record<string, unknown>
   form?: Record<string, string | undefined>
-  bearer?: string
+  bearer?: string | undefined
   basic?: { id: string; secret: string }
 }
 
+const formEncode = (v: string) => new URLSearchParams({ v }).toString().slice(2)
+
 // RFC 6749 §2.3.1: id and secret are form-encoded before Basic.
 export function basicAuth(id: string, secret: string): string {
-  const enc = (v: string) => new URLSearchParams({ v }).toString().slice(2)
-  return `Basic ${Buffer.from(`${enc(id)}:${enc(secret)}`).toString('base64')}`
+  return `Basic ${Buffer.from(`${formEncode(id)}:${formEncode(secret)}`).toString('base64')}`
 }
 
 // A protocol endpoint at the API's origin. Errors become ApiError with the OAuth error code.
@@ -98,7 +99,7 @@ export async function protocol(ctx: Context, method: 'GET' | 'POST', path: strin
   else if (req.basic) headers.Authorization = basicAuth(req.basic.id, req.basic.secret)
   let res: Response
   try {
-    res = await fetch(url, { method, headers, body })
+    res = await fetch(url, body === undefined ? { method, headers } : { method, headers, body })
   } catch (err) {
     // A fixed message, as in `send`: the exception text could quote the headers (credentials).
     const code = (err as { cause?: { code?: unknown } }).cause?.code
@@ -403,7 +404,7 @@ async function withSecret(ctx: Context, args: Args, verb: string, call: () => Pr
     return
   }
   const shown = { ...omit(await savePrivately(out, call), ['client_secret']), credentials_out: out }
-  ctx.print(shown, () => `${appLine(verb)(shown as App)}\nCredentials saved to ${out}.`)
+  ctx.print(shown, () => `${appLine(verb)(shown as unknown as App)}\nCredentials saved to ${out}.`)
 }
 
 const appCreateFields = appFields(true)
