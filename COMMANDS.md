@@ -1,975 +1,723 @@
-# sola-cli Commands Reference
+# Commands
 
-CLI wrapper for the Sola API (`soon`, the current Rails backend). All commands output JSON.
+All commands accept `--json`, `--api URL`, `--profile NAME` and `--help`; `sola <group> <command> --help` lists every
+option of a command. API paths below are relative to `/api/v2`. Every operation of the solax v2 OpenAPI document has a
+command (a unit test checks this against `src/api/schema.d.ts`).
 
-**Base URL:** `https://api.sola.day/api/v1` (override with `SOLA_API_URL=http://localhost:3000` for a local `soon`)
-**Auth:** a JWT read from `~/.sola/config.json`, sent as `Authorization: Bearer <token>`, for any command marked "requires auth".
+**Conventions.**
 
-Commands are grouped by domain — see the full index at the bottom (33 command groups).
+- Verbs: `list`, `get`, `create`, `update`, `delete`, plus the API's own actions (`join`, `approve`, `freeze`, ...).
+  Ids and handles are positional arguments; everything else is a flag.
+- Flag names are the API field names with `-` for `_` (a few are shortened: `--name` for `nickname`, `--user` for
+  `user_id`, `--start`/`--end` for `start_time`/`end_time`, `--max` for `max_participant`). Only the flags given are sent,
+  so `update` changes just those fields.
+- Values: booleans are `true`/`false` (or `yes`/`no`), lists are comma-separated (`--tags a,b`), objects and arrays are
+  JSON (`--social-links '{"github":"ada"}'`) or `@FILE` to read the JSON from a file. Give a negative number with `=`
+  (`--start-shift=-3600`, `--longitude=-122.4`): `--longitude -122.4` reads `-122.4` as a flag.
+- `--data JSON|@FILE` on every command that sends a JSON body: the request body as a JSON object; flags override its
+  fields (a unit test checks every JSON-body operation of the API document). The exception is `upload image|file`,
+  which sends the file as multipart form data (`--file PATH`).
+  Use it for nested data and to clear a field (`--data '{"bio":null}'`). Required fields may come from either.
+- Output: readable text by default (tables for lists, `key: value` rows for objects); `--json` prints the API response
+  as is (`null` for an empty answer). Paged lists end with the flag for the next page (`More: --cursor X`).
+  `group calendar`, `event calendar` and `group floor-plan-svg` print the document itself.
+- Commands that need a session fail before any request when signed out. Exit codes: `0` ok, `1` API error, `2` usage.
 
----
+**Times.** `--start`/`--end` accept an ISO time with an offset (`2026-12-20T10:00:00+08:00`, `...Z`), or a local
+time `YYYY-MM-DD HH:mm[:ss]` read in `--timezone` (or, without it, the group's timezone). Local times that a DST
+change skips are refused; ones it repeats resolve to the earlier instant. `--timezone` also sets the zone the event
+is shown in (default: the group's). `event update`, `series create` and `venue conflict` also take a local time without
+`--timezone`: the API reads it in the event's (or venue group's) zone. Fractions of a second are kept to the millisecond; finer digits are truncated.
 
 ## auth
 
-### `auth signin`
+| Command | API | Notes |
+|---|---|---|
+| `sola auth signin --email EMAIL [options]` | `POST /auth/email-codes`, `POST /auth/sessions` | Sign in with a one-time code sent by email; saves the session token to the config profile. |
+| `sola auth signin-google --token TOKEN [options]` | `POST /auth/google-sessions` | Sign in with a Google OAuth access token; saves the session token to the config profile. |
+| `sola auth nonce` | `GET /auth/siwe-nonce` | Mint a Sign-In with Ethereum nonce (put it in the EIP-4361 message you sign for `auth signin-wallet`). |
+| `sola auth signin-wallet --message TEXT --signature HEX [options]` | `POST /auth/wallet-sessions` | Sign in with an Ethereum wallet (SIWE); saves the session token to the config profile. |
+| `sola auth whoami` | `GET /me` | Show the signed-in user. |
+| `sola auth signout` | `DELETE /auth/session` | Revoke the session token on the server and forget it locally. |
 
-Sign in with an emailed one-time code (alphanumeric, e.g. `AB12CD` — not numeric). New emails sign up automatically on first successful verify.
+## me
 
-```
-sola auth signin --email <email> [--send-only] [--code <code>]
-```
-
-| Option | Type | Required | Description |
-|--------|------|----------|--------------|
-| `--email` | string | Yes | Email address to receive the code |
-| `--send-only` | boolean | No | Send code only and exit (step 1 of a two-step flow) |
-| `--code` | string | No | Verification code — if given, completes signin immediately |
-
-```bash
-sola auth signin --email user@example.com                    # interactive: send + prompt
-sola auth signin --email user@example.com --send-only        # step 1
-sola auth signin --email user@example.com --code AB12CD      # step 2
-```
-
-### `auth whoami`
-
-Show the currently authenticated user. Requires auth.
-
-```
-sola auth whoami
-```
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola me get` | `GET /me` | Show your own profile, with your email, contact and settings. |
+| `sola me update [options]` | `PATCH /me` | Edit your profile; only the fields given change. Clear a field with --data '{"bio":null}'. |
+| `sola me add-email --email EMAIL [options]` | `POST /me/email-codes`, `POST /me/email` | Add an email to your account (for accounts that signed in with a wallet or WeChat). |
+| `sola me groups [options]` | `GET /me/groups` | The groups you are a member of, oldest first. |
+| `sola me invites` | `GET /me/invites` | Your open invites (accept with `sola invite accept ID`). |
+| `sola me following [options]` | `GET /me/following` | Whom you follow, newest first. --target-ids checks a batch of users (comma-separated ids). |
+| `sola me feed [options]` | `GET /me/feed` | Your follow feed: upcoming public events that people you follow attend. |
+| `sola me registrations` | `GET /me/registrations` | Your registrations. |
+| `sola me registration ID` | `GET /me/registrations/{id}` | One of your registrations. |
+| `sola me team-events` | `GET /me/team-events` | Events you are on the team of. |
+| `sola me form-submissions` | `GET /me/form-submissions` | Forms you filled: your submissions, newest first, with each form. |
 
 ## user
 
-soon's person model is `User` — sails called this "profile". Handles/usernames live in `name`; display names in `nickname`.
+| Command | API | Notes |
+|---|---|---|
+| `sola user get ID` | `GET /users/{id}` | Show a profile by id or handle. |
+| `sola user by-email --email TEXT` | `GET /users/by-email` | Find the account with this exact email (prints None. when there is none). |
+| `sola user followers ID [options]` | `GET /users/{id}/followers` | Who follows a user, newest first. |
+| `sola user following ID [options]` | `GET /users/{id}/following` | Whom a user follows, newest first. |
+| `sola user follow-counts ID` | `GET /users/{id}/follow-counts` | A user's follow counts. |
+| `sola user groups ID [options]` | `GET /users/{id}/groups` | A user's groups. |
+| `sola user suggestions [options]` | `GET /users/suggestions` | People to follow. |
+| `sola user role-candidates [options]` | `GET /users/role-candidates` | People to pick for an event role (Soda/Surf). |
+| `sola user topics ID [options]` | `GET /users/{id}/topics` | A person's topics, newest first (Soda/Surf profile posts). |
 
-### `user me`
-Requires auth. Includes private fields (`email`, `permissions`) no public lookup exposes.
-```
-sola user me
-```
+## handle
 
-### `user get`
-No auth required.
-```
-sola user get --id <tsid-or-username>
-```
-
-### `user update`
-Requires auth. Only passed fields change. `email` is not updatable here (it's the login identity).
-```
-sola user update [--name <name>] [--nickname <name>] [--bio <text>] [--image-url <url>]
-```
-`--name` can't be blanked out once set.
-
-### `user groups`
-No auth required.
-```
-sola user groups --id <tsid-or-username> [--role owner,manager]
-```
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola handle check NAME [options]` | `GET /handles/{name}` | Whether a handle can be taken (users and groups share handles), with alternatives when it cannot. |
 
 ## group
 
-A **Group is also a popup city** — one table, no separate popup-city entity. `name` is the unique slug (set once at create, immutable after); `nickname` is the display name; `start_date`/`end_date`/`location` double as popup-city fields.
+| Command | API | Notes |
+|---|---|---|
+| `sola group list [options]` | `GET /groups` | The group directory: groups that are not frozen, oldest first. |
+| `sola group create --handle TEXT [options]` | `POST /groups` | Create a group; you become its owner. |
+| `sola group get HANDLE` | `GET /groups/{handle}` | Show a group (and your role in it when signed in). |
+| `sola group update HANDLE [options]` | `PATCH /groups/{handle}` | Change a group's settings (group managers, platform admins); only the fields given change. |
+| `sola group delete HANDLE` | `DELETE /groups/{handle}` | Delete a group for good, with its events (the owner only; not a frozen group). |
+| `sola group events HANDLE [options]` | `GET /groups/{handle}/events` | List a group's events as visible to you. |
+| `sola group deleted-events HANDLE [options]` | `GET /groups/{handle}/deleted-events` | The group's deleted events, latest first (group managers). |
+| `sola group calendar HANDLE` | `GET /groups/{handle}/calendar.ics` | The group's public events as iCalendar (printed as is; subscribe to the URL with webcal://). |
+| `sola group email HANDLE --subject TEXT --content TEXT [options]` | `POST /groups/{handle}/emails` | Email the group's members (group managers). --test-recipient sends a preview to one address only. |
+| `sola group followers HANDLE [options]` | `GET /groups/{handle}/followers` | Who follows a group, newest first. |
+| `sola group freeze HANDLE` | `POST /groups/{handle}/freeze` | Freeze (archive) a group: the owner or a platform admin. |
+| `sola group unfreeze HANDLE` | `DELETE /groups/{handle}/freeze` | Unfreeze a group (platform admins). |
+| `sola group transfer HANDLE --user TEXT [options]` | `POST /groups/{handle}/owner-transfer` | Hand the group to a member: they become owner, you (the owner) a manager. |
+| `sola group cities` | `GET /cities` | The city list groups pick from (Soda/Surf). |
+| `sola group popup-cities` | `GET /popup-cities` | The pop-up cities: groups tagged `top` and not hidden or frozen, latest first. |
+| `sola group popup-requests` | `GET /popup-city-requests` | Pending pop-up city requests, oldest first (platform admins). |
+| `sola group popup-review HANDLE --decision approve|reject [options]` | `POST /groups/{handle}/popup-city-review` | Approve (adds `top`) or reject a group's pop-up city request (platform admins). |
+| `sola group floor-plan HANDLE [options]` | `GET /groups/{handle}/floor-plan` | The group's floor plan and venues. |
+| `sola group floor-plan-set HANDLE --floor-plan JSON|@FILE [options]` | `PUT /groups/{handle}/floor-plan` | Save the group's floor plan (group managers). |
+| `sola group floor-plan-remove HANDLE` | `DELETE /groups/{handle}/floor-plan` | Remove the group's floor plan (group managers). |
+| `sola group floor-plan-svg HANDLE [options]` | `GET /groups/{handle}/floor-plan/art.svg` | The static layer of the group's floor plan as SVG (printed as is). |
+| `sola group partners HANDLE [options]` | `PUT /groups/{handle}/partners` | Set the group's partner groups (group managers): whose events and venues it shares. |
+| `sola group schedule HANDLE [options]` | `GET /groups/{handle}/schedule` | The group's schedule: events overlapping a range of local dates (default: 30 days from today). |
 
-### `group get`
-No auth required (signed in, also returns your current_membership). Returns full detail (parent/children, tracks, venues, counts); the member list is `group members`.
-```
-sola group get --id <tsid-or-slug>
-```
+## member
 
-### `group list`
-Requires auth. Lists the groups you belong to.
-```
-sola group list
-```
-
-### `group create`
-Requires auth. You become the owner.
-```
-sola group create --name <slug> [group fields...]
-```
-
-### `group update`
-Requires auth + manager role.
-```
-sola group update --id <tsid> [group fields...]
-sola group update --id <tsid> --community-projects-enabled --hackathon-enabled
-```
-
-### `group tags`
-Read-modify-write on `group_tags` — adds/removes only what you name, keeps the rest. The homepage curation tags are platform-admin-only (`pin` → community grid, `top` → popup-city list, `top`+`featured` → carousel); the backend silently strips them from any other caller.
-```
-sola group tags --id <tsid-or-slug> [--add pin,top] [--remove featured]
-```
-
-**Group fields** (create/update):
-
-| Option | Description |
-|--------|--------------|
-| `--nickname` | Display name |
-| `--bio` | Description, markdown |
-| `--timezone` | IANA timezone |
-| `--location` | Human-readable location |
-| `--image-url` | Avatar/logo |
-| `--logo-url` | Secondary logo |
-| `--featured-image-url` | Wide banner-style card image |
-| `--banner-image-url` / `--banner-link-url` / `--banner-text` | Group-page banner |
-| `--parent-id` | Nest under a parent group you manage |
-| `--start-date` / `--end-date` | Popup-city window |
-| `--can-publish-event` / `--can-join-event` / `--can-view-event` | Permission flags |
-| `--twitter` / `--github` / `--discord` / `--telegram` | social_links |
-
-`group_tags` (`featured`/`top` homepage curation) is platform-admin-only and not exposed by this CLI.
-
-### `group freeze`
-Requires auth + owner role. Deactivates without deleting.
-```
-sola group freeze --id <tsid>
-```
-
-### `group send-email`
-Requires auth + manager role. Broadcasts to every active member, or previews to one address.
-```
-sola group send-email --id <tsid> --subject <text> --content <text> [--test-recipient <email>]
-```
-
-### `group lookup-emails`
-
-```bash
-sola group lookup-emails --group <tsid-or-slug> [--user-ids <id,id>] [--usernames <name,name>]
-```
-
-Requires group manager access. Supply 1–100 IDs and/or usernames in total. Returns
-`{ data: [{ id, username, email }] }` for matching members of the group. Members
-without an email have `email: null`. Unmatched inputs are omitted.
-
-### `group members`
-No auth required. Each row includes a **membership id** — needed by `set-role`/`remove-membership`.
-```
-sola group members --group <tsid-or-slug>
-```
-
-### `group add-member`
-Requires auth + manager role (owner role needs an existing owner).
-```
-sola group add-member --group <tsid> --user <tsid> [--role member|admin|manager|owner]
-```
-
-### `group set-role`
-Requires auth. A direct manager/owner can set any role; a **parent**-group manager can only toggle the `manager` role specifically.
-```
-sola group set-role --group <tsid> --membership <id> --role <role>
-```
-
-### `group remove-membership`
-Requires auth. Managers remove members/admins; only an owner removes another owner; the last owner can never be removed. Anyone may remove their own membership.
-```
-sola group remove-membership --group <tsid> --membership <id>
-```
-
-### `group leave`
-Requires auth. Convenience: resolves your own membership id and removes it.
-```
-sola group leave --group <tsid>
-```
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola member list HANDLE [options]` | `GET /groups/{handle}/members` | A group's roster: owners first, then managers, then members, by joining time. |
+| `sola member add HANDLE --user TEXT [options]` | `POST /groups/{handle}/members` | Add a user to the group directly (group managers, platform admins). |
+| `sola member update HANDLE ID [options]` | `PATCH /groups/{handle}/members/{id}` | Change a member's role, or your own event-submission mail preference. |
+| `sola member remove HANDLE ID` (alias leave) | `DELETE /groups/{handle}/members/{id}` | Remove a member, or leave the group (your own membership id). |
+| `sola member check HANDLE [options]` | `POST /groups/{handle}/member-check` | Is the person with this email or phone a valid member? (group managers, platform admins) |
+| `sola member emails HANDLE [options]` | `POST /groups/{handle}/member-emails` | Members' verified email addresses by user id or handle (group managers, platform admins). |
+| `sola member candidates HANDLE [options]` | `GET /groups/{handle}/invite-candidates` | Member picker: accounts by name or exact phone (Soda/Surf; group managers). |
 
 ## invite
 
-Every action here requires auth — invites carry PII (`receiver_address`), so there's no anonymous read.
+| Command | API | Notes |
+|---|---|---|
+| `sola invite list HANDLE [options]` | `GET /groups/{handle}/invites` | A group's invites and join requests, newest first (group managers, platform admins). |
+| `sola invite send HANDLE --to A,B [options]` | `POST /groups/{handle}/invites` | Invite people by handle, email, eth address, user id or mainland phone (group managers, platform admins). |
+| `sola invite code HANDLE [options]` | `POST /groups/{handle}/invite-codes` | Create a reusable invite code (8 characters, 30 days; group managers, platform admins). |
+| `sola invite redeem HANDLE --code TEXT [options]` | `POST /groups/{handle}/invite-codes/redeem` | Join a group with an invite code. |
+| `sola invite request HANDLE` | `POST /groups/{handle}/join-requests` | Ask to join a group (managers approve with `sola invite approve ID`). |
+| `sola invite get ID` | `GET /invites/{id}` | Show an invite. |
+| `sola invite accept ID` | `POST /invites/{id}/accept` | Accept an invite (its recipient), or join with an invite code's link. |
+| `sola invite approve ID` | `POST /invites/{id}/approve` | Approve a join request (group managers, platform admins). |
+| `sola invite cancel ID` (alias revoke) | `DELETE /invites/{id}` | End an open invite or join request. |
 
-```bash
-sola invite list --group <tsid>                                                 # manager
-sola invite send --group <tsid> --receivers "alice,bob@example.com,13800138000" --role member [--message <text>]
-sola invite pending                                                              # invites for your email
-sola invite show --id <id>
-sola invite accept --group <tsid> --id <id>
-sola invite cancel --group <tsid> --id <id>                                      # manager
-sola invite revoke --group <tsid> --id <id>                                      # manager
-sola invite request --group <tsid>                                               # self-service, always role=member
-sola invite accept-request --group <tsid> --id <id>                              # manager approves a request
-sola invite send-with-code --group <tsid> [--role member] [--message <text>]     # reusable code
-sola invite accept-with-code --group <tsid> --code <code>
-```
+## team
 
-`send` matches receivers against existing users by phone (when the input reads as a +86 number), username, email, or wallet — matches are added directly (no invite record). Unmatched emails get an email invite; unmatched CN phone numbers become **whitelist invites**: no SMS is sent, they never expire, and the group membership lands automatically the moment that number signs in via SMS or is bound to an account. Re-importing a pending phone is idempotent.
+| Command | API | Notes |
+|---|---|---|
+| `sola team list HANDLE [options]` | `GET /groups/{handle}/teams` | A group's teams, highest `sort` first. |
+| `sola team create HANDLE --name TEXT [options]` | `POST /groups/{handle}/teams` | Create a team (group managers, platform admins). |
+| `sola team update ID [options]` | `PATCH /teams/{id}` | Change a team (group managers, platform admins). |
+| `sola team delete ID` | `DELETE /teams/{id}` | Delete a team, even with members (nobody leaves the group). |
+| `sola team members ID` | `GET /teams/{id}/members` | A team's members, in the order they were added. |
+| `sola team add-member ID --user TEXT [options]` | `POST /teams/{id}/members` | Put a member of the group in the team (idempotent). |
+| `sola team remove-member ID USER_ID` | `DELETE /teams/{id}/members/{user_id}` | Take someone out of the team (idempotent). |
 
-To send a pass invitation email, use email recipients and pass IDs from
-`sola ticket list-types --group mushenzhen`:
+## card
 
-```bash
-sola invite send --group 3mywjlvveoge2 --receivers guest@example.com \
-  --ticket-ids 3n37h5m2rhk6b,3n37h5m2vnh6b --message "See you at muShenzhen"
-```
-
-Each recipient receives one email listing their passes. Existing accounts
-receive the passes immediately. New users claim them automatically after
-verifying the invited email. Repeating the command resends the email while
-reusing existing pass grants.
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola card list HANDLE [options]` | `GET /groups/{handle}/social-profiles` | A group's community cards. |
+| `sola card mine HANDLE` | `GET /groups/{handle}/social-profiles/mine` | Your card in a group (draft or not); None. when you have none. |
+| `sola card save HANDLE [options]` | `PUT /groups/{handle}/social-profiles/mine` | Create or update your card in a group; only the fields given change. |
+| `sola card delete-mine HANDLE` | `DELETE /groups/{handle}/social-profiles/mine` | Delete your card in a group. |
+| `sola card get ID` | `GET /social-profiles/{id}` | Show one card. |
+| `sola card delete ID` | `DELETE /social-profiles/{id}` | Delete a card (its author or a group manager). |
+| `sola card hide ID` | `POST /social-profiles/{id}/hide` | Hide a card (group managers). |
+| `sola card unhide ID` | `POST /social-profiles/{id}/unhide` | Show a hidden card again (group managers). |
 
 ## event
 
-Reads (`get`/`list`) are public and personalize (`is_attending`/`is_owner`/`is_starred`) when signed in. Writes require auth. Joining/leaving/approving participants lives under **`participant`**, not here.
+| Command | API | Notes |
+|---|---|---|
+| `sola event list [options]` | `GET /events` | Events listed for you, across groups (filters combine). |
+| `sola event create --group HANDLE --title TITLE --start TIME --end TIME [options]` | `POST /groups/{handle}/events` | Create an event in a group you manage. |
+| `sola event get ID` | `GET /events/{id}` | Show an event and what you may do with it. |
+| `sola event update ID [options]` | `PATCH /events/{id}` | Edit an event; only the fields given change. |
+| `sola event cancel ID` | `POST /events/{id}/cancel` | Cancel an event (registrants are told). |
+| `sola event days --start-date TEXT --end-date TEXT [options]` | `GET /events/days` | The local dates that have listed events in a window (the schedule day strip). |
+| `sola event tags [options]` | `GET /events/tag-suggestions` | Tags of publicly discoverable events containing the text, most used first. |
+| `sola event import --url TEXT [options]` | `POST /event-imports` | Read an external (Luma) event into fields for `event create` (nothing is created). |
+| `sola event calendar ID` | `GET /events/{id}/calendar.ics` | The event as an iCalendar file (printed as is). |
+| `sola event activities ID [options]` | `GET /events/{id}/activities` | The event's change history, latest first (organizers). |
+| `sola event email-recipients ID` | `GET /events/{id}/email-recipients` | How many registrants each email audience reaches (organizers). |
+| `sola event email ID --subject TEXT --content TEXT [options]` | `POST /events/{id}/emails` | Email the event's registrants (organizers). --test true sends only to your own email. |
+| `sola event track ID --track TEXT [options]` | `PUT /events/{id}/track` | Move an event into a program (track), or out of any with --track none. |
+| `sola event join ID [options]` (alias register) | `POST /events/{id}/registration` | Register yourself for an event (idempotent: joining again shows the existing registration). `--answers` answers the event's application form (see `event-form`). |
+| `sola event rsvp ID PARTICIPANT_ID --status attending|maybe|cancelled [options]` | `PATCH /events/{id}/participants/{participant_id}` | Change your own registration: attending, maybe or cancelled; `--answers` when re-joining an event with an application form. |
+| `sola event participants ID [options]` | `GET /events/{id}/participants` | List an event's participants (everyone for those who run it, otherwise those attending). |
+| `sola event approve ID PARTICIPANT_ID` | `POST /events/{id}/participants/{participant_id}/approve` | Approve an application (organizers). |
+| `sola event reject ID PARTICIPANT_ID [options]` | `POST /events/{id}/participants/{participant_id}/reject` | Reject an application or a waitlisted registration (organizers); --reason is mailed to them. |
+| `sola event withdraw ID PARTICIPANT_ID` (alias remove-participant) | `DELETE /events/{id}/participants/{participant_id}` | Withdraw your registration, or remove anyone's (organizers). It becomes cancelled. |
+| `sola event checkin ID --user USER_ID` (alias check-in) | `POST /events/{id}/participants/{user_id}/check-in` | Check a registered participant in (event organizers; idempotent). |
+| `sola event team-checkin ID USER_ID` | `POST /events/{id}/team/{user_id}/check-in` | Check in an event team member (Soda/Surf; owner or role holders; idempotent). |
+| `sola event star ID` | `PUT /events/{id}/star` | Star an event (idempotent). |
+| `sola event unstar ID` | `DELETE /events/{id}/star` | Unstar an event (idempotent). |
+| `sola event discussion ID [options]` | `GET /events/{id}/discussion` | A page of an event's discussion topics (Soda/Surf). |
+| `sola event discuss ID --content TEXT [options]` | `POST /events/{id}/discussion` | Post in an event's discussion (Soda/Surf); --sync-to-community also lists it in the group's forum. |
 
-### `event get`
-```
-sola event get --id <tsid>
-```
+## event-role
 
-### `event list`
+| Command | API | Notes |
+|---|---|---|
+| `sola event-role list ID` | `GET /events/{id}/roles` | The event's hosts, co-hosts, speakers and judges. |
+| `sola event-role add ID --role TEXT [options]` | `POST /events/{id}/roles` | Add a role: an account (--user), a group (--group-id), or someone by --email or just a --name. |
+| `sola event-role update ID ROLE_ID [options]` | `PATCH /events/{id}/roles/{role_id}` | Change a role's kind, name or image. |
+| `sola event-role remove ID ROLE_ID` | `DELETE /events/{id}/roles/{role_id}` | Remove a role. |
 
-| Option | Description |
-|--------|--------------|
-| `--group` | Group TSID/slug to scope to. Omitted + signed in → your groups' events. Omitted + anonymous → all public events. |
-| `--collection` | `upcoming` \| `past` \| `ongoing` \| `pending` |
-| `--search-title` | Title search, matched and ranked like global search |
-| `--tags` | Comma-separated, matches ANY |
-| `--venue` / `--track` / `--kind` / `--category` | Filters |
-| `--pinned` | Homepage-pinned only |
-| `--skip-recurring` | Exclude recurring-series events |
-| `--owner` / `--attendee` / `--co-host` / `--starred` | User TSID/username — profile-tab filters |
-| `--role-name` | Events with a co-host/speaker/host/judge whose name contains this text: the role's display name, or the linked account's/group's nickname or handle. Case-insensitive; emails are not searched. Not narrowed to your own groups when signed in. |
-| `--role-type` | With `--role-name`: comma-separated roles (`group_host`, `custom_host`, `co_host`, `speaker`, `judge`) |
-| `--city` | City filter |
-| `--start-date` / `--end-date` / `--timezone` | Date window (timezone defaults to the group's, else UTC) |
-| `--overlap` | Window keeps events still running in it, not only ones starting in it |
-| `--limit` (default 20, cap 500) / `--page` | Pagination |
+## series
 
-```
-sola event list --role-name "Ada" --role-type co_host,speaker --collection upcoming
-```
-
-### `event pending-approval`
-Requires auth. Your manager approval inbox.
-```
-sola event pending-approval [--limit] [--page]
-```
-
-### `event create`
-Requires auth. Times are interpreted in `--timezone` (falling back to the group's), naive strings like `2026-06-15T09:00:00` mean local time there, not UTC.
-```
-sola event create --group <tsid> --title <text> --start <iso> --end <iso> [fields...]
-```
-
-| Option | Description |
-|--------|--------------|
-| `--timezone` | IANA tz, defaults to group's |
-| `--place-id` | Location, via `place create` |
-| `--venue-id` | Booking — validated for group membership + availability |
-| `--track-id` | Program/series |
-| `--content` / `--image-url` / `--tags` / `--requirement-tags` / `--category` / `--kind` | |
-| `--max-participant` / `--require-approval` / `--meeting-url` / `--external-url` / `--visibility` / `--status` | |
-| `--roles-json` | JSON array, created atomically with the event |
-| `--tickets-json` | JSON array, created atomically with the event |
-
-### `event update`
-Requires auth + ownership or manager role. `group_id` is not updatable.
-```
-sola event update --id <tsid> [fields...]
-```
-Accepts the same field flags as `create` minus `--group`/`--roles-json`/`--tickets-json`/`--requirement-tags`/`--visibility`/`--external-url`/`--category`/`--kind`.
-
-### `event cancel`
-Requires auth + ownership or manager role. Soft-cancel (status → cancelled, attendees emailed a calendar cancellation) — does not delete the record. While paid orders are being refunded it prints `{"status": "cancelling"}`. `event update` cannot set status cancelled.
-```
-sola event cancel --id <tsid>
-```
-
-### `event approve`
-Requires auth + manager role. Publishes a pending event.
-```
-sola event approve --id <tsid>
-```
-
----
-
-## participant
-
-The default attendee roster is public for visible events. Filtering by status requires organizer access. The other commands require authentication.
-
-```bash
-sola participant list --event <tsid> [--status pending|waitlisted|declined|maybe]
-sola participant join --event <tsid> [--form-answers-json '[{"field_id":1,"value":"..."}]']
-sola participant update --event <tsid> --id <id> --status <status>              # self only
-sola participant cancel --event <tsid>                                          # self, auto-resolves your own record
-sola participant approve --event <tsid> --id <id>                               # manager/owner
-sola participant reject --event <tsid> --id <id>                                # manager/owner
-sola participant check-in --event <tsid> --user <tsid>                          # manager/owner, idempotent
-```
-
-`join` ends up `pending` instead of `attending` if the event requires approval or has a required form and you aren't a manager.
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola series create HANDLE --title TEXT --start TIME --end TIME --interval day|week|month --count N [options]` | `POST /groups/{handle}/event-series` | Create a recurring series: --count events, one every --interval, the first at --start/--end. |
+| `sola series get ID` | `GET /event-series/{id}` | A series and its occurrences you may see. |
+| `sola series update ID [options]` | `PATCH /event-series/{id}` | Edit every occurrence, or --from one occurrence on. Move times with --start-shift/--end-shift (seconds). |
+| `sola series cancel ID [options]` | `POST /event-series/{id}/cancel` | Cancel every occurrence, or --from one occurrence on. |
 
 ## venue
 
-**Every action requires auth** — unlike groups/events, soon has no anonymous read path for venues.
-
-```bash
-sola venue get --id <id>
-sola venue list [--group <tsid-or-slug>]
-sola venue create --group <tsid> --name <text> [venue fields...]
-sola venue update --id <id> [venue fields...]
-sola venue remove --id <id>                                                     # archives, doesn't delete
-sola venue conflict --id <id> --start <iso> --end <iso> [--exclude-event <tsid>]
-sola venue set-availability --id <id> --availabilities-json '[...]'
-sola venue floor-plan --group <tsid-or-slug> [--file plan.json | --remove]      # get is public; set/remove: group managers
-```
-
-**Venue fields:** `--name`, `--about`, `--website`, `--capacity`, `--require-approval`, `--bookable` (`--no-bookable`: on the floor plan and venue list but events cannot book it), `--floor-plan-zone` (zone id on the group floor plan; `""` clears), `--featured-image-url`, `--start-date`, `--end-date`, `--place-id` (location — via `place create`, not free text), `--tags`, `--amenities`, `--image-urls`, `--track-ids`.
-
-**Availability:** each entry is `{day_of_week, day, intervals: [["HH:MM","HH:MM"]], role_required}`. `day_of_week` = weekly slot (0=Sunday); `day` = date override and takes priority. Empty `intervals` = closed that slot. No availability rows at all = open 24/7.
-
-```bash
-sola venue set-availability --id 7 --availabilities-json \
-  '[{"day_of_week":1,"intervals":[["09:00","18:00"]]}]'
-```
-
-**Floor plan:** a group's plan is data the web app draws as SVG — `{width, height, art (path data), texts, quads, circles, zones: [{id, name, points}]}`; soon drops unknown keys and refuses markup. A venue is tied to a zone by `--floor-plan-zone`. `floor-plan` without flags prints the plan plus the group's venues (with `bookable`/`floor_plan_zone`).
-
-`conflict` replaces the old `check-availability` — it returns the actual clashing event (or `null`), not a boolean.
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola venue list HANDLE [options]` | `GET /groups/{handle}/venues` | A group's venues (not archived). |
+| `sola venue create HANDLE --name TEXT [options]` | `POST /groups/{handle}/venues` | Create a venue in a group (group managers). |
+| `sola venue get ID` | `GET /venues/{id}` | Show a venue (archived ones too). |
+| `sola venue update ID [options]` | `PATCH /venues/{id}` | Change a venue (group managers); only the fields given change. |
+| `sola venue delete ID` (alias archive) | `DELETE /venues/{id}` | Remove (archive) a venue (group managers). |
+| `sola venue availability ID --availabilities JSON|@FILE [options]` | `PUT /venues/{id}/availability` | Replace a venue's opening hours (group managers); [] means open 7x24. |
+| `sola venue conflict ID --start TIME --end TIME [options]` | `GET /venues/{id}/conflict` | Whether the venue can take an event at a time (opening hours, bookings, programs). |
 
 ## place
 
-Every location-bearing write (events, venues, markers) resolves to a `place_id` through here first. Requires auth for every action.
+| Command | API | Notes |
+|---|---|---|
+| `sola place list [options]` | `GET /places` | Saved places, newest first. |
+| `sola place save --name TEXT [options]` | `POST /places` | Save a place (or find the one already saved); use its id for venues, markers and events. |
+| `sola place lookup QUERY [options]` | `GET /places/lookup` | Find places with Amap: a pasted Amap link, or keywords near a city. |
+| `sola place search Q` | `GET /places/search` | Saved places whose name or address contains the text (at most 20). |
+| `sola place get ID` | `GET /places/{id}` | Show a saved place. |
 
-```bash
-sola place list
-sola place get --id <id>
-sola place search --query "Marina Bay"
-sola place create --name <text> [--address <text>] [--latitude <n>] [--longitude <n>] [--description <text>]
-```
+## marker
 
-`create` is find-or-create by name — calling it again with the same name returns the existing place instead of erroring.
-
----
+| Command | API | Notes |
+|---|---|---|
+| `sola marker list [options]` | `GET /markers` | Markers of your groups, newest first. |
+| `sola marker group HANDLE [options]` | `GET /groups/{handle}/markers` | A group's map markers, newest first. |
+| `sola marker create HANDLE --title TEXT --place TEXT [options]` | `POST /groups/{handle}/markers` | Put a marker on a group's map (valid members; you own it). |
+| `sola marker get ID` | `GET /markers/{id}` | Show a map marker. |
+| `sola marker update ID [options]` | `PATCH /markers/{id}` | Change a marker (its owner or a group manager). |
+| `sola marker delete ID` | `DELETE /markers/{id}` | Delete a marker for good (its owner or a group manager). |
 
 ## track
 
-Event programs/series within a group. Reads are public; writes require auth + manager role.
+| Command | API | Notes |
+|---|---|---|
+| `sola track list HANDLE` | `GET /groups/{handle}/tracks` | A group's programs (tracks) you may see. |
+| `sola track create HANDLE --title TEXT [options]` | `POST /groups/{handle}/tracks` | Create a program (track) in a group (group managers). |
+| `sola track get ID` | `GET /tracks/{id}` | Show a program (track) and its managers. |
+| `sola track update ID [options]` | `PATCH /tracks/{id}` | Change a program (track) (group managers). |
+| `sola track delete ID` | `DELETE /tracks/{id}` | Delete a program (track); its events stay, outside any track. |
 
-```bash
-sola track list [--group <tsid-or-slug>]
-sola track get --id <id>
-sola track create --group <tsid> --title <text> [--description] [--image-url] [--is-private] [--start-date] [--end-date] [--manager-ids <csv>]
-sola track update --id <id> [same fields]
-sola track remove --id <id>
-```
+## follow
 
-`name` (the unique slug) auto-generates from `--title` if omitted. `--manager-ids` replaces the track's admin set — omit it on update to leave admins untouched.
+| Command | API | Notes |
+|---|---|---|
+| `sola follow add [options]` | `POST /follows` | Follow a user (--user) or a group (--group). Following again is a no-op. |
+| `sola follow remove ID` (alias unfollow) | `DELETE /follows/{id}` | Unfollow, by the follow id (see `sola follow list`). |
+| `sola follow list [options]` | `GET /me/following` | Whom you follow (same as `sola me following`). |
 
----
+## block
+
+| Command | API | Notes |
+|---|---|---|
+| `sola block list [options]` | `GET /blocks` | Your blocks, newest first. |
+| `sola block add --user TEXT [options]` | `POST /blocks` | Block a user (also ends follows both ways). |
+| `sola block remove ID` (alias unblock) | `DELETE /blocks/{id}` | Unblock, by the block id (see `sola block list`). |
+
+## search
+
+| Command | API | Notes |
+|---|---|---|
+| `sola search all KEYWORD [options]` (alias query) | `GET /search` | Search public events (by title), groups and users. Without --type: the first few of each kind. |
+| `sola search suggest KEYWORD` | `GET /search/suggest` | Typeahead: up to 5 events, groups and users. |
+| `sola search click --search-id TEXT --type event|group|user --position N [options]` | `POST /search/click` | Record which result a search led to (only the first click of a search is kept). |
+| `sola search discover` | `GET /discover` | The discover page: featured groups, pop-up cities, pinned communities and the next public events. |
+
+## upload
+
+| Command | API | Notes |
+|---|---|---|
+| `sola upload image --file PATH` | `POST /uploads/images` | Upload an image (PNG, JPEG, GIF or WebP, at most 10 MB); prints its URL. |
+| `sola upload file --file PATH` | `POST /uploads/files` | Upload a document or an image (PDF, text, CSV, ZIP, Office, images; at most 10 MB); prints its URL. |
 
 ## ticket
 
-`list-types`, `check-coupon`, and `coupon-price` are public; everything else requires auth. Stripe checkout itself (client secret / webhook) isn't exposed — a CLI can't drive a browser payment element.
-
-```bash
-sola ticket list-types --group <tsid-or-slug>
-sola ticket list --event <tsid>
-sola ticket create --event <tsid> --title <text> [--content] [--quantity] [--status] [--ticket-type] [--need-approval] [--check-badge-class] [--check-group-ids <tsid,tsid>] [--end-time <iso>] [--start-date] [--end-date] [--payment-methods-json '[...]']
-sola ticket update --event <tsid> --id <id> [same fields]
-sola ticket remove --event <tsid> --id <id>                       # destroyed if unsold, retired (inactive) if sold
-sola ticket rsvp --event <tsid> --ticket <id> [--payment-method <id>] [--chain <name>] [--coupon <code>] [--message <text>] [--answers-json '[...]']
-sola ticket verify-payment --ticket-item <id> [--txhash <hash>] [--sender-address <addr>]
-sola ticket cancel-unpaid --chain <name> --event <tsid> --order <ticket-item-id>
-sola ticket check-coupon --event <tsid> --code <code>
-sola ticket coupon-price --code <code> --payment-method <id> [--amount <n>]
-```
-
-`rsvp`: free tickets confirm immediately; paid ones create a pending order. For crypto payments, follow up with `verify-payment --txhash` once the transaction confirms. `rsvp` is rejected once `--end-time` passes ("ticket sale has ended") — this is a separate field from `--start-date`/`--end-date`, which instead scope a multi-day ticket's *valid days* (paired with the ticket's `days_allowed`, not currently exposed by this CLI).
-
-`--payment-methods-json` entries: `{chain, kind, token_name, token_address, receiver_address, price, protocol, chains: [...]}`. On `update`, include `id` to edit/keep an entry, `"_destroy": true` to remove it, or omit `id` to add a new one.
-
-`--check-group-ids` makes a members-only ticket: only members of ANY listed group can claim it (403 otherwise). Combine with no payment methods for a free whitelist ticket — import the whitelist with `invite send` first. On `update`, pass `--check-group-ids ""` to clear the gate.
-
----
-
-## discover
-
-Both public — expose only public, published content.
-
-```bash
-sola discover home                    # featured groups, curated popup cities, upcoming public events
-sola discover search --keyword <text> # events + groups + users + badge_classes, min 2 chars
-```
-
----
-
-## service
-
-### `service upload-image`
-Requires auth. One storage backend (Cloudflare Images) — no `--provider` option anymore. Max 10MB; png/jpeg/gif/webp (SVG is refused server-side).
-```
-sola service upload-image --file <path>
-```
-
----
-
-## Removed since the sails-era CLI
-
-- `profile search` / `get-by-email` / `get-by-handle` — soon has one lookup path, `user get --id <tsid-or-username>`, no separate search-by-field endpoints.
-- `auth set-handle` — folded into `user update --name`.
-- `venue check-availability` — replaced by `venue conflict`, which returns the actual clashing event instead of a boolean.
-- Old numeric-ID assumptions — soon's ids are opaque TSID strings (e.g. `"3mloe3vkidht3"`), not integers.
-
-## Output
-
-All commands return **JSON**. List endpoints return `{"data": [...], "meta": {...}}` (Pagy pagination); most others return the record directly.
-
-```bash
-sola event list --group solaverse | jq '.data[].id'
-sola venue list --group solaverse | jq '.data[] | {id, name, capacity}'
-```
-
-## Error Handling
-
-Errors go to stderr, JSON is not printed, and the process exits `1`.
-
-```bash
-$ sola event get --id doesnotexist
-Error: Not found
-$ echo $?
-1
-```
-
-```bash
-sola event create ... && echo "Success" || echo "Failed"
-```
-
----
-
-## Full command index (generated from `--help`)
-
-One line per subcommand; run `sola <command> <sub> --help` for options. Sections above predate the soon modules added after 2026-08 (forms, teams, discussion, polls, hackathons, badges, vouchers, OAuth, payments, follows, messages, campaigns) — for those this index plus `--help` is authoritative. Index synced with soon on 2026-12-11.
-
-
-### auth
-
-- `sola auth signin` — Sign in with an emailed one-time code
-- `sola auth whoami` — Show the currently authenticated user
-- `sola auth signin-phone` — Sign in with an SMS one-time code
-- `sola auth bind-email` — Attach an email to the signed-in account (for accounts created by wallet, WeChat or phone)
-- `sola auth bind-phone` — Attach a mobile number to the signed-in account
-
-### user
-
-- `sola user me` — Fetch the currently authenticated user
-- `sola user get` — Fetch a user by TSID or username
-- `sola user update` — Update your own user record
-- `sola user groups` — List the groups a user belongs to
-- `sola user by-email` — Find an active account by exact email address: a public profile, or null
-- `sola user suggestions` — People to follow: public profiles, newest first (paginated)
-- `sola user check-handle` — Is a handle (user/group `name`, one shared namespace) available?
-- `sola user admins` — Platform admin only: list platform admins (paginated)
-- `sola user admin-add` — Platform admin only: grant platform admin to a user
-- `sola user admin-remove` — Platform admin only: revoke a user's platform admin (not your own, not the last admin)
-
-### group
-
-- `sola group get` — Fetch a group by TSID or its unique slug (`name`)
-- `sola group list` — List the groups you belong to (paginated: { data, meta })
-- `sola group directory` — List ALL active groups (public, paginated: { data, meta }) with member/event counts and tags
-- `sola group calendar` — Print the public iCalendar (.ics) subscription URL for a group's published events
-- `sola group create` — Create a new group
-- `sola group update` — Update fields on an existing group
-- `sola group tags` — Add/remove entries in group_tags without touching the rest
-- `sola group delete` — Permanently delete a group
-- `sola group deleted-events` — Events deleted from a group (event_id, title, deleted_at), 50 per page; pass the printed next_cursor as --before
-- `sola group popup-city-requests` — Platform admin only: groups whose pop-up city request is pending, oldest first (paginated)
-- `sola group popup-city-review` — Platform admin only: approve or reject a group's pop-up city request
-- `sola group freeze` — Deactivate a group without deleting it
-- `sola group send-email` — Broadcast an email to every active member
-- `sola group members` — List a group's memberships (paginated: { data, meta }), each with a membership id (needed by set-role/remove-membership) and role
-- `sola group lookup-emails` — Look up emails for members of a group by user ID or username
-- `sola group check-member` — Is this email or phone a member, and does an active group pass cover today (group timezone)?
-- `sola group add-member` — Directly add a user to the group with a given role, bypassing invites
-- `sola group set-role` — Change an existing member's role and/or their admin-mail preference
-- `sola group remove-membership` — Remove a member from the group by membership id
-- `sola group leave` — Leave a group yourself — a convenience that looks up your own membership id and removes it
-
-### invite
-
-- `sola invite list` — List all invites for a group (paginated: { data, meta }; pending, accepted, cancelled, whitelist, ...)
-- `sola invite send` — Invite people to a group by username, email, wallet address, or CN phone number
-- `sola invite pending` — List invites pending for your own email address
-- `sola invite show` — Fetch a single invite by id (the invite-preview page)
-- `sola invite accept` — Accept an email invite addressed to you
-- `sola invite cancel` — Cancel an invite (sets status to cancelled)
-- `sola invite revoke` — Revoke an invite (sets status to revoked)
-- `sola invite request` — Request to join a group yourself as a member
-- `sola invite accept-request` — Approve a pending self-service join request
-- `sola invite send-with-code` — Generate a reusable 8-character invite code (30-day expiry) — anyone with the code can join via `invite accept-with-code`
-- `sola invite accept-with-code` — Join a group using a reusable invite code
-
-### event
-
-- `sola event get` — Fetch a single event by TSID (or a legacy sails id, during the migration window)
-- `sola event list` — Browse/search events
-- `sola event pending-approval` — List events awaiting review across groups you manage (the manager's approval inbox; events that already ended are left out)
-- `sola event create` — Create a new event in a group
-- `sola event update` — Update fields on an existing event
-- `sola event cancel` — Cancel an event (flips status to cancelled and emails attendees a calendar cancellation)
-- `sola event approve` — Publish a pending event (one submitted where publishing requires approval)
-- `sola event reject` — Turn down a pending event: it is cancelled and the submitter is told, with --reason
-- `sola event days` — Dates (YYYY-MM-DD) on which matching events start, for a window of at most 62 days — the schedule's day strip
-- `sola event email-recipients` — How many registrants each send-email audience would reach: {attending, pending, waitlisted}
-- `sola event send-email` — Email an event's registrants
-- `sola event activities` — An event's change history (who changed what, incl
-- `sola event roles` — List an event's roles (co-hosts, speakers, judges, ...)
-- `sola event add-role` — Add a role to an event
-- `sola event update-role` — Update an event role
-- `sola event remove-role` — Remove a role from an event
-- `sola event calendar-url` — Print the public .ics feed URL for an event (no auth; only publicly visible, non-draft events resolve)
-
-### participant
-
-- `sola participant list` — List the public attendee roster
-- `sola participant join` — RSVP directly (events with tickets register through `ticket rsvp`)
-- `sola participant update` — Change your own participation status (e.g. to "maybe" or "cancelled")
-- `sola participant mine` — Your own registrations (not cancelled), newest first: { data: [{participant, event}], meta }
-- `sola participant registration` — One of your registrations by participant id: {participant, event, pending_ticket_item_id}
-- `sola participant cancel` — Cancel your own RSVP — a convenience that looks up your own participant record and withdraws it (soft delete; also cancels unpaid orders)
-- `sola participant approve` — Approve a pending (approval-required) participant
-- `sola participant reject` — Decline a pending or waitlisted participant
-- `sola participant check-in` — Stamp an attendee as checked in at the door
-
-### venue
-
-- `sola venue get` — Fetch a venue by id, including its availability rules
-- `sola venue list` — List non-archived venues, optionally scoped to a group
-- `sola venue create` — Create a new venue for a group
-- `sola venue update` — Update fields on an existing venue
-- `sola venue remove` — Archive (soft-delete) a venue — existing events keep referencing it
-- `sola venue conflict` — Find the first event that would clash with a given time window — the check an event editor runs before submitting
-- `sola venue set-availability` — Replace a venue's whole availability set
-
-### place
-
-- `sola place list` — List places (paginated)
-- `sola place get` — Fetch a place by id
-- `sola place search` — Typeahead search over place name/address (case-insensitive substring, max 20 results)
-- `sola place create` — Find-or-create a place by name
-
-### track
-
-- `sola track list` — List tracks, optionally scoped to a group
-- `sola track get` — Fetch a single track by id, including its admin roles
-- `sola track create` — Create a new track in a group
-- `sola track update` — Update fields on an existing track
-- `sola track remove` — Delete a track
-
-### ticket
-
-- `sola ticket list-types` — List all ticket types defined for a group (across all its events)
-- `sola ticket list` — List an event's ticket types (with payment methods)
-- `sola ticket create` — Create a ticket type for an event
-- `sola ticket update` — Update a ticket type
-- `sola ticket remove` — Remove a ticket type — destroyed outright if unsold, retired (status: inactive) if any tickets have already been sold against it
-- `sola ticket rsvp` — RSVP to an event using a specific ticket
-- `sola ticket verify-payment` — Confirm a pending order by proving payment (Stripe/WeChat are checked server-side; crypto needs --txhash)
-- `sola ticket cancel-unpaid` — Cancel your own pending (unpaid) order, releasing the reserved ticket quantity
-- `sola ticket check-coupon` — Check whether a coupon code exists for an event
-- `sola ticket coupon-price` — Preview the discounted price a coupon code would give for a payment method
-- `sola ticket checkout-session` — Get the Stripe-hosted checkout page for a pending card order (re-serves the same open session)
-- `sola ticket wechat-prepay` — Place the WeChat Pay JSAPI order for a pending WeChat order and print { pay_params } (meant for WeixinJSBridge inside WeChat — of limited use from a terminal)
-- `sola ticket refund` — Refund a paid card/WeChat order (event owner, group manager or co-host; crypto orders are not refundable here)
-- `sola ticket self-cancel` — Cancel your own order: a free ticket is cancelled; a paid one is refunded (minus any fee) when the group allows self-service refunds and the deadline has not passed
-- `sola ticket restricted-orders` — Your paid orders on private-track events you can no longer access, with their self-service cancellation terms
-- `sola ticket report-crypto-tx` — Report the transaction hash of a pending crypto (EVM) order so it stays open while the transaction is mined
-- `sola ticket wechat-cashier` — Hosted WeChat Pay cashier link for your pending WeChat order (open or render as a QR code in WeChat): {cashier_url, expires_in}
-- `sola ticket waitlist-join` — Join the waitlist of a sold-out paid ticket (or a full event)
-- `sola ticket waitlist-leave` — Leave a ticket waitlist
-- `sola ticket waitlist` — Organizer view of an event's active ticket waitlist entries, oldest first (paginated)
-- `sola ticket waitlist-remove` — Organizer: cancel a waitlist entry (the next person is promoted)
-- `sola ticket set-payment-status` — Server-to-server confirm of a CRYPTO order, authenticated by the deployment's shared NEXT_TOKEN secret instead of a user token (card/WeChat orders are refused — they confirm via webhook)
-- `sola ticket add-group-item` — Grant a group ticket (and thus membership) to an email address
-- `sola ticket update-group-passes --group GROUP --user-id USER [--add-ticket-ids TICKET_IDS] [--revoke-ticket-item-ids ITEM_IDS] [--reason TEXT]` — Add or revoke passes for an existing member in one request. Requires group manager access. Use comma-separated IDs for multiple passes.
-- `sola ticket lookup-pass-items --group GROUP --emails EMAILS` — Find active Group Pass TicketItem IDs for up to 100 comma-separated emails.
-- `sola ticket update-pass-tracks --group GROUP --track TRACK --operation grant|revoke --ticket-item-ids ITEMS` — Set private Track access for up to 100 comma-separated TicketItem IDs.
-- `sola ticket configure-pass-tracks --group GROUP --ticket TICKET --track-ids TRACKS` — Configure private Tracks for future issues of a dedicated Group Pass ticket type. Use comma-separated Track IDs, or `--track-ids ''` to clear the defaults. Add `--import-only` to disable public claims while retaining administrator grants.
-- `sola ticket orders` — List an event's orders (ticket_items)
-- `sola ticket order-summary` — Revenue rollup for an event, per payment rail and currency (WeChat adds fee/withdrawable figures)
-- `sola ticket coupons` — List an event's (non-removed) coupons
-- `sola ticket coupon` — Fetch one coupon by id
-- `sola ticket coupon-code` — Print just { coupon_id, code } for a coupon id
-- `sola ticket coupon-usage` — List the orders that redeemed a coupon
-- `sola ticket set-coupons` — Create, edit, or remove an event's coupons in one batch
-
-### discover
-
-- `sola discover home` — Fetch the homepage payload: `groups` (featured), `communities` (pinned, max 40), `popup_cities` and `events` (next public)
-- `sola discover search` — Global keyword search, ranked by relevance
-- `sola discover suggest` — Typeahead: up to 5 events, groups and users matching the keyword
-
-### service
-
-- `sola service upload-image` — Upload an image file (png/jpeg/gif/webp, max 10MB; SVG is refused server-side) to Sola image storage
-
-### form
-
-- `sola form event-get` — Get an event's registration form
-- `sola form event-save` — Create or replace an event's registration form (it does not turn on require-approval; set that on the event if you want to review joins)
-- `sola form event-clear` — Detach the registration form from an event
-- `sola form event-submission` — Read one person's application answers
-- `sola form event-my-submission` — Read my own application answers for an event
-- `sola form event-update-submission` — Edit my application answers: while pending, or (on events without approval) while attending or waitlisted
-- `sola form event-submissions` — List all application submissions for an event
-- `sola form list` — List forms I created (including event registration forms)
-- `sola form my-submissions` — List the forms I have filled in, with my answers
-- `sola form get` — Get a standalone form by slug or id
-- `sola form create` — Create a standalone form
-- `sola form update` — Update a form
-- `sola form remove` — Delete a form
-- `sola form submissions` — List a form's submissions (paginated)
-- `sola form my-submission` — Read my answers to a standalone form
-- `sola form submit` — Submit (or re-submit, which edits) my answers to a standalone form
-
-### team
-
-- `sola team list` — List a group's teams
-- `sola team create` — Create a team in a group
-- `sola team update` — Update a team
-- `sola team remove` — Delete a team (members are un-grouped, not deleted)
-- `sola team members` — List a team's members
-- `sola team add-member` — Add a user to a team
-- `sola team remove-member` — Remove a user from a team
-
-### marker
-
-- `sola marker list` — List markers
-- `sola marker get` — Get a marker by id
-- `sola marker create` — Pin a marker on a group map
-- `sola marker update` — Update a marker (group cannot be changed)
-- `sola marker remove` — Delete a marker
-
-### event-role
-
-- `sola event-role list` — List an event's roles
-- `sola event-role create` — Add a role to an event (owner, group manager or host/co-host; not speakers)
-- `sola event-role update` — Update a role
-- `sola event-role remove` — Remove a role from an event
-
-### recurring
-
-- `sola recurring show` — Show a series and its (visible) occurrences
-- `sola recurring create` — Create a series with one event per occurrence, atomically
-- `sola recurring update` — Update occurrences in a series
-- `sola recurring cancel` — Soft-cancel occurrences (status becomes cancelled; nothing is deleted)
-
-### comment
-
-- `sola comment list` — List comments of one type, newest first
-- `sola comment create` — Post a comment
-- `sola comment star` — Star an item
-- `sola comment unstar` — Remove my star from an item
-- `sola comment remove` — Soft-remove my own comment
-
-### activity
-
-- `sola activity list` — List activities addressed to me, newest first
-- `sola activity mark-read` — Mark activities as read
-
-### category
-
-- `sola category list` — List the boards the caller may see in a group
-- `sola category create` — Create a board in a group
-- `sola category update` — Update a board
-- `sola category remove` — Delete an EMPTY board (422 if it ever had topics; archive instead)
-
-### topic
-
-- `sola topic list` — List topics in a group, newest-activity first (pinned on top)
-- `sola topic get` — Fetch one topic with its content
-- `sola topic create` — Create a topic in a board
-- `sola topic update` — Update a topic (author or manager)
-- `sola topic remove` — Soft-delete a topic (author or manager)
-- `sola topic pin` — Pin a topic to the top of its list (manager)
-- `sola topic unpin` — Unpin a topic (manager)
-- `sola topic close` — Close a topic to new replies
-- `sola topic open` — Reopen a closed topic
-- `sola topic flag` — Flag (hide) a topic for review
-- `sola topic unflag` — Remove a topic flag
-- `sola topic restore` — Restore a soft-deleted topic
-
-### reply
-
-- `sola reply list` — List a topic's replies in chronological order
-- `sola reply create` — Post a reply to a topic
-- `sola reply update` — Edit a reply (author or manager)
-- `sola reply remove` — Soft-delete a reply (author or manager)
-- `sola reply flag` — Flag (hide) a reply for review
-- `sola reply unflag` — Remove a reply flag
-- `sola reply restore` — Restore a soft-deleted reply
-
-### poll
-
-- `sola poll list` — List polls in a group, newest first
-- `sola poll get` — Fetch one poll with options and (if permitted) results
-- `sola poll create` — Create a poll in a group
-- `sola poll update` — Update a poll (author or manager)
-- `sola poll remove` — Soft-delete a poll
-- `sola poll vote` — Cast or replace your vote
-- `sola poll retract` — Withdraw your vote
-- `sola poll close` — Close a poll now (author or manager)
-- `sola poll flag` — Flag (hide) a poll for review
-- `sola poll unflag` — Remove a poll flag
-- `sola poll restore` — Restore a soft-deleted poll
-- `sola poll export` — Print results as CSV to stdout (author/manager)
-
-### hackathon
-
-- `sola hackathon list` — List hackathons in a group, newest first
-- `sola hackathon get` — Fetch one hackathon with tracks and permissions
-- `sola hackathon create` — Create a hackathon (starts as draft)
-- `sola hackathon update` — Update a hackathon
-- `sola hackathon remove` — Soft-delete a hackathon
-- `sola hackathon publish` — Publish a draft hackathon
-- `sola hackathon unpublish` — Return a hackathon to draft
-- `sola hackathon tracks` — Replace the hackathon's tracks
-- `sola hackathon judges-team` — Snapshot the registration event's judges into a private group team (idempotent; re-running diffs the roster)
-- `sola hackathon flag` — Flag (hide) a hackathon for review
-- `sola hackathon unflag` — Remove a hackathon flag
-- `sola hackathon restore` — Restore a soft-deleted hackathon
-- `sola hackathon export` — Print the projects CSV to stdout (organisers only)
-
-### hackathon-project
-
-- `sola hackathon-project list` — List projects of a hackathon
-- `sola hackathon-project get` — Fetch one project
-- `sola hackathon-project create` — Create a draft project; you become its owner
-- `sola hackathon-project update` — Update a project (owner/members/manager per policy)
-- `sola hackathon-project remove` — Hard-delete a DRAFT project (irreversible; submitted projects must be unsubmitted first)
-- `sola hackathon-project submit` — Submit the project (owner only, while submissions are open)
-- `sola hackathon-project unsubmit` — Withdraw a submitted project back to draft
-- `sola hackathon-project review` — Approve or reject a submitted project (organisers)
-- `sola hackathon-project award` — Set (or clear, with --clear) a project's award label (organisers)
-- `sola hackathon-project star` — Star a project
-- `sola hackathon-project unstar` — Remove your star
-- `sola hackathon-project leave` — Leave a project you are a member of
-- `sola hackathon-project add-member` — Add a teammate (owner only; no self-join; not after submission)
-- `sola hackathon-project remove-member` — Remove a teammate (owner only; the owner themself cannot be removed — transfer first)
-- `sola hackathon-project transfer` — Transfer ownership to an existing member (owner only)
-- `sola hackathon-project flag` — Flag (hide) a project for review
-- `sola hackathon-project unflag` — Remove a project flag
-
-### badge-class
-
-- `sola badge-class list` — List badge classes, paginated
-- `sola badge-class get` — Fetch a badge class by id
-- `sola badge-class by-user` — Badge classes of every group a user is a member of
-- `sola badge-class create` — Create a badge class
-- `sola badge-class invites` — Unexpired group invites for a badge class's group (exposes invitee emails)
-
-### badge
-
-- `sola badge list` — List minted badges, paginated
-- `sola badge get` — Fetch a badge by id
-- `sola badge update` — Set how a badge is displayed on your profile
-- `sola badge transfer` — Give a badge to another user by handle
-- `sola badge burn` — Burn a minted badge
-- `sola badge swap-code` — Generate a swap token for one of your badges to hand to another holder
-- `sola badge swap` — Swap one of your badges for the badge behind a swap token
-
-### voucher
-
-- `sola voucher list` — List active (unexpired, not exhausted) vouchers, paginated
-- `sola voucher get` — Fetch a voucher with its badges
-- `sola voucher create` — Mint a code voucher redeemable by anyone holding its code
-- `sola voucher send-badge` — Send the badge to existing users
-- `sola voucher send-badge-by-address` — Send the badge to wallet addresses
-- `sola voucher send-badge-by-email` — Send the badge to emails (or 0x addresses)
-- `sola voucher code` — Reveal a voucher's redeem code
-- `sola voucher revoke` — Revoke a voucher (sets its counter to 0)
-- `sola voucher use` — Redeem a voucher into a badge for the current user
-- `sola voucher reject-badge` — Decline a badge voucher addressed to you
-
-### remember
-
-- `sola remember meta` — Show the remember badge class id and joiner threshold
-- `sola remember related-groups` — Popup-city groups each user attended events in
-- `sola remember create` — Create a remember voucher (auto-joins you)
-- `sola remember get` — Show who has joined and whether it has been minted
-- `sola remember join` — Join a remember (idempotent)
-- `sola remember cancel` — Leave a remember before it is minted
-- `sola remember mint` — Mint one badge per joiner
-
-### oauth
-
-- `sola oauth apps` — List your registered OAuth applications
-- `sola oauth app-get` — Fetch one of your applications
-- `sola oauth app-create` — Register an application
-- `sola oauth app-update` — Update one of your applications
-- `sola oauth app-delete` — Delete an application and end every session it holds
-- `sola oauth app-rotate-secret` — Issue a new client secret for a confidential client; the old one stops working
-- `sola oauth grants` — List the apps you have granted access to
-- `sola oauth grant-revoke` — Revoke a grant and the tokens it produced
-- `sola oauth admin-apps` — Platform admin only (users.admin): list every application, paginated
-- `sola oauth admin-app-get` — Platform admin only: fetch any application (admin view, incl
-- `sola oauth admin-app-review` — Platform admin only: mark an application as reviewed (informational, shown on the consent screen)
-- `sola oauth admin-app-disable` — Platform admin only: disable an application, burn its live tokens and drop its grants
-- `sola oauth admin-app-lift-block` — Platform admin only: lift an admin disable so the owner may reactivate the app
-- `sola oauth discovery` — OIDC discovery document (/.well-known/openid-configuration): issuer, endpoints, supported scopes
-- `sola oauth jwks` — The JSON Web Key Set that signs id_tokens (/.well-known/jwks.json)
-- `sola oauth pkce` — Generate a PKCE pair locally (no network): code_verifier (keep it for `oauth token`) and its S256 code_challenge
-- `sola oauth authorize-info` — Validate an authorization request and show what the consent screen would (app, owner, scopes, previously_granted, can_skip_consent)
-- `sola oauth authorize` — As the signed-in user, answer an authorization request
-- `sola oauth token` — Exchange an authorization code, or refresh a token, at the token endpoint
-- `sola oauth userinfo` — Call the OIDC UserInfo endpoint with an OAuth access token (not your sola session): --token-file, or SOLA_OAUTH_ACCESS_TOKEN
-- `sola oauth revoke` — RFC 7009 revoke, as the client that holds the token
-
-### stripe
-
-- `sola stripe list` — List your Stripe settings (masked keys)
-- `sola stripe for-event` — The event OWNER's active Stripe settings (masked), for picking one on a ticket
-- `sola stripe create` — Add a Stripe key
-- `sola stripe update` — Rename a setting or rotate its key
-- `sola stripe retry-webhook` — Retry provisioning the Stripe webhook endpoint for a key that was saved without one
-- `sola stripe delete` — Delete a setting
-
-### withdrawal
-
-- `sola withdrawal groups` — Groups you manage, with available and withdrawn amounts
-- `sola withdrawal balance` — Available and withdrawn amounts for one group
-- `sola withdrawal list` — Every withdrawal requested against a group's pool
-- `sola withdrawal create` — Request withdrawal of a group's ENTIRE available balance (no partial amounts) to a bank account
-- `sola withdrawal admin-list` — Platform admin only: every withdrawal, paginated
-- `sola withdrawal admin-update` — Platform admin only: settle or reject a PENDING withdrawal after paying it out by hand
-- `sola withdrawal admin-refund-fees` — Platform admin only: groups' WeChat refund-fee rule (wechat_refund_fee_mode/percent)
-- `sola withdrawal admin-set-refund-fee` — Platform admin only: who bears the platform fee on a group's future WeChat refunds (none = platform waives it)
-
-### upload
-
-- `sola upload file` — Upload a document (pdf, txt, csv, zip, Office files, or png/jpg/gif/webp)
-
-### follow
-
-- `sola follow list` — List follows (paginated)
-- `sola follow feed` — Recommendations and attendance roll-ups from people you follow (who share activity), newest first
-- `sola follow add` — Follow a user or group
-- `sola follow remove` — Unfollow, by the follow row id (from `follow list`)
-
-### block
-
-- `sola block list` — List your blocks (paginated)
-- `sola block add` — Block a user
-- `sola block remove` — Unblock, by the block row id (from `block list`)
-
-### message
-
-- `sola message list` — Your conversations (20 per page) with the other user, last message and unread count
-- `sola message unread` — Unread counts: {inbox, requests}
-- `sola message can-message` — Whether you may message a user (their dm_policy, blocks): {can_send, reason, conversation_id}
-- `sola message send` — Send a message: --to starts (or continues) a conversation with a user; --id posts into an existing conversation
-- `sola message get` — One conversation, with can_send/reason
-- `sola message history` — Messages in a conversation, 30 per page, oldest first; page with --before/--after (a message id)
-- `sola message read` — Mark a conversation read
-- `sola message accept` — Accept a message request (moves it to your inbox)
-- `sola message mute` — Mute a conversation
-- `sola message unmute` — Unmute a conversation
-- `sola message delete` — Clear a conversation's history for you only
-- `sola message report` — Report a message to the platform admins
-- `sola message context` — Platform admin only, reported messages only: the message, up to 20 earlier ones, and the users involved
-
-### report
-
-- `sola report create` — File a report
-- `sola report list` — Platform admin only: reports, newest first (paginated)
-- `sola report resolve` — Platform admin only: close a report
-
-### campaign
-
-- `sola campaign list` — Published campaigns (paginated)
-- `sola campaign get` — One campaign (published, or yours)
-- `sola campaign create` — Create a draft campaign
-- `sola campaign update` — Edit your campaign
-- `sola campaign delete` — Delete your campaign
-- `sola campaign submit` — Submit a draft (or changes_requested) campaign for review
-- `sola campaign reviews` — Reviews of campaigns you own, newest first (paginated)
-- `sola campaign decide` — Decide a pending review of the campaign's current round
-
-### Community projects
-
-`project` manages ongoing personal projects in a community with its Projects tab enabled. Lists and details support anonymous access. Creation and commenting require an active community membership.
-
-```bash
-sola project list --group mushenzhen --page 1
-sola project create --group mushenzhen --title "My project" --tagline "What it does" \
-  --content "Project introduction" --icon-file ./logo.png --cover-file ./cover.png \
-  --product-image ./product-1.png --product-image ./product-2.png
-sola project update --group mushenzhen --id PROJECT_ID --status published
-sola project get --group mushenzhen --id PROJECT_ID
-sola project invite --group mushenzhen --id PROJECT_ID --username HANDLE --role Design
-sola project accept-invite --group mushenzhen --id PROJECT_ID --member MEMBERSHIP_ID
-sola project remove-member --group mushenzhen --id PROJECT_ID --member MEMBERSHIP_ID
-sola project comment --group mushenzhen --id PROJECT_ID --content "Looks great!"
-sola project comments --group mushenzhen --id PROJECT_ID --page 1
-sola project remove-comment --group mushenzhen --id PROJECT_ID --comment COMMENT_ID
-sola project hide --group mushenzhen --id PROJECT_ID
-```
-
-Use `--icon-url` and `--cover-url` for existing images. Set the ordered gallery with `--gallery-json '[{"url":"https://example.com/preview.png","caption":"Preview"}]'` or by uploading files with `--product-image`. Gallery options replace the gallery on update. Pass `--gallery-json '[]'` to clear it. An invited participant signs in under their own account and finds their membership ID in `project get`.
-
-### Community profiles (social-profile)
-
-`social-profile` manages community profiles ("社区名片") in a group with the People tab enabled (`sola group update --id <group> --social-profile-enabled`, also needs `SOCIAL_PROFILE_ENABLED` server-side). Who may read is set by the group's `can_view_social_profile` (`member` by default). Writing your own card needs an active membership; tickets alone do not count. Cards start as drafts.
-
-```bash
-sola social-profile list --group mushenzhen --role-tag founder --field-tag ai --q robotics
-sola social-profile get --id PROFILE_ID
-sola social-profile mine --group mushenzhen
-sola social-profile save --group mushenzhen --headline "Robotics founder" --intro "..." \
-  --role-tags founder,engineer --field-tags robotics,ai \
-  --offering "Hardware advice" --seeking "A design co-founder" --want-to-meet "Industrial designers" \
-  --links-json '{"GitHub":"https://github.com/me"}' --publish
-sola social-profile save --group mushenzhen --no-publish     # back to draft
-sola social-profile delete --group mushenzhen
-sola social-profile hide --id PROFILE_ID                     # group managers
-sola social-profile unhide --id PROFILE_ID
-```
-
-Tags use a fixed vocabulary shared with Sola Agent; run `sola social-profile save --help` for the list. With an OAuth token (`social_profile:write`), a save is stored as a draft from `agent` and cannot publish; the member publishes on sola.day.
-
-### OAuth apps and the OAuth/OIDC flow (oauth)
-
-`oauth` covers the developer portal (register and manage your apps), the consents you have given (`grants`), platform-admin review (`admin-*`) and the protocol endpoints, so a client can be tested end to end from the terminal. Any signed-in user may register up to 10 apps and activate them without review. Names that read as first-party ("sola", "Social Layer", ...) are refused. Redirect URIs must be http or https with a host and no fragment, and they are matched exactly. PKCE (S256) is mandatory for every client.
-
-Secrets are never printed. A confidential client's `client_secret` exists in plaintext only in the create and rotate responses. `app-create` and `app-rotate-secret` write that response to a new owner-only file (`--credentials-out`) and print the rest. The protocol commands read client credentials from that file (or `--client-id` plus `SOLA_OAUTH_CLIENT_SECRET`) and never take a secret as a flag. `oauth token --out` saves the tokens the same way.
-
-```bash
-# Register (confidential) and activate
-sola oauth app-create --name "My Tool" --redirect-uris https://example.com/cb \
-  --allowed-scopes openid,profile,events:read --status active --credentials-out ./my-tool.json
-sola oauth discovery                       # issuer, endpoints, scopes_supported
-
-# Authorization code + PKCE, as yourself (signed in)
-sola oauth pkce                            # -> code_verifier, code_challenge
-sola oauth authorize-info --client-id CLIENT_ID --redirect-uri https://example.com/cb \
-  --scope openid,profile --code-challenge CHALLENGE        # what the consent screen shows
-sola oauth authorize --client-id CLIENT_ID --redirect-uri https://example.com/cb \
-  --scope openid,profile --code-challenge CHALLENGE --state xyz   # -> {code, redirect_uri, state}
-
-# Token endpoint (HTTP Basic for confidential clients, client_id only for public ones)
-sola oauth token --credentials-file ./my-tool.json --code CODE \
-  --redirect-uri https://example.com/cb --code-verifier VERIFIER --out ./tokens.json
-sola oauth userinfo --token-file ./tokens.json
-sola oauth token --credentials-file ./my-tool.json --grant-type refresh_token --token-file ./tokens.json --out ./tokens-2.json
-sola oauth revoke --credentials-file ./my-tool.json --token-file ./tokens-2.json   # ends the session chain
-
-# Housekeeping
-sola oauth app-rotate-secret --id APP_ID --credentials-out ./my-tool-rotated.json
-sola oauth grants && sola oauth grant-revoke --id GRANT_ID
-sola oauth admin-app-disable --id APP_ID && sola oauth admin-app-lift-block --id APP_ID   # platform admins
-```
-
-Scopes: `openid profile email phone wallet groups:read events:read badges:read tickets:read events:write social_profile:read social_profile:write`. An OAuth access token works on the few `/api/v1` actions that opt in to its scope: `events:read` covers event list, get and days, plus participants and event roles; `events:write` covers event create, update, cancel, approve and reject, plus participant and role writes; `social_profile:*` covers community profiles. Every other endpoint refuses it with 401. Changing an app's redirect URIs or scopes clears its `trusted` flag. A protocol error prints as `error: error_description`, for example `invalid_grant: Authorization code already used or expired`.
+| Command | API | Notes |
+|---|---|---|
+| `sola ticket list ID` | `GET /events/{id}/tickets` | An event's ticket types (on sale or listed; ticket managers see all). |
+| `sola ticket create ID --title TEXT [options]` | `POST /events/{id}/tickets` | Create a ticket type with its prices (event owner, hosts, co-hosts, group managers). |
+| `sola ticket update ID TICKET_ID [options]` | `PATCH /events/{id}/tickets/{ticket_id}` | Change a ticket type; --prices replaces the list (keep a price by its id). --total-quantity counts sold units. |
+| `sola ticket delete ID TICKET_ID` | `DELETE /events/{id}/tickets/{ticket_id}` | Remove a ticket type: retired (inactive) when it has orders or a waitlist, else deleted. |
+| `sola ticket group-types HANDLE` | `GET /groups/{handle}/tickets` | A group's pass and membership-card tickets. |
+| `sola ticket quote ID [options]` | `GET /ticket-prices/{id}/quote` | Price preview of a price with a coupon code. |
+
+## order
+
+| Command | API | Notes |
+|---|---|---|
+| `sola order create ID TICKET_ID [options]` | `POST /events/{id}/tickets/{ticket_id}/orders` | Order a ticket: free ones succeed at once, paid ones hold a unit for 35 minutes. `--answers` answers the event's application form. |
+| `sola order get ID` | `GET /orders/{id}` | Show an order with refunds, history and cancellation terms. |
+| `sola order cancel ID` | `POST /orders/{id}/cancel` | Abandon your unpaid order (stock and coupon come back). |
+| `sola order pay ID [options]` | `POST /orders/{id}/payment` | Start paying your order: prints the checkout URL / WeChat or PayHub data. |
+| `sola order report-tx ID --txhash TEXT [options]` | `POST /orders/{id}/transaction` | Report the crypto transaction you broadcast (keeps the hold while it is mined). |
+| `sola order verify ID [options]` | `POST /orders/{id}/verify` | Confirm payment: a crypto transaction is verified on chain; card and WeChat are asked of the provider. |
+| `sola order list ID [options]` | `GET /events/{id}/orders` | An event's orders (event owner and group managers). |
+| `sola order mine ID` | `GET /events/{id}/orders/mine` | Your orders on an event. |
+| `sola order summary ID` | `GET /events/{id}/orders/summary` | An event's revenue by rail and currency (WeChat: withdrawable after 4%). |
+| `sola order all-mine` | `GET /me/orders` | All your orders, newest first. |
+| `sola order restricted` | `GET /me/orders/restricted` | Your paid orders on private-track events you can no longer see. |
+| `sola order refund ID [options]` | `POST /orders/{id}/refunds` | Refund a card or WeChat order (event owner, group managers); default amount: what is left. |
+| `sola order refund-offline ID [options]` | `POST /orders/{id}/offline-refund` | Mark a paid crypto order refunded outside the system (event owner, group managers); no provider call. |
+| `sola order self-cancel ID` | `POST /orders/{id}/self-cancel` | Cancel your own ticket before the deadline (paid ones are refunded). |
+| `sola order refund-requests ID` | `GET /orders/{id}/refund-requests` | An order's exit-and-refund requests. |
+| `sola order request-refund ID [options]` | `POST /orders/{id}/refund-requests` | Ask to leave the event and be refunded (before it starts). |
+| `sola order reject-request ID --reason TEXT [options]` | `POST /refund-requests/{id}/reject` | Reject an exit-and-refund request, with a reason. |
+| `sola order approve-request ID` | `POST /refund-requests/{id}/approve` | Approve an exit-and-refund request: the rest of the order is refunded. |
+
+## coupon
+
+| Command | API | Notes |
+|---|---|---|
+| `sola coupon list ID` | `GET /events/{id}/coupons` | An event's coupons (ticket managers). |
+| `sola coupon create ID [options]` | `POST /events/{id}/coupons` | Create a coupon (code generated when left out). |
+| `sola coupon get ID` | `GET /coupons/{id}` | A coupon and the orders that used it. |
+| `sola coupon update ID [options]` | `PATCH /coupons/{id}` | Change a coupon. |
+| `sola coupon delete ID` | `DELETE /coupons/{id}` | Remove a coupon (kept for its orders). |
+| `sola coupon lookup ID --code TEXT` | `GET /events/{id}/coupons/lookup` | Find a coupon of an event by code. |
+
+## waitlist
+
+| Command | API | Notes |
+|---|---|---|
+| `sola waitlist join ID TICKET_ID` | `POST /events/{id}/tickets/{ticket_id}/waitlist` | Join a sold-out ticket's waitlist. |
+| `sola waitlist leave ID TICKET_ID` | `DELETE /events/{id}/tickets/{ticket_id}/waitlist` | Leave a ticket's waitlist. |
+| `sola waitlist list ID` | `GET /events/{id}/waitlist` | An event's ticket waitlist, first come first (organizers). |
+| `sola waitlist remove ID ENTRY_ID` | `DELETE /events/{id}/waitlist/{entry_id}` | Remove someone from the waitlist (organizers). |
+
+## pass
+
+| Command | API | Notes |
+|---|---|---|
+| `sola pass event HANDLE --event TEXT [options]` | `PUT /groups/{handle}/pass-event` | Designate the group's pass event; --require-pass makes joining the group's events need a pass. |
+| `sola pass defaults HANDLE TICKET_ID --tracks A,B [options]` | `PUT /groups/{handle}/tickets/{ticket_id}/pass-defaults` | A pass ticket's default private tracks and administrator-import-only switch. |
+| `sola pass grant HANDLE --emails A,B --tickets A,B [options]` | `POST /groups/{handle}/passes/grants` | Grant passes by email (unknown emails claim them on sign-in). |
+| `sola pass update HANDLE USER_ID [options]` | `PATCH /groups/{handle}/members/{user_id}/passes` | Grant pass tickets to, or revoke passes (order ids) from, a member. |
+| `sola pass lookup HANDLE --emails A,B [options]` | `POST /groups/{handle}/passes/lookup` | The valid passes of up to 100 emails. |
+| `sola pass track-access HANDLE --track TEXT --passes A,B --op grant|revoke [options]` | `POST /groups/{handle}/passes/track-access` | Grant or revoke a private track on passes. |
+
+## admin
+
+| Command | API | Notes |
+|---|---|---|
+| `sola admin refund-fee-rules [options]` | `GET /admin/refund-fee-rules` | Groups and their WeChat refund fee rule (platform admins). |
+| `sola admin set-refund-fee-rule ID --mode none|organizer|buyer [options]` | `PUT /admin/groups/{id}/refund-fee-rule` | Set a group's WeChat refund fee rule (platform admins). |
+
+## Changes from the legacy CLI (`main`)
+
+- `group get H` takes the handle as an argument (was `--id`).
+- Registration and check-in moved back under `event` (`event join`, `event checkin`); `participant ...` is gone.
+- `auth signin --code` no longer sends a fresh code before verifying.
+- Output is readable text by default; `--json` gives the raw API response.
+- Config is per profile (`profiles.<name>.{api, token}`); env `SOLA_API` replaces `SOLA_API_URL`.
+- `campaign`, `hackathon`, `hackathon-project`, `project` and `oauth` take ids as arguments (was `--id`, `--review`,
+  `--hackathon`, `--group`); booleans take a value (`--recruiting true`, `oauth app-create --confidential false` for
+  `--public`, `oauth admin-app-review --reviewed false` for `--no-reviewed`); `campaign --cover-url` and `--group`
+  replace `--featured-image-url` and `--group-id`; `oauth apps` is `oauth app-list` (alias kept);
+  `oauth app-create` without `--credentials-out` prints the secret instead of refusing.
+
+## payment, stripe
+
+| Command | API | Notes |
+|---|---|---|
+| `sola payment settings` | `GET /payment-settings` | Which payment rails this deployment has (Stripe keys, WeChat Pay merchant, crypto). |
+| `sola stripe list` | `GET /stripe-settings` | Your Stripe keys (masked), with how many ticket prices use each. |
+| `sola stripe create --secret-key TEXT [options]` | `POST /stripe-settings` | Connect a Stripe key (sk_… or rk_…); Stripe validates it and a webhook endpoint is created. The key is redacted from anything printed. |
+| `sola stripe update ID [options]` | `PATCH /stripe-settings/{id}` | Rename a key, or rotate it in place with `--secret-key` (refused while orders still need the old one). |
+| `sola stripe retry-webhook ID` | `POST /stripe-settings/{id}/retry-webhook` | Turn on instant confirmation: create the webhook endpoint the key was saved without. |
+| `sola stripe delete ID` | `DELETE /stripe-settings/{id}` | Remove a key (refused while orders still need it). |
+| `sola stripe for-event ID` | `GET /events/{id}/stripe-settings` | The keys an event's card prices may charge to (organizers only). |
+
+## withdrawal
+
+| Command | API | Notes |
+|---|---|---|
+| `sola withdrawal groups` | `GET /payouts/groups` | The groups you manage, each with its WeChat Pay balance. |
+| `sola withdrawal balance HANDLE` | `GET /groups/{handle}/payouts/balance` | A group's WeChat Pay balance, explained. |
+| `sola withdrawal list HANDLE` | `GET /groups/{handle}/withdrawals` | Every withdrawal request against the group's pool, newest first. |
+| `sola withdrawal create HANDLE --bank TEXT --account TEXT --holder TEXT` | `POST /groups/{handle}/withdrawals` | Ask for the whole available balance to be paid out. |
+| `sola withdrawal admin-list [--status pending\|completed\|rejected]` | `GET /admin/withdrawals` | Every request (platform admins). |
+| `sola withdrawal admin-get ID` | `GET /admin/withdrawals/{id}` | One request with its bank details (platform admins). |
+| `sola withdrawal admin-update ID --status completed\|rejected [--note TEXT]` | `PATCH /admin/withdrawals/{id}` | Mark paid or reject (platform admins). |
+
+## ticket wechat-cashier
+
+| Command | API | Notes |
+|---|---|---|
+| `sola ticket wechat-cashier ID` | `POST /orders/{id}/payment` (`mode: cashier`) | A signed link (10 minutes) to pay your WeChat order in WeChat; outside WeChat the page shows it as a QR code. |
+| `sola ticket wechat-cashier-prepay --token T --code C` | `POST /wechat-cashier/prepay` | The cashier page's call: the JSAPI prepay for the WeChat user of an authorize code. |
+
+## notification
+
+| Command | API | Notes |
+|---|---|---|
+| `sola notification list [--limit N] [--cursor TEXT]` | `GET /notifications` | Your notifications, newest first (`--cursor` is the `before` of the API). |
+| `sola notification summary` | `GET /notifications/summary` | Your unread count and open tasks. |
+| `sola notification tasks [--page N] [--limit N]` | `GET /notifications/tasks` | Your to-do list, oldest first (Soda/Surf). |
+| `sola notification read [--ids A,B] [--all true]` | `POST /notifications/mark-read` | Mark notifications read. |
+| `sola notification read-all` | `POST /notifications/mark-all-read` | Mark every notification of yours read. |
+| `sola notification review ID` | `GET /notifications/{id}/review` | A review receipt's detail (Soda/Surf). |
+
+## event-review
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event-review list [--group ID]` | `GET /event-reviews` | Events waiting for your review (groups you own or manage), soonest first. |
+| `sola event-review approve ID` | `POST /events/{id}/approve` | Publish an event waiting for review; the owner is told and mailed. |
+| `sola event-review reject ID [--reason TEXT]` | `POST /events/{id}/reject` | Turn it down: it is cancelled; the reason is told to the owner. |
+
+## platform-admin
+
+| Command | API | Notes |
+|---|---|---|
+| `sola platform-admin list [--limit N] [--offset N]` | `GET /platform-admins` | Every platform admin, oldest first (platform admins). |
+| `sola platform-admin add --user TEXT` | `POST /platform-admins` | Make an account (id or handle) a platform admin (idempotent). |
+| `sola platform-admin remove ID` | `DELETE /platform-admins/{id}` | Take platform admin rights away (not your own, not the last admin's). |
+
+## conversation, message
+
+Who may message you: `sola me update --dm-policy everyone|community|following|nobody --dm-email true|false`.
+
+| Command | API | Notes |
+|---|---|---|
+| `sola conversation list [--box inbox\|requests] [--page N]` | `GET /conversations` | Your conversations, latest message first, 20 a page. |
+| `sola conversation unread` | `GET /conversations/unread-count` | Unread inbox messages and request conversations. |
+| `sola conversation start --to TEXT --body TEXT` | `POST /conversations` | Message someone (starts or continues the conversation). |
+| `sola conversation get ID` | `GET /conversations/{id}` | One of your conversations, with whether you may send. |
+| `sola conversation delete ID` | `DELETE /conversations/{id}` | Clear the conversation for you only. |
+| `sola conversation messages ID [--before ID] [--after ID]` | `GET /conversations/{id}/messages` | Messages, oldest first, 30 a page. |
+| `sola conversation send ID --body TEXT` | `POST /conversations/{id}/messages` | Send a message in the conversation. |
+| `sola conversation read ID` | `POST /conversations/{id}/read` | Mark it read (the other side never sees it). |
+| `sola conversation accept ID` | `POST /conversations/{id}/accept` | Move a request into your inbox. |
+| `sola conversation mute ID` / `unmute ID` | `POST` / `DELETE /conversations/{id}/mute` | Mute (out of the unread count and the digest) or unmute. |
+| `sola conversation permission USER` | `GET /users/{id}/dm-permission` | May you message this person (id or handle)? |
+| `sola message report ID [--reason TEXT]` | `POST /messages/{id}/reports` | Report the other side's message in one of your conversations. |
+| `sola message context ID` | `GET /messages/{id}/context` | A reported message, the 20 before it and both participants (platform admins). |
+
+## report, content-report
+
+| Command | API | Notes |
+|---|---|---|
+| `sola report create --target-type TEXT --reason TEXT [--target-id TEXT]` | `POST /reports` | Report a user, event, group, comment, ... (not a message: `message report`). |
+| `sola report list [--status open\|resolved\|dismissed] [--page N] [--limit N]` | `GET /reports` | Reports, newest first (platform admins). |
+| `sola report resolve ID --status resolved\|dismissed [--note TEXT]` | `POST /reports/{id}/resolve` | Mark a report resolved or dismissed (platform admins). |
+| `sola content-report create --target-type Event\|Topic --target-id TEXT --reason TEXT` | `POST /content-reports` | Report an event (or topic) you can see (Soda/Surf). |
+| `sola content-report admin-list [--status pending\|reviewed] [--page N]` | `GET /admin/content-reports` | Content reports, newest first (platform admins). |
+| `sola content-report review ID --decision dismiss\|hide --note TEXT` | `POST /admin/content-reports/{id}/review` | Review a pending report once: dismiss it or hide the content. |
+| `sola content-report restore ID --note TEXT` | `POST /admin/content-reports/{id}/restore` | Restore what a hide took down, once. |
+
+## badge-class, voucher, badge, remember
+
+| Command | API | Notes |
+|---|---|---|
+| `sola badge-class list [options]` | `GET /badge-classes` | Badge classes, newest first (`--group`, `--group-id`, `--type`, `--creator`). |
+| `sola badge-class get ID` | `GET /badge-classes/{id}` | A badge class. |
+| `sola badge-class create --title TEXT [options]` | `POST /badge-classes` | Create a personal class, or a group one with `--group-id` (group managers). |
+| `sola badge-class for-user USER [options]` | `GET /users/{id}/badge-classes` | The badge classes of a user's groups. |
+| `sola badge-class invites ID` | `GET /badge-classes/{id}/invites` | The open invites of a class's group (group managers). |
+| `sola badge-class send ID [options]` | `POST /badge-classes/{id}/vouchers` | Send a badge: one code voucher (default), or one voucher per `--receivers` entry (`--receiver-type user\|address\|email`). |
+| `sola voucher list [--sender TEXT] [--group TEXT] [options]` | `GET /vouchers` | Active vouchers, newest first. |
+| `sola voucher get ID` | `GET /vouchers/{id}` | A voucher with the badges it gave. |
+| `sola voucher code ID` | `GET /vouchers/{id}/code` | A code voucher's code (the sender or a group manager). |
+| `sola voucher revoke ID` | `POST /vouchers/{id}/revoke` | Revoke a voucher. |
+| `sola voucher reject ID` | `POST /vouchers/{id}/reject` | Turn down a voucher sent to you. |
+| `sola voucher use ID [--code TEXT]` (alias `redeem`) | `POST /vouchers/{id}/use` | Redeem a voucher; you get the badge. |
+| `sola badge list [options]` | `GET /badges` | Minted badges, newest first (`--owner`, `--user` with `--owned`/`--created`, `--class`). |
+| `sola badge get ID` | `GET /badges/{id}` | A badge. |
+| `sola badge update ID --display normal\|hidden\|pinned` | `PATCH /badges/{id}` | How you show a badge you hold. |
+| `sola badge transfer ID --to TEXT` | `POST /badges/{id}/transfer` | Give a badge you hold to someone (transferable classes). |
+| `sola badge burn ID` | `POST /badges/{id}/burn` | Burn a badge you hold. Final. |
+| `sola badge swap-code ID` | `POST /badges/{id}/swap-code` | A swap token for a badge you hold (valid 30 days). |
+| `sola badge swap ID --swap-token TEXT` | `POST /badges/{id}/swap` | Swap your badge with the one the token names. |
+| `sola remember meta` | `GET /remember/meta` | The remember class and how many joiners a mint needs. |
+| `sola remember create --class TEXT [options]` | `POST /remember` | Start a remember (you are its first joiner). |
+| `sola remember get ID` | `GET /remember/{id}` | Who joined, whether it is minted. |
+| `sola remember join ID` / `cancel ID` | `POST /remember/{id}/join`, `/cancel` | Join, or leave before it is minted. |
+| `sola remember mint ID` | `POST /remember/{id}/mint` | Mint: one badge per joiner (its creator, at least 2 joiners). |
+| `sola remember related-groups --users A,B` | `GET /remember/related-groups` | Pop-up cities the users attended events in. |
+## Discussion, polls and forms
+
+Group forums (`board`, `topic`, `reply`), `comment`s, stars (`event|topic|reply star`), the Soda/Surf event
+discussion (`event discussion|discuss`, `user topics`), group `poll`s, and forms (`event-form` for an event's
+application form, `form` for standalone ones). The forum and polls answer 404 where the site or the group has them
+off.
+
+- `poll create|update --options`: titles `A,B,C`, or JSON (`'["A, with a comma","B"]'`, `@FILE`); on update the list
+  is the whole set, so keep an option (and its votes) by its id: `'[{"id":"OPTION","title":"A"},"New"]'`.
+  `--groups`/`--teams` limit who may vote (`none`: back to the group's members). `--close-at` is a time like `--start`
+  (`--timezone` for a local one; `none` clears it).
+- `poll vote`: exactly one of `--option ID` (single choice), `--options ID,ID` (multiple choice: the whole set) and
+  `--value N` (number poll). Option ids are shown by `poll get`.
+- `--fields` (`event-form save`, `form create|update`): the whole list of questions as JSON; a bare string is a text
+  question: `'["Name", {"label":"Size","field_type":"select","options":["S","M"],"required":true}]'`. Keep a question
+  and its answers by its `id`; one left out is deleted with every answer to it.
+- `--answers` (`form submit`, `event-form answer|fill`, `event join`, `order create`): JSON by question id,
+  `'{"FIELD":"text","FIELD2":["choice","choice"]}'` (several choices are sent as `a|b`), or the API's
+  `[{"field_id":"FIELD","value":"text"}]`.
+- `poll export` and `form export` print the CSV as is (with its byte order mark): `sola form export FORM > answers.csv`.
+
+## board
+
+| Command | API | Notes |
+|---|---|---|
+| `sola board list HANDLE [options]` | `GET /groups/{handle}/boards` | The boards of a group's forum you may see. |
+| `sola board create HANDLE --name TEXT [options]` | `POST /groups/{handle}/boards` | Create a board (group managers). |
+| `sola board update ID [options]` | `PATCH /boards/{id}` | Change a board (group managers); --teams replaces its teams. |
+| `sola board delete ID` | `DELETE /boards/{id}` | Delete a board that never had a topic (group managers; archive it otherwise). |
+
+## topic
+
+| Command | API | Notes |
+|---|---|---|
+| `sola topic list HANDLE [options]` | `GET /groups/{handle}/topics` | A page of a group's topics: pinned first, then last active (or --collection newest\|unanswered). |
+| `sola topic create ID --title TEXT [options]` (alias post) | `POST /boards/{id}/topics` | Post a topic in a board. |
+| `sola topic get ID` | `GET /topics/{id}` | Show a topic with its content. |
+| `sola topic update ID [options]` | `PATCH /topics/{id}` | Change a topic: its author the text, a manager the board (--board, within the group). |
+| `sola topic delete ID` | `DELETE /topics/{id}` | Delete a topic (its author or a manager; managers may restore it). |
+| `sola topic restore ID` | `POST /topics/{id}/restore` | Restore a deleted topic (managers). |
+| `sola topic pin ID` | `POST /topics/{id}/pin` | Pin a topic (managers). |
+| `sola topic unpin ID` | `DELETE /topics/{id}/pin` | Unpin a topic (managers). |
+| `sola topic lock ID` | `POST /topics/{id}/lock` | Lock a topic: no more replies (its author or a manager). |
+| `sola topic unlock ID` | `DELETE /topics/{id}/lock` | Unlock a topic (its author or a manager; one a manager locked: managers only). |
+| `sola topic flag ID [options]` | `POST /topics/{id}/flag` | Hide a topic from all but its author and managers (managers). |
+| `sola topic unflag ID` | `DELETE /topics/{id}/flag` | Show a hidden topic again (managers). |
+| `sola topic star ID` | `PUT /topics/{id}/star` | Star a topic (idempotent). |
+| `sola topic unstar ID` | `DELETE /topics/{id}/star` | Unstar a topic (idempotent). |
+
+## reply
+
+| Command | API | Notes |
+|---|---|---|
+| `sola reply list ID [options]` | `GET /topics/{id}/replies` | A page of a topic's replies, oldest first. |
+| `sola reply create ID --content TEXT [options]` (alias post) | `POST /topics/{id}/replies` | Reply to a topic (--reply-to quotes another reply of the same topic). |
+| `sola reply update ID [options]` | `PATCH /replies/{id}` | Change a reply's content (its author, while the topic is not locked). |
+| `sola reply delete ID` | `DELETE /replies/{id}` | Delete a reply (its author or a manager; managers may restore it). |
+| `sola reply restore ID` | `POST /replies/{id}/restore` | Restore a deleted reply (managers). |
+| `sola reply flag ID [options]` | `POST /replies/{id}/flag` | Hide a reply from all but its author and managers (managers). |
+| `sola reply unflag ID` | `DELETE /replies/{id}/flag` | Show a hidden reply again (managers). |
+| `sola reply star ID` | `PUT /replies/{id}/star` | Star a reply (idempotent). |
+| `sola reply unstar ID` | `DELETE /replies/{id}/star` | Unstar a reply (idempotent). |
+
+## comment
+
+| Command | API | Notes |
+|---|---|---|
+| `sola comment list [options]` | `GET /comments` | A page of comments of one kind, newest first (by item and/or author). |
+| `sola comment create --kind TEXT --item-type TEXT --item TEXT [options]` (alias add) | `POST /comments` | Comment on an event, group, topic or reply (a feedback mails the event owner). |
+| `sola comment delete ID` | `DELETE /comments/{id}` | Remove a comment (its author, the item's managers, platform admins). |
+
+## poll
+
+| Command | API | Notes |
+|---|---|---|
+| `sola poll list HANDLE [options]` | `GET /groups/{handle}/polls` | A page of a group's polls, newest first. |
+| `sola poll get ID` | `GET /polls/{id}` | Show a poll as you see it (options with ids, counts if shown, your vote). |
+| `sola poll create HANDLE --title TEXT [options]` | `POST /groups/{handle}/polls` | Create a poll in a group (by the group's can_create_poll; managers always). |
+| `sola poll update ID [options]` | `PATCH /polls/{id}` | Change a poll (its author). --options is the full list: keep an option by its id (JSON), or its votes go. |
+| `sola poll delete ID` | `DELETE /polls/{id}` | Delete a poll (its author or a manager; managers may restore it). |
+| `sola poll vote ID [options]` | `PUT /polls/{id}/vote` | Vote, replacing your previous vote. Option ids are in `sola poll get`. |
+| `sola poll retract ID` (alias unvote) | `DELETE /polls/{id}/vote` | Withdraw your vote. |
+| `sola poll close ID` | `POST /polls/{id}/close` | Close a poll now, no mail (its author or a manager). |
+| `sola poll flag ID [options]` | `POST /polls/{id}/flag` | Hide a poll from all but its author and managers (managers). |
+| `sola poll unflag ID` | `DELETE /polls/{id}/flag` | Show a flagged poll again (managers). |
+| `sola poll restore ID` | `POST /polls/{id}/restore` | Bring back a deleted poll (managers). |
+| `sola poll export ID [options]` | `GET /polls/{id}/export` | The poll as CSV, printed as is (its author or a manager); --by voter needs who-chose-what access. |
+
+## event-form
+
+| Command | API | Notes |
+|---|---|---|
+| `sola event-form get ID` | `GET /events/{id}/form` | An event's application form with its questions (None: no form). |
+| `sola event-form save ID --fields JSON\|@FILE [options]` (alias set) | `PUT /events/{id}/form` | Save an event's application form, created on the first save (operations level). --fields is the whole list. |
+| `sola event-form detach ID` (alias delete) | `DELETE /events/{id}/form` | Detach an event's form; the form and its answers stay (operations level). |
+| `sola event-form submissions ID` | `GET /events/{id}/form/submissions` | Every submission to an event's form, oldest first, with contact details (operations level). |
+| `sola event-form mine ID` | `GET /events/{id}/form/submissions/mine` | Your submission to an event's form (None: not yet). |
+| `sola event-form answer ID --answers JSON\|@FILE [options]` | `PATCH /events/{id}/form/submissions/mine` | Correct your answers to an event's form (replaces them) while the edit window is open. |
+| `sola event-form submission ID USER_ID` | `GET /events/{id}/form/submissions/{user_id}` | One applicant's submission (the applicant or the operations level). |
+| `sola event-form fill ID USER_ID --answers JSON\|@FILE [options]` | `PATCH /events/{id}/form/submissions/{user_id}` | Fill in the admin-only answers of an applicant's submission (operations level). |
+
+## form
+
+| Command | API | Notes |
+|---|---|---|
+| `sola form list` | `GET /forms` | Your forms: standalone ones and the forms of events you run, newest first. |
+| `sola form create [options]` | `POST /forms` | Create a standalone form (a draft unless --published true); share its id as the link. |
+| `sola form get ID` | `GET /forms/{id}` | A form and its questions (public when published). |
+| `sola form update ID [options]` | `PATCH /forms/{id}` | Change a form (its author; an event's form: the event's operations level). --fields is the whole list. |
+| `sola form delete ID` | `DELETE /forms/{id}` | Delete a standalone form with every response (its author). |
+| `sola form submit ID --answers JSON\|@FILE [options]` | `POST /forms/{id}/submissions` | Answer a published standalone form; submitting again replaces your answers. |
+| `sola form mine ID` | `GET /forms/{id}/submissions/mine` | Your submission to a form (None: not yet). |
+| `sola form submissions ID [options]` | `GET /forms/{id}/submissions` | A page of a form's responses, newest first (managers; anyone, names only, with public submissions). |
+| `sola form export ID` | `GET /forms/{id}/submissions.csv` | Every response as CSV, printed as is (the form's managers). |
+
+## Campaigns, hackathons, projects and OAuth
+
+Campaigns (`campaign`), hackathons (`hackathon`, `hackathon-project`: the project is the team), community projects
+(`project`) and the OAuth provider (`oauth`). Campaigns follow the site's model: on Sola the creator `submit`s and
+`decide`s reviews; on Soda/Surf platform admins use `admin-reviews` / `admin-review` (the other model's commands get
+404). Hackathons and community projects answer 404 where the site or the group has them off.
+
+- `hackathon create|update|tracks --tracks`: titles `AI,Web3`, or JSON, the whole list; keep a track (projects name
+  it) by its id: `'[{"id":"TRACK","title":"AI"},{"title":"Web3","color":"#3366ff"}]'`. `--start-at`, `--end-at`,
+  `--submit-open-at` and `--submit-close-at` are times like `--start` (`--timezone` for a local one; `none` clears).
+- `hackathon-project create|update --tracks` takes track ids (from `hackathon get`); `award --award none` clears the
+  award; `hackathon export` prints the CSV as is.
+- `campaign create|update --media` and `project create|update --gallery`: image URLs `U1,U2`, or JSON
+  (`'[{"url":"...","caption":"..."}]'`), the whole list.
+- `project accept-invite|remove-member` take the participant id shown by `project get`; `project leave` is
+  `remove-member` with your own participant id.
+- `oauth discovery|jwks|authorize-info|authorize|token|userinfo|revoke|identity|wifi-admission` call the protocol
+  endpoints at the API's origin (legacy paths, outside `/api/v2`; RFC 6749 errors print as `error: description`).
+  `oauth pkce` makes a verifier and its S256 challenge locally.
+- Client secrets and tokens are shown once. `oauth app-create|app-rotate-secret --credentials-out FILE` and `oauth
+  token --out FILE` write the answer to a new owner-only (`0600`) file and print it without the secret or tokens
+  (without the flag the secret is printed); the file must not exist, and it is removed again if the call fails.
+  `oauth token|revoke` read the client from `--credentials-file FILE` (or `--client-id` with
+  `SOLA_OAUTH_CLIENT_SECRET`; a public client needs only `--client-id`) and send it with HTTP Basic;
+  `oauth userinfo|identity` read `access_token` from `--token-file` (or `SOLA_OAUTH_ACCESS_TOKEN`).
+
+## campaign
+
+| Command | API | Notes |
+|---|---|---|
+| `sola campaign list [options]` | `GET /campaigns` | A page of campaigns, newest first: published ones; --mine (or --owner yourself) also your drafts. |
+| `sola campaign get ID` | `GET /campaigns/{id}` | Show a campaign as you see it. |
+| `sola campaign create --title TEXT [options]` | `POST /campaigns` | Create a campaign (Sola: anyone signed in, a draft; Soda/Surf: managers of --group). |
+| `sola campaign update ID [options]` | `PATCH /campaigns/{id}` | Change a campaign; only the flags given change. Sola: a change while in review opens the next round. |
+| `sola campaign delete ID` | `DELETE /campaigns/{id}` | Delete a campaign with its reviews (the events stay). |
+| `sola campaign submit ID` | `POST /campaigns/{id}/submit` | Sola: submit a draft or changes-requested campaign for review (its creator). |
+| `sola campaign reviews [options]` | `GET /campaign-reviews` | Sola: the reviews of your campaigns, newest first. |
+| `sola campaign decide ID --decision approved\|changes_requested [options]` | `POST /campaign-reviews/{id}/decide` | Sola: decide the pending review of a campaign's current round (its creator); approved publishes it. |
+| `sola campaign admin-reviews [options]` | `GET /admin/campaign-reviews` | Soda/Surf, platform admins: published campaigns by review state (default pending), newest first. |
+| `sola campaign admin-review ID --decision approved\|rejected [options]` | `POST /admin/campaign-reviews/{id}/review` | Soda/Surf, platform admins: approve or reject a published campaign waiting for review (once). |
+
+## hackathon
+
+| Command | API | Notes |
+|---|---|---|
+| `sola hackathon list HANDLE [options]` | `GET /groups/{handle}/hackathons` | A page of a group's hackathons, newest first (drafts and hidden ones for organisers). |
+| `sola hackathon get ID` | `GET /hackathons/{id}` | Show a hackathon as you see it (tracks with ids, window, your project). |
+| `sola hackathon create HANDLE --title TEXT [options]` | `POST /groups/{handle}/hackathons` | Create a draft hackathon in a group (by the group's can_create_hackathon; managers always). |
+| `sola hackathon update ID [options]` | `PATCH /hackathons/{id}` | Change a hackathon (organisers); only the flags given change. --tracks is the full list. |
+| `sola hackathon tracks ID --tracks A,B [options]` | `PUT /hackathons/{id}/tracks` | Replace the tracks (organisers): keep a track by its id (JSON); a track a project still names cannot go. |
+| `sola hackathon publish ID` | `POST /hackathons/{id}/publish` | Publish a hackathon (organisers). |
+| `sola hackathon unpublish ID` | `DELETE /hackathons/{id}/publish` | Take a hackathon back to draft (organisers). |
+| `sola hackathon flag ID [options]` | `POST /hackathons/{id}/flag` | Hide a hackathon from all but its organisers (group managers). |
+| `sola hackathon unflag ID` | `DELETE /hackathons/{id}/flag` | Show a hidden hackathon again (group managers). |
+| `sola hackathon remove ID` (alias delete) | `DELETE /hackathons/{id}` | Delete a hackathon (organisers; group managers may restore it). |
+| `sola hackathon restore ID` | `POST /hackathons/{id}/restore` | Bring back a deleted hackathon (group managers). |
+| `sola hackathon export ID` | `GET /hackathons/{id}/export` | The projects as CSV, printed as is (organisers). |
+| `sola hackathon judges-team ID` | `POST /hackathons/{id}/judges-team` | Sync the registration event's judges into the private group team judges-<id> (organisers). |
+
+## hackathon-project
+
+| Command | API | Notes |
+|---|---|---|
+| `sola hackathon-project list ID [options]` | `GET /hackathons/{id}/projects` | A page of a hackathon's projects you may see. |
+| `sola hackathon-project get ID` | `GET /hackathon-projects/{id}` | Show a project as you see it (tracks, links, members, stars). |
+| `sola hackathon-project create ID --title TEXT [options]` | `POST /hackathons/{id}/projects` | Create a draft project in a hackathon, owned by you (by the hackathon's can_submit_project). |
+| `sola hackathon-project update ID [options]` | `PATCH /hackathon-projects/{id}` | Change a project (the owner; other members while it is a draft); only the flags given change. |
+| `sola hackathon-project remove ID` (alias delete) | `DELETE /hackathon-projects/{id}` | Delete a draft project (its owner). |
+| `sola hackathon-project submit ID` | `POST /hackathon-projects/{id}/submit` | Submit the project (its owner, inside the submission window; recruiting stops, the team locks). |
+| `sola hackathon-project unsubmit ID` | `DELETE /hackathon-projects/{id}/submit` | Withdraw the submission to draft, clearing the review (its owner, inside the window). |
+| `sola hackathon-project review ID --decision approve\|reject [options]` | `POST /hackathon-projects/{id}/review` | Approve or reject a submitted project (organisers). |
+| `sola hackathon-project award ID --award TEXT [options]` | `PUT /hackathon-projects/{id}/award` | Set or clear the award (organisers). |
+| `sola hackathon-project star ID` | `PUT /hackathon-projects/{id}/star` | Star a project (once). |
+| `sola hackathon-project unstar ID` | `DELETE /hackathon-projects/{id}/star` | Take your star back. |
+| `sola hackathon-project add-member ID --user TEXT [options]` | `POST /hackathon-projects/{id}/members` | Add someone to the team (the owner, before submission). |
+| `sola hackathon-project remove-member ID USER_ID` | `DELETE /hackathon-projects/{id}/members/{user_id}` | Remove someone from the team (the owner, before submission; not the owner). |
+| `sola hackathon-project leave ID` | `POST /hackathon-projects/{id}/leave` | Leave the team (members other than the owner, before submission). |
+| `sola hackathon-project transfer ID --user TEXT [options]` | `POST /hackathon-projects/{id}/transfer` | Hand the project to another member of the team (the owner). |
+| `sola hackathon-project flag ID [options]` | `POST /hackathon-projects/{id}/flag` | Hide a project from outsiders (organisers). |
+| `sola hackathon-project unflag ID` | `DELETE /hackathon-projects/{id}/flag` | Show a hidden project again (organisers). |
+
+## project
+
+| Command | API | Notes |
+|---|---|---|
+| `sola project list HANDLE [options]` | `GET /groups/{handle}/community-projects` | A page (20) of a group's community projects: published ones and your own. |
+| `sola project get ID` | `GET /community-projects/{id}` | Show a community project (members with their ids, gallery). |
+| `sola project create HANDLE --title TEXT [options]` | `POST /groups/{handle}/community-projects` | Submit a community project to a group (valid members). |
+| `sola project update ID [options]` | `PATCH /community-projects/{id}` | Change a community project (its submitter, unless hidden); only the flags given change. |
+| `sola project hide ID` | `POST /community-projects/{id}/hide` | Hide a community project for good (group managers). |
+| `sola project invite ID --handle TEXT [options]` | `POST /community-projects/{id}/invites` | Invite someone to a published project by handle (its submitter). |
+| `sola project accept-invite ID MEMBER_ID` | `POST /community-projects/{id}/members/{member_id}/accept` | Accept your invitation to a published project. |
+| `sola project remove-member ID MEMBER_ID` (alias leave) | `DELETE /community-projects/{id}/members/{member_id}` | Remove a participant (the submitter), or leave (the participant). |
+| `sola project comments ID [options]` | `GET /community-projects/{id}/comments` | A page (20) of the comments on a published project, oldest first. |
+| `sola project comment ID --content TEXT [options]` | `POST /community-projects/{id}/comments` | Comment on a published project (valid members of the group). |
+| `sola project remove-comment ID COMMENT_ID` | `DELETE /community-projects/{id}/comments/{comment_id}` | Delete a comment (its author or a group manager). |
+
+## oauth
+
+| Command | API | Notes |
+|---|---|---|
+| `sola oauth discovery` | `GET /.well-known/openid-configuration` | The OpenID discovery document (/.well-known/openid-configuration): issuer, endpoints, scopes. |
+| `sola oauth jwks` | `GET /.well-known/jwks.json` | The keys that sign id_tokens (/.well-known/jwks.json). |
+| `sola oauth pkce` | none (local) | Make a PKCE pair locally (no request): keep code_verifier for `oauth token`, send code_challenge. |
+| `sola oauth authorize-info --client-id ID --redirect-uri URL --scope A,B --code-challenge TEXT [options]` | `GET /api/v1/oauth/authorize` | Check an authorization request and show what the consent page would (app, owner, scopes); session optional. |
+| `sola oauth authorize --client-id ID --redirect-uri URL --scope A,B --code-challenge TEXT [options]` | `POST /api/v1/oauth/authorize` | Answer an authorization request as yourself: allow gives {code, redirect_uri, state} (the code lives 60 s). |
+| `sola oauth token [options]` | `POST /api/v1/oauth/token` | Exchange a code, or refresh a token, at the token endpoint. --out saves the tokens to a new private file. |
+| `sola oauth userinfo [options]` | `GET /api/v1/oauth/userinfo` | UserInfo with an OAuth access token (not your sola session): the granted scopes' claims. |
+| `sola oauth revoke --token-file FILE [options]` | `POST /api/v1/oauth/revoke` | Revoke a token as the client holding it (RFC 7009); the refresh token ends the whole chain. Always ok. |
+| `sola oauth identity [options]` | `GET /api/v1/oauth/identity` | Identity assertion with an OAuth access token (flag oauth_identity): subject, and a group's membership. |
+| `sola oauth wifi-admission --client-id ID --redirect-uri URL --code-challenge TEXT --email EMAIL [options]` | `POST /api/v1/oauth/wifi_admission` | Surf provider (flag wifi_admission): a code for a venue member by email, for a 60-second Wi-Fi token. |
+| `sola oauth app-list` (alias apps) | `GET /oauth/applications` | Your applications, newest first. |
+| `sola oauth app-get ID` | `GET /oauth/applications/{id}` | One of your applications (never its secret). |
+| `sola oauth app-create --name TEXT [options]` | `POST /oauth/applications` | Register an application (at most 10 per owner). A confidential client gets its secret once. |
+| `sola oauth app-update ID [options]` | `PATCH /oauth/applications/{id}` | Change an application; new redirect URIs or scopes end `trusted` (the consent page comes back). |
+| `sola oauth app-rotate-secret ID [options]` | `POST /oauth/applications/{id}/rotate-secret` | Issue a new client secret (confidential clients); the old one stops working. |
+| `sola oauth app-delete ID` | `DELETE /oauth/applications/{id}` | Delete an application with its codes, tokens and grants. |
+| `sola oauth grants` | `GET /oauth/grants` | The applications you granted access to, newest first. |
+| `sola oauth grant-revoke ID` | `DELETE /oauth/grants/{id}` | Withdraw a grant: the app's tokens for you are revoked. |
+| `sola oauth admin-apps [options]` | `GET /admin/oauth/applications` | Every application of this provider, newest first (platform admins). |
+| `sola oauth admin-app-get ID` | `GET /admin/oauth/applications/{id}` | One application, admin view (trusted, token and grant counts; platform admins). |
+| `sola oauth admin-app-review ID [options]` | `POST /admin/oauth/applications/{id}/review` | Mark an application reviewed, shown on the consent page (--reviewed false clears it; platform admins). |
+| `sola oauth admin-app-disable ID` | `POST /admin/oauth/applications/{id}/disable` | Disable an application: live tokens revoked, grants deleted, the owner blocked from re-enabling (platform admins). |
+| `sola oauth admin-app-lift-block ID` | `POST /admin/oauth/applications/{id}/lift-block` | Lift an admin block so the owner may enable the app again; it stays disabled (platform admins). |
