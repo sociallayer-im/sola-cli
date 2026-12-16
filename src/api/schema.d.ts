@@ -1401,7 +1401,7 @@ export interface paths {
         put?: never;
         /**
          * Register the caller for the event
-         * @description Idempotent: an existing registration (not cancelled or declined) is returned with 200. The registration is `pending` when the event requires approval and the caller does not manage the group. `status: maybe` marks the caller as maybe attending (no seat, not public); a later plain registration confirms it; a paid attending registration cannot become maybe (422 `refund_required`). Re-registering after withdrawing or being declined reuses the registration.
+         * @description Idempotent: an existing registration (not cancelled or declined) is returned with 200. The registration is `pending` when the event requires approval and the caller does not manage the group. `status: maybe` marks the caller as maybe attending (no seat, not public); a later plain registration confirms it; a paid attending registration cannot become maybe (422 `refund_required`). Re-registering after withdrawing or being declined reuses the registration. An event with tickets is registered for by buying one (422 `ticket_required`).
          */
         post: operations["SolaxWeb.Api.ParticipantController.register"];
         delete?: never;
@@ -5577,10 +5577,10 @@ export interface components {
         /** ContentReportRequest */
         ContentReportRequest: {
             /** @description 1–500 characters */
-            reason?: string;
+            reason?: string | null;
             target_id?: string;
             /** @description Event or Topic */
-            target_type?: string;
+            target_type?: string | null;
         };
         /**
          * Conversation
@@ -6125,7 +6125,7 @@ export interface components {
                  * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
                  * @enum {string}
                  */
-                code: "already_processed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                code: "already_processed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "ticket_required" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -9454,14 +9454,14 @@ export interface components {
         /** RestoreContentReport */
         RestoreContentReport: {
             /** @description 1–1000 characters */
-            note?: string;
+            note?: string | null;
         };
         /** ReviewContentReport */
         ReviewContentReport: {
             /** @description dismiss or hide */
-            decision?: string;
+            decision?: string | null;
             /** @description 1–1000 characters */
-            note?: string;
+            note?: string | null;
         };
         /** ReviewReceipt */
         ReviewReceipt: {
@@ -11157,7 +11157,7 @@ export interface components {
                  * @description The domain error; `bad_request`, `request_entity_too_large` and `internal_server_error` come from outside an operation (malformed or oversized body, crash)
                  * @enum {string}
                  */
-                code: "already_processed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
+                code: "already_processed" | "awaiting_approval" | "awaiting_reply" | "cashier_expired" | "closed" | "conflict" | "deadline_passed" | "email_already_set" | "email_in_use" | "forbidden" | "frozen" | "full" | "inactive" | "invalid" | "invalid_code" | "invalid_nonce" | "invalid_signature" | "invalid_token" | "map_search_failed" | "map_search_unavailable" | "new_account" | "not_found" | "not_pending" | "not_registered" | "oauth_failed" | "openid_required" | "payment_open" | "payment_pending" | "payment_unavailable" | "policy" | "rate_limited" | "refund_failed" | "refund_pending" | "refund_required" | "sold_out" | "storage_failed" | "ticket_available" | "ticket_required" | "unauthorized" | "unavailable" | "waitlist_available" | "bad_request" | "request_entity_too_large" | "internal_server_error";
                 /** @description Per-field messages (`invalid` only) */
                 fields?: {
                     [key: string]: string[];
@@ -11319,7 +11319,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description 1–1000 characters */
-                    note?: string;
+                    note?: string | null;
                 };
             };
         };
@@ -11394,9 +11394,9 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description dismiss or hide */
-                    decision?: string;
+                    decision?: string | null;
                     /** @description 1–1000 characters */
-                    note?: string;
+                    note?: string | null;
                 };
             };
         };
@@ -14080,10 +14080,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description 1–500 characters */
-                    reason?: string;
+                    reason?: string | null;
                     target_id?: string;
                     /** @description Event or Topic */
-                    target_type?: string;
+                    target_type?: string | null;
                 };
             };
         };
@@ -17433,7 +17433,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Invalid status, or a paid registration (`refund_required`) */
+            /** @description Invalid status, a paid registration (`refund_required`), or attending on an event with tickets without holding a registration (`ticket_required`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17721,7 +17721,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Invalid status or message, or a paid registration asking for maybe (`refund_required`) */
+            /** @description Invalid status or message, a paid registration asking for maybe (`refund_required`), or an event with tickets (`ticket_required`) */
             422: {
                 headers: {
                     [name: string]: unknown;
